@@ -9,7 +9,7 @@
 - 推理 27 分页 KV、28 连续批处理和 36 KV 分层留存的纯 CPU 模型均已在家用机器实测通过，不依赖 PyTorch/GPU。
 - 已验证课程专用 Conda 环境：Python 3.13.5、PyTorch 2.7.1+cu126、CUDA runtime 12.6。P102 SM61 的真实 CUDA 向量加法和 FP32 矩阵乘法通过。使用清华 Conda / 阿里 PyPI 国内镜像，关闭代理，克隆已有兼容环境、仅补齐缺失依赖；`pip check` 最终无缺失依赖。PyTorch 2.14.0+cu126 的先前下载超时，尚未验证该版本的 SM61 兼容性。
 - 39 个单机 Python/CPU small 候选全部执行：初次 36 项通过；修复推理 26 的 FP32 元素字节计算、训练 24 所需的确定性 cuBLAS 工作区设置，两项重跑通过，共 **38/39**。GPU 基础 08 真实报告 `CUPTI_ERROR_CMP_DEVICE_NOT_SUPPORTED`，现明确标记不支持，不伪造 profiler 结果。
-- 累计 **52 个独立实验通过**（44 个适配核心/CPU、8 个部分机制；其中 9 个原生 CUDA 同时完成 large）；12 个适配器单元测试通过。所有结果是 P102 适配证据，不是 H100/H200 原始实验资格。
+- 累计 **52 个独立实验通过**（44 个适配核心/CPU、8 个部分机制；其中 9 个原生 CUDA 同时完成 large）；15 个适配器纯 CPU 单元测试通过（含 GPU UUID 绑定）；真实 `nvidia-smi` 只读 UUID 选择与复查通过，本次安全修复未重新运行 CUDA 实验。所有结果是 P102 适配证据，不是 H100/H200 原始实验资格。
 - 全部 110 个实验 ID 已纳入 catalog：50 个单机或 CPU 核心机制（9 native、35 Python、6 CPU），8 个部分机制（2 native、6 Python），12 个**仅在两张卡均空闲且 NCCL 兼容后**尝试的单机双卡机制，40 个暂无本地替代实现（含 GPU 基础 08）。70 个可尝试候选中 52 已实测通过，另 18 个待模型/框架依赖或双卡验证。
 
 ## 运行方式
@@ -31,7 +31,7 @@ python3 courses/p102/run.py prepare custom-cuda-kernels 03 /tmp/p102-lab03
 python3 courses/p102/run.py run llm-inference 36
 ```
 
-每次执行产生一个新的证据目录：`adapter.json`、`run.log`、实际编译或执行的 `labs/` 副本，以及 Python 实验 JSON。请勿将真实设备/结果目录提交 Git。运行器会检查每张目标卡是 P102-100，至少 90% 显存空闲。它在编译后再次检查，仍不是硬件独占调度器。默认 small；large 必须确认内存和运行时间后主动选择。
+每次执行产生一个新的证据目录：`adapter.json`、`run.log`、实际编译或执行的 `labs/` 副本，以及 Python 实验 JSON。请勿将真实设备/结果目录提交 Git。运行器将 `--gpus` 指定的 nvidia-smi 显示索引解析为完整 GPU UUID，检查每张目标卡是 P102-100 且至少 90% 显存空闲；在编译后按相同 UUID 再次检查，按选择顺序传给 `CUDA_VISIBLE_DEVICES`，拒绝不明确、忙碌或消失的设备。NVML 显示索引不保证等于 CUDA ordinal；证据目录中的 UUID 仅供本地核验，不应提交。显存检查是快照而非排他预约，仍须明确目标设备空闲。默认 small；large 必须确认内存和运行时间后主动选择。
 
 ## Python 部分（已验证 Conda 配置）
 
@@ -60,8 +60,7 @@ retries = 3
 EOF
 export CONDARC="$PREFIX/.condarc" PIP_CONFIG_FILE="$PREFIX/pip.conf"
 "$PREFIX/bin/python" -m pip check
-CUDA_VISIBLE_DEVICES=1 "$PREFIX/bin/python" -c \
-  'import torch; print(torch.__version__, torch.version.cuda, torch.cuda.get_arch_list()); print(torch.cuda.get_device_name(), (torch.arange(4,device="cuda")+1).cpu().tolist())'
+# 运行器会在指定物理设备上执行真实 CUDA smoke 并校验 UUID/空闲显存。
 python3 courses/p102/run.py run gpu-fundamentals 01 --gpus 1 \
   --python "$PREFIX/bin/python"
 ```
