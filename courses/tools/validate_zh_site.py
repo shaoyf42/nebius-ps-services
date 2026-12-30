@@ -12,8 +12,10 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.path=path;self.ids=Counter();self.links=[];self.lessons=0
         self.sources=[];self.src=None;self.data=[]
+        self.literal_markup=[];self.non_prose_depth=0
         self.feed(path.read_text(encoding="utf-8"))
     def handle_starttag(self,tag,attrs):
+        if tag in ("code","pre","script","style"):self.non_prose_depth+=1
         a=dict(attrs)
         if a.get("id"):self.ids[a["id"]]+=1
         if tag=="a" and "href" in a:self.links.append(a["href"])
@@ -21,7 +23,10 @@ class Page(HTMLParser):
         if tag=="code" and "data-source" in a:self.src=a["data-source"];self.data=[]
     def handle_data(self,d):
         if self.src is not None:self.data.append(d)
+        if not self.non_prose_depth and ("**" in d or re.search(r"&(?:#(?:x[0-9a-fA-F]+|[0-9]+)|[a-zA-Z]+);",d)):
+            self.literal_markup.append(d.strip()[:160])
     def handle_endtag(self,tag):
+        if tag in ("code","pre","script","style"):self.non_prose_depth-=1
         if tag=="code" and self.src is not None:
             self.sources.append((self.src,"".join(self.data)));self.src=None
 
@@ -33,6 +38,7 @@ def main():
     issues=[];links=0;labs=0;lessons=0
     for p,page in pages.items():
         lessons+=page.lessons
+        for literal in page.literal_markup:issues.append(f"unrendered prose markup: {p}: {literal}")
         for k,n in page.ids.items():
             if n!=1:issues.append(f"duplicate id: {p} #{k}")
         for link in page.links:

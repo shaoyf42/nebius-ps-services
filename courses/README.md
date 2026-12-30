@@ -20,7 +20,7 @@
 
 [在线阅读本指南](lab-guide.html)。
 
-网页版本由本 README 生成，包含相同说明。**工作站（Workstation）**指你的电脑；**登录节点（Login node）**指通过 SSH 登录后的环境。Slurm 分配 GPU 工作节点执行工作负载。下方命令使用 Bash，默认同步目标为登录节点上的 `$HOME/courses`；如果选择了其他同步目标，请调整此路径。
+网页版本由本 README 生成，包含相同说明。**工作站（Workstation）** 指你的电脑；**登录节点（Login node）** 指通过 SSH 登录后的环境。Slurm 分配 GPU 工作节点执行工作负载。下方命令使用 Bash，默认同步目标为登录节点上的 `$HOME/courses`；如果选择了其他同步目标，请调整此路径。
 
 新环境按顺序进行设置。若已安装集群及工具，请[同步源码](#synchronize-the-sources)、[准备可用实验](#lab-preparation)，然后[运行实验](#how-to-run-the-labs)。正常同步会在准备工作之前配置 Grafana 发布。
 
@@ -73,7 +73,7 @@ kubectl config current-context
 
 ### 安装性能剖析工具与 Grafana
 
-**工作站：**在更改监控或导入仪表板之前，安装一对 Nsight 工具以及专用查看器。安装性能剖析工具要求已有与配置及渲染状态相匹配的已验收部署。
+**工作站：** 在更改监控或导入仪表板之前，安装一对 Nsight 工具以及专用查看器。安装性能剖析工具要求已有与配置及渲染状态相匹配的已验收部署。
 
 ```bash
 nebius-cxcli soperator profiling install "$CLUSTER_CONFIG" --target "$CLUSTER_TARGET" --interactive
@@ -81,7 +81,7 @@ nebius-cxcli soperator profiling install "$CLUSTER_CONFIG" --target "$CLUSTER_TA
 
 首次使用凭据时采用掩码提示。有效凭据会自动复用；如果重新运行时必须使用已有凭据，请用 `--no-interactive`。安装程序会打印连接说明；之后访问时请使用 [show 命令](#browsing-grafana-and-nsight-profilers)。
 
-安装 Grafana 之前，审查项目中待生效的变更：此命令会保存监控设置、重新生成产物，并执行**整个项目的部署**。它安装 Grafana 和 Pushgateway，并配置原生 VMAgent 对实验结果的抓取。保持指标存储模式为 **local（本地）**；**both（两者）**也支持课程回读，但仅远程存储不足以满足要求。如果已有已验收的安装，请复用。
+安装 Grafana 之前，审查项目中待生效的变更：此命令会保存监控设置、重新生成产物，并执行**整个项目的部署**。它安装 Grafana 和 Pushgateway，并配置原生 VMAgent 对实验结果的抓取。保持指标存储模式为 **local（本地）**；**both（两者）** 也支持课程回读，但仅远程存储不足以满足要求。如果已有已验收的安装，请复用。
 
 ```bash
 nebius-cxcli grafana install --config "$CLUSTER_CONFIG" --target "$CLUSTER_TARGET" --pushgateway
@@ -108,7 +108,7 @@ nebius-cxcli grafana import ./reference/grafana --recursive \
 
 ### 同步源码
 
-**工作站：**平台设置和仪表板导入完成后，运行两个 [cxcli show 命令](#browsing-grafana-and-nsight-profilers)，按照打印的说明访问服务。保持笔记本电脑上的端口转发终端运行；`show` 本身不会启动转发。
+**工作站：** 平台设置和仪表板导入完成后，运行两个 [cxcli show 命令](#browsing-grafana-and-nsight-profilers)，按照打印的说明访问服务。保持笔记本电脑上的端口转发终端运行；`show` 本身不会启动转发。
 
 ```bash
 cd "$COURSES_ROOT"
@@ -121,7 +121,7 @@ cd "$COURSES_ROOT"
 
 使用 `./sync-labs.sh 'user@<login address>'` 选择其他账户或显式指定端点。`--identity`、`--port` 和 `--dest` 同时作用于源码和设置；参考 `./sync-labs.sh --help`。`--dry-run` 进行预览，`--sync-only` 仅传输源码；两者都不会安装依赖、修改监控设置或打开 shell。`--local-only` 允许向尚未配置发布的目标位置执行正常同步，也不会配置发布。它拒绝已配置发布的目标；如需仅对单个作业关闭发布，请使用 `COURSE_AUTO_PUBLISH=0`。
 
-**登录节点：**按照[实验准备](#lab-preparation)用一个命令准备所有可用实验，并在提交实验前阅读完成摘要。即使无关组件失败，只要已配置发布所需的依赖就绪，准备过程仍会初始化发布。不需要单独的监控命令、导出变量、`source` 或 `scp`。重复准备会保留已安装软件、发布标识、序列号、日志记录及结果。
+**登录节点：** 按照[实验准备](#lab-preparation)用一个命令准备所有可用实验，并在提交实验前阅读完成摘要。即使无关组件失败，只要已配置发布所需的依赖就绪，准备过程仍会初始化发布。不需要单独的监控命令、导出变量、`source` 或 `scp`。重复准备会保留已安装软件、发布标识、序列号、日志记录及结果。
 
 设置成功证明软件准备和发布配置完毕；硬件与实时监控验证是独立事项。未配置的设置使结果保留在本地。若之后通过正常同步传入相关设置，使用相同的准备选项再次运行。设置必须包含正常同步写入的带版本监控标识；缺少标记的设置会被拒绝，并且不被重写。无效设置或变化的集群/后端绑定会失败，不会重置历史。如果交付确认中断，同步会检查目标位置的摘要；若结果仍不明确，将阻止登录，直到再次同步并确认交付成功。
 
@@ -190,7 +190,7 @@ python3.12 "$HOME/courses/tools/lab-setup.py" --exclude containers
 
 ### 阅读完成摘要
 
-课程摘要报告 **installed（已安装）**、**reused（已复用）**、**hardware-skipped（因硬件条件跳过）**、**excluded（排除）**、**failed（失败）** 和 **dependency-blocked（依赖阻塞）**的运行时。汇总报告是 `.runtime/setup.json`；是否能激活以组件和运行时回执为准。复用的运行时已通过对当前输入的完整性检查。
+课程摘要报告 **installed（已安装）**、**reused（已复用）**、**hardware-skipped（因硬件条件跳过）**、**excluded（排除）**、**failed（失败）** 和 **dependency-blocked（依赖阻塞）** 的运行时。汇总报告是 `.runtime/setup.json`；是否能激活以组件和运行时回执为准。复用的运行时已通过对当前输入的完整性检查。
 
 准备过程检查配置的 Slurm 容量，不分配工作节点。不受支持的子集被显式标记为因硬件条件跳过，而未知硬件仍处于未验证状态。高级多节点实验仍需前文所述两个各八个 H100 的工作节点；较小的集群可能跳过相关运行时。
 
@@ -237,7 +237,7 @@ python3.12 "$HOME/courses/tools/lab-setup.py" --launcher llm-inference/30_engine
 
 ### 检查基本 GPU 执行
 
-**登录节点：**检查分区，并显式申请一个 GPU。星号标记默认分区；如果站点要求，则在 `srun` 或 `sbatch` 中添加 `--partition=<name>`。
+**登录节点：** 检查分区，并显式申请一个 GPU。星号标记默认分区；如果站点要求，则在 `srun` 或 `sbatch` 中添加 `--partition=<name>`。
 
 ```bash
 sinfo --format='%P %a %D %G'
@@ -259,7 +259,7 @@ sbatch slurm/10_compatibility_stack.sbatch --workload small
 
 ### 选择课程并提交作业
 
-**登录节点：**从课程目录执行。遵循课程学习路线；实验编号标识文件，而非前置学习顺序。
+**登录节点：** 从课程目录执行。遵循课程学习路线；实验编号标识文件，而非前置学习顺序。
 
 ```bash
 export COURSE='gpu-fundamentals'
@@ -328,7 +328,7 @@ python3.12 tools/lab-setup.py organize-history --course-root "$PWD"
 
 为独立验证监控系统，维护者使用已有的 `verify_monitoring.py` 检查实时服务、结果抓取和工作节点遥测。同步配置发布；成功的作业与精确的指标回读证明结果是否可见。
 
-**登录节点，重试已登记作业的发布：**选择相应课程，恢复运行时并使用确切原始作业 ID。
+**登录节点，重试已登记作业的发布：** 选择相应课程，恢复运行时并使用确切原始作业 ID。
 
 ```bash
 cd "$HOME/courses/gpu-fundamentals"
@@ -463,7 +463,7 @@ nebius-cxcli soperator profiling show "$CLUSTER_CONFIG" --target "$CLUSTER_TARGE
 
 ### 浏览 Nsight Compute 和 Systems
 
-**登录节点：**提交实验性能剖析命令。每个成功的剖析阶段自动将已完成的原生报告交付到已安装的查看器目录，并在作业日志打印 `Nsight report: /mnt/reports/...`。无须运行复制命令或额外导出。执行器从 cxcli 安装元数据中发现已配置目标位置；`/data/nsight-reports` 只是默认的生产端根目录。
+**登录节点：** 提交实验性能剖析命令。每个成功的剖析阶段自动将已完成的原生报告交付到已安装的查看器目录，并在作业日志打印 `Nsight report: /mnt/reports/...`。无须运行复制命令或额外导出。执行器从 cxcli 安装元数据中发现已配置目标位置；`/data/nsight-reports` 只是默认的生产端根目录。
 
 剖析阶段自动激活已安装的受管理性能分析器环境，包括非登录的批处理 shell。学习者不需要 source 配置文件或修改 `PATH`；准备好的 Python 和原生工具链保持选中状态。
 

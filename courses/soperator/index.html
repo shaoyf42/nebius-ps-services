@@ -163,7 +163,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>解释 Slurm 调度的对象，并区分从作业提交到执行过程中登录节点、控制器与工作节点的职责。</p>
 <p><span id="how-it-works"></span></p>
 <h3>工作原理</h3>
-<p>Slurm 是由 SchedMD 开发和维护的开源工作负载管理器。它为应用提供集群资源访问能力，启动并监督其工作，在资源繁忙时将请求排队。**作业（job）**是在给定资源分配和时间限制下执行工作的请求。排队机制让众多用户共享集群，而无需手动挑选空闲机器。</p>
+<p>Slurm 是由 SchedMD 开发和维护的开源工作负载管理器。它为应用提供集群资源访问能力，启动并监督其工作，在资源繁忙时将请求排队。<strong>作业（job）</strong> 是在给定资源分配和时间限制下执行工作的请求。排队机制让众多用户共享集群，而无需手动挑选空闲机器。</p>
 <p>三种角色各有不同职责：</p>
 <div class="table-scroll"><table>
 <thead>
@@ -187,7 +187,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </tr>
 </tbody>
 </table></div>
-<p>**分区（partition）**是具有调度规则的一组命名工作节点，例如最大运行时间、允许的用户。分区可能重叠。**资源分配（allocation）**是授予某个作业的资源；分区本身并不代表已为你预留资源。</p>
+<p><strong>分区（partition）</strong> 是具有调度规则的一组命名工作节点，例如最大运行时间、允许的用户。分区可能重叠。<strong>资源分配（allocation）</strong> 是授予某个作业的资源；分区本身并不代表已为你预留资源。</p>
 <p>例如，两个工作节点各提供一个 GPU。申请一个节点上的一个 GPU，可以放在任意符合条件的工作节点。但是申请一个节点上的两个 GPU，不能因为整个集群共有两个 GPU 就认为能够满足。资源放置要求与总资源数量同样重要。</p>
 <p>客户端命令联系 Slurm，控制器选择符合条件的资源，工作节点执行分配到的进程。控制器协调工作，但不是所有应用数据和日志字节都要途经的中转节点。</p>
 <p><span id="practice"></span></p>
@@ -203,8 +203,8 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p><span id="how-it-works-1"></span></p>
 <h3>工作原理</h3>
 <p>Soperator 是 Nebius 提供的开源 Slurm Kubernetes Operator。<strong>Operator</strong> 是一种控制器，持续对比声明式配置和运行中的资源，调节两者差异（reconcile）。Kubernetes 将容器放置在已预置的机器上，管理容器生命周期；Nebius 基础设施提供底层计算资源。</p>
-<p>Kubernetes **node（节点）**是容器的宿主机。<strong>Pod</strong> 将共同运行在一个节点上的容器组织起来。在 Soperator 中，Slurm 工作节点由工作 Pod 表示，它与底层 Kubernetes 节点不是同一个对象。一般情况下，Slurm 作业在已有工作环境中运行，而不是每提交一个作业就创建一个新的 Kubernetes Pod。</p>
-<p>下文组件名称遵循课程环境所用的 Soperator 4.1.8 版本。**自定义资源（custom resource）**通过产品专用对象扩展 Kubernetes。<code>SlurmCluster</code> 声明 Slurm 集群。其 <code>spec.slurmNodes</code> 配置在源代码中用 <code>SlurmNodes</code> 类型表示，描述各服务角色：</p>
+<p>Kubernetes <strong>node（节点）</strong> 是容器的宿主机。<strong>Pod</strong> 将共同运行在一个节点上的容器组织起来。在 Soperator 中，Slurm 工作节点由工作 Pod 表示，它与底层 Kubernetes 节点不是同一个对象。一般情况下，Slurm 作业在已有工作环境中运行，而不是每提交一个作业就创建一个新的 Kubernetes Pod。</p>
+<p>下文组件名称遵循课程环境所用的 Soperator 4.1.8 版本。<strong>自定义资源（custom resource）</strong> 通过产品专用对象扩展 Kubernetes。<code>SlurmCluster</code> 声明 Slurm 集群。其 <code>spec.slurmNodes</code> 配置在源代码中用 <code>SlurmNodes</code> 类型表示，描述各服务角色：</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -252,7 +252,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>区分作业、步骤和任务，计算小型 GPU 作业的资源请求量，不把主机内存与 GPU 显存混淆。</p>
 <p><span id="how-it-works-2"></span></p>
 <h3>工作原理</h3>
-<p>**作业步骤（job step）**是在作业资源分配内启动的一次执行，通常通过 <code>srun</code> 创建。**任务（task）**是 Slurm 为该步骤启动的一个进程。任务可以创建线程或子进程，但不会自动增大其资源分配。例如，一个作业可以先运行准备步骤，再运行训练步骤，复用已分配的资源。</p>
+<p><strong>作业步骤（job step）</strong> 是在作业资源分配内启动的一次执行，通常通过 <code>srun</code> 创建。<strong>任务（task）</strong> 是 Slurm 为该步骤启动的一个进程。任务可以创建线程或子进程，但不会自动增大其资源分配。例如，一个作业可以先运行准备步骤，再运行训练步骤，复用已分配的资源。</p>
 <p>选择命令行选项前先写出进程布局：</p>
 <div class="table-scroll"><table>
 <thead>
@@ -357,7 +357,7 @@ exit  <span class="code-comment"># Leave the salloc shell and release the alloca
 <p>阅读一个双节点 PyTorch 启动示例，计算它创建的 Slurm 启动器任务数量和 GPU 训练进程数量。</p>
 <p><span id="how-it-works-4"></span></p>
 <h3>工作原理</h3>
-<p>分布式应用协调多个进程。**rank（进程秩）**标识应用进程组中的一个进程，**world size（全局进程数）**是该组的进程数量。Slurm 和应用启动器可以创建不同层级的进程，因此两者计数不必相同。</p>
+<p>分布式应用协调多个进程。<strong>rank（进程秩）</strong> 标识应用进程组中的一个进程，<strong>world size（全局进程数）</strong> 是该组的进程数量。Slurm 和应用启动器可以创建不同层级的进程，因此两者计数不必相同。</p>
 <p>PyTorch 的 <code>torchrun</code> 启动训练工作进程，并提供分布式环境。一种常见布局是每个节点一个 Slurm 任务，每个任务运行一个 <code>torchrun</code> 启动器，并为每个本地 GPU 启动一个子工作进程。</p>
 <p>对于每个节点分配到八个 GPU 的两个节点，此布局具有两个 Slurm 任务和十六个训练进程：两个启动器，每个启动八个子进程。它需要 GPU 课程中描述的单独双节点八 GPU 环境，而不是双节点各一个 GPU 的基础集群。此示例解释启动机制，不用于测量网络性能，也不是完整训练程序。</p>
 <p>阅读下面的批处理脚本正文，其指令应申请 <code>--nodes=2</code>、<code>--ntasks=2</code>、<code>--ntasks-per-node=1</code> 和 <code>--gpus-per-node=8</code>，以及与每个启动器相适应的 CPU、主机内存和时间。应用 <code>train.py</code> 必须已经实现分布式训练并正确选择本地 GPU；本纯文本课程不提供该应用。</p>
@@ -430,7 +430,7 @@ squeue --steps --jobs=&quot;$job_id&quot;
 <pre tabindex="0"><code class="language-bash">sstat --jobs=&quot;$job_id&quot; --allsteps \
   --format=JobID,AveCPU,MaxRSS
 </code></pre>
-<p>**RSS（Resident Set Size，驻留集大小）**是进程内存度量。<code>MaxRSS</code> 不是 GPU 显存总量，也不是跨 rank 的加总值。缺失值可能表示采集不可用、步骤已经结束，或采样错过了短时工作，不能证明资源占用为零。按照 <code>scontrol</code> 报告的输出路径查找日志。此前的批处理示例中，当文件已存在时：</p>
+<p><strong>RSS（Resident Set Size，驻留集大小）</strong> 是进程内存度量。<code>MaxRSS</code> 不是 GPU 显存总量，也不是跨 rank 的加总值。缺失值可能表示采集不可用、步骤已经结束，或采样错过了短时工作，不能证明资源占用为零。按照 <code>scontrol</code> 报告的输出路径查找日志。此前的批处理示例中，当文件已存在时：</p>
 <pre tabindex="0"><code class="language-bash">tail -n 40 &quot;device-check-${job_id}.out&quot;
 tail -n 40 &quot;device-check-${job_id}.err&quot;
 </code></pre>

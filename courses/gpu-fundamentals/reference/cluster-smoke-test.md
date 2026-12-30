@@ -4,7 +4,7 @@
 
 # 集群冒烟测试操作手册
 
-**硬件范围：**本地 GPU 检查使用一张完整、非 MIG H100。符合条件的高级集群可提供单 GPU 分配。分布式工作遵循高级课程的独立互联验证。
+**硬件范围：** 本地 GPU 检查使用一张完整、非 MIG H100。符合条件的高级集群可提供单 GPU 分配。分布式工作遵循高级课程的独立互联验证。
 
 在 `gpu-fundamentals` 课程根目录运行，使用 [VERSIONS.md](../VERSIONS.md) 中描述的预备运行时；启动器自动恢复它。私下保存每个 Slurm 输出文件和 JSON 结果；切勿覆盖此前运行。仅共享符合 [evidence-security.md](evidence-security.md) 的脱敏摘要。
 

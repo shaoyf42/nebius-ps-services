@@ -397,7 +397,7 @@ sbatch slurm/01_cpu_gpu_crossover.sbatch --workload small --profiler ncu
 <p><code>env -u DEBUGINFOD_URLS</code> 移除本次命令的远端调试符号服务器设置，避免等待外部符号下载。原生服务端作业使用已确认接收的 <code>POST /start_profile</code> 和 <code>/stop_profile</code> 请求。vLLM 的 <code>--profiler-config.profiler cuda</code> 选择 CUDA profiler API 控制；它是应用选项，不是 Nsight 选项。作业在关闭后检查原生报告是否非空。</p>
 <p>在 Nsight Systems 中打开 <code>.nsys-rep</code>，将 NVTX、CUDA API、内核、复制和通信行关联起来。<code>nsys stats REPORT.nsys-rep</code> 打印原生摘要；仅凭摘要无法确定主机端工作与 GPU 执行在哪里发生重叠。</p>
 <p><strong>测量区间</strong>是应用中选定用于观察的部分。NVIDIA 的 NVTX range 为这些区间提供显式名称，但命名并不会自动启动计时器或限制所有采集。Systems 可以显示区间，Compute 可以选择其内启动的内核。将 <code>course_measure</code> 放在预热后，并另行采用能够识别执行完成边界的计时方式。</p>
-<p><strong>NVTX（NVIDIA Tools Extension Library）</strong> 是 NVIDIA 的注解 API，通过函数调用为应用活动附加自定义名称。**marker（标记）**标注某个时刻，例如“输入已就绪”。**range（区间）**标注从开始到结束的一段时间，例如“提交前向传播”。嵌套区间表示较小操作属于更大的步骤。Nsight Systems 将这些注解和 CUDA 活动一起显示；Nsight Compute 可以利用命名区间选择其中启动的内核。NVTX 为工具提供上下文，本身并不采集 GPU 计数器。</p>
+<p><strong>NVTX（NVIDIA Tools Extension Library）</strong> 是 NVIDIA 的注解 API，通过函数调用为应用活动附加自定义名称。<strong>marker（标记）</strong> 标注某个时刻，例如“输入已就绪”。<strong>range（区间）</strong> 标注从开始到结束的一段时间，例如“提交前向传播”。嵌套区间表示较小操作属于更大的步骤。Nsight Systems 将这些注解和 CUDA 活动一起显示；Nsight Compute 可以利用命名区间选择其中启动的内核。NVTX 为工具提供上下文，本身并不采集 GPU 计数器。</p>
 <p>以下简短示例使用课程实验中已有的 PyTorch NVTX 接口，需要支持 CUDA 的 PyTorch 运行时和 GPU。它仅用于说明诊断过程，并非基准测试或新的实验命令。注解计算开始前，输入已经位于 GPU 显存中。</p>
 <pre tabindex="0"><code class="language-python">import torch
 from torch.cuda import nvtx
@@ -610,7 +610,7 @@ nvtx.mark(&quot;result_ready&quot;)
 <p>将框架算子与设备工作关联起来，同时避免将性能分析器开销计入性能结论。</p>
 <p><span id="how-it-works-3"></span></p>
 <h3>工作原理</h3>
-<p>**张量（tensor）**保存具有形状的数值数据，例如向量或矩阵。**算子（operator）**对张量执行某种计算，例如加法或矩阵乘法。</p>
+<p><strong>张量（tensor）</strong> 保存具有形状的数值数据，例如向量或矩阵。<strong>算子（operator）</strong> 对张量执行某种计算，例如加法或矩阵乘法。</p>
 <p><strong>PyTorch profiler</strong> 将框架算子与 CPU 活动和 CUDA 工作关联起来。当问题从张量/算子层面出发时，使用它：哪种操作启动了工作？哪些形状重要？哪些算子产生了设备活动？Systems 提供更广泛的进程时间线，Compute 提供选定内核的计数器。</p>
 <p>对于 CUDA 操作，沿着 CPU 算子调用追踪它提交的 GPU 工作。一个算子可以启动多个内核。同一次采集可以查看重复事件的汇总，也可以查看保持事件顺序的时间线。</p>
 <figure class="detail-diagram" id="detail-tools-operator-profile" data-diagram-source="courses/gpu-performance-tools/reference/diagrams/tools-operator-profile.svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 590" style="max-width: 400px; margin-inline: auto" role="img" aria-labelledby="operator-profile-title operator-profile-desc">

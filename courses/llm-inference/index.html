@@ -5742,7 +5742,7 @@ def measure(torch, operation, warmup, iterations):
 </blockquote>
 <p><span id="guide-reference-cluster-smoke-test-cluster-smoke-test-runbook"></span></p>
 <h3>集群冒烟测试运行手册</h3>
-<p>**硬件范围：**本地 GPU 检查使用一张完整、非 MIG 的 H100。经过验证的高级集群可以提供单 GPU 分配。分布式工作遵循高级课程独立的互连验证。</p>
+<p><strong>硬件范围：</strong> 本地 GPU 检查使用一张完整、非 MIG 的 H100。经过验证的高级集群可以提供单 GPU 分配。分布式工作遵循高级课程独立的互连验证。</p>
 <p>这是目标环境验证清单，而非课程执行顺序。按照<a href="#course-overview">课程</a>的学习路线，在运行每项练习之前完成相关安全/设置门槛。分布式与可选检查用于验证这些路径，并非前面不使用它们的单 GPU 课程的先修条件。</p>
 <p>在<a href="../lab-guide.html#lab-preparation" target="_blank" rel="noopener noreferrer">实验指南</a>准备好可用的实验软件后，从本课程根目录运行。检查完成摘要中影响选定实验的失败或硬件跳过。启动器会自动恢复保存的运行时；<a href="#guide-versions">VERSIONS.md</a> 描述其范围。准备流程在 Slurm 打开输出前创建私有日志目录。对于这些只读的本地依赖检查，选择普通实验运行时：</p>
 <pre tabindex="0"><code class="language-bash">source tools/course_env.sh 35_inference_basics --lab

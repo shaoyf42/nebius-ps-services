@@ -163,7 +163,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p><span id="how-to-set-up-the-lab"></span></p>
 <h2>如何设置实验环境</h2>
 <p><a href="#main">在线阅读本指南</a>。</p>
-<p>网页版本由本 README 生成，包含相同说明。**工作站（Workstation）**指你的电脑；**登录节点（Login node）**指通过 SSH 登录后的环境。Slurm 分配 GPU 工作节点执行工作负载。下方命令使用 Bash，默认同步目标为登录节点上的 <code>$HOME/courses</code>；如果选择了其他同步目标，请调整此路径。</p>
+<p>网页版本由本 README 生成，包含相同说明。<strong>工作站（Workstation）</strong> 指你的电脑；<strong>登录节点（Login node）</strong> 指通过 SSH 登录后的环境。Slurm 分配 GPU 工作节点执行工作负载。下方命令使用 Bash，默认同步目标为登录节点上的 <code>$HOME/courses</code>；如果选择了其他同步目标，请调整此路径。</p>
 <p>新环境按顺序进行设置。若已安装集群及工具，请<a href="#synchronize-the-sources">同步源码</a>、<a href="#lab-preparation">准备可用实验</a>，然后<a href="#how-to-run-the-labs">运行实验</a>。正常同步会在准备工作之前配置 Grafana 发布。</p>
 <p><span id="prepare-your-workstation"></span></p>
 <h3>准备工作站</h3>
@@ -197,11 +197,11 @@ kubectl config current-context
 </code></pre>
 <p><span id="install-profiling-and-grafana"></span></p>
 <h3>安装性能剖析工具与 Grafana</h3>
-<p>**工作站：**在更改监控或导入仪表板之前，安装一对 Nsight 工具以及专用查看器。安装性能剖析工具要求已有与配置及渲染状态相匹配的已验收部署。</p>
+<p><strong>工作站：</strong> 在更改监控或导入仪表板之前，安装一对 Nsight 工具以及专用查看器。安装性能剖析工具要求已有与配置及渲染状态相匹配的已验收部署。</p>
 <pre tabindex="0"><code class="language-bash">nebius-cxcli soperator profiling install &quot;$CLUSTER_CONFIG&quot; --target &quot;$CLUSTER_TARGET&quot; --interactive
 </code></pre>
 <p>首次使用凭据时采用掩码提示。有效凭据会自动复用；如果重新运行时必须使用已有凭据，请用 <code>--no-interactive</code>。安装程序会打印连接说明；之后访问时请使用 <a href="#browsing-grafana-and-nsight-profilers">show 命令</a>。</p>
-<p>安装 Grafana 之前，审查项目中待生效的变更：此命令会保存监控设置、重新生成产物，并执行<strong>整个项目的部署</strong>。它安装 Grafana 和 Pushgateway，并配置原生 VMAgent 对实验结果的抓取。保持指标存储模式为 <strong>local（本地）</strong>；**both（两者）**也支持课程回读，但仅远程存储不足以满足要求。如果已有已验收的安装，请复用。</p>
+<p>安装 Grafana 之前，审查项目中待生效的变更：此命令会保存监控设置、重新生成产物，并执行<strong>整个项目的部署</strong>。它安装 Grafana 和 Pushgateway，并配置原生 VMAgent 对实验结果的抓取。保持指标存储模式为 <strong>local（本地）</strong>；<strong>both（两者）</strong> 也支持课程回读，但仅远程存储不足以满足要求。如果已有已验收的安装，请复用。</p>
 <pre tabindex="0"><code class="language-bash">nebius-cxcli grafana install --config &quot;$CLUSTER_CONFIG&quot; --target &quot;$CLUSTER_TARGET&quot; --pushgateway
 </code></pre>
 <p><span id="import-course-dashboards"></span></p>
@@ -217,14 +217,14 @@ nebius-cxcli grafana import ./reference/grafana --recursive \
 <p>在向导中为 <code>course-soperator-metrics</code> 选择已安装的本地指标数据源。导入操作将仪表板声明保存到部署项目并立即安装这些仪表板。同步修改过的仪表板后，使用 <code>--overwrite</code> 重复导入以显式更新。打开导入的仪表板检查内容。其他课程使用独立的 <code>course-&lt;course-name&gt;</code> 文件夹重复上述操作。发布测量值是后续步骤；空面板不会阻止第一次 GPU 检查。</p>
 <p><span id="synchronize-the-sources"></span></p>
 <h3>同步源码</h3>
-<p>**工作站：**平台设置和仪表板导入完成后，运行两个 <a href="#browsing-grafana-and-nsight-profilers">cxcli show 命令</a>，按照打印的说明访问服务。保持笔记本电脑上的端口转发终端运行；<code>show</code> 本身不会启动转发。</p>
+<p><strong>工作站：</strong> 平台设置和仪表板导入完成后，运行两个 <a href="#browsing-grafana-and-nsight-profilers">cxcli show 命令</a>，按照打印的说明访问服务。保持笔记本电脑上的端口转发终端运行；<code>show</code> 本身不会启动转发。</p>
 <pre tabindex="0"><code class="language-bash">cd &quot;$COURSES_ROOT&quot;
 ./sync-labs.sh
 </code></pre>
 <p>正常同步会在独立 uv 环境中准备工作站固定版本依赖、检查已安装的监控服务、保存私有连接设置，并将这些设置随课程源码传输。它确保登录节点上的 Python 3.12 和 venv 支持，然后打开 SSH。源码和设置验证必须成功才能打开 shell。若设置或报告交付工具集不完整，同步会在联系目标机器之前拒绝执行。只存在于远端的结果和运行时历史会得到保留。</p>
 <p>首次使用时从设置终端读取 <code>CLUSTER_CONFIG</code>、<code>CLUSTER_TARGET</code>、<code>KUBECONFIG</code> 和 <code>CLUSTER_CONTEXT</code>，并提示输入缺失值。私有配置会记录已验证的输入、SSH 选项和生成的工作区标识，因此后续同步可在新终端中执行，而不必重新导出变量。使用 <code>--configure</code> 重新检查设置输入。监控和登录节点发现使用同一个显式 kubeconfig/context。</p>
 <p>使用 <code>./sync-labs.sh 'user@&lt;login address&gt;'</code> 选择其他账户或显式指定端点。<code>--identity</code>、<code>--port</code> 和 <code>--dest</code> 同时作用于源码和设置；参考 <code>./sync-labs.sh --help</code>。<code>--dry-run</code> 进行预览，<code>--sync-only</code> 仅传输源码；两者都不会安装依赖、修改监控设置或打开 shell。<code>--local-only</code> 允许向尚未配置发布的目标位置执行正常同步，也不会配置发布。它拒绝已配置发布的目标；如需仅对单个作业关闭发布，请使用 <code>COURSE_AUTO_PUBLISH=0</code>。</p>
-<p>**登录节点：**按照<a href="#lab-preparation">实验准备</a>用一个命令准备所有可用实验，并在提交实验前阅读完成摘要。即使无关组件失败，只要已配置发布所需的依赖就绪，准备过程仍会初始化发布。不需要单独的监控命令、导出变量、<code>source</code> 或 <code>scp</code>。重复准备会保留已安装软件、发布标识、序列号、日志记录及结果。</p>
+<p><strong>登录节点：</strong> 按照<a href="#lab-preparation">实验准备</a>用一个命令准备所有可用实验，并在提交实验前阅读完成摘要。即使无关组件失败，只要已配置发布所需的依赖就绪，准备过程仍会初始化发布。不需要单独的监控命令、导出变量、<code>source</code> 或 <code>scp</code>。重复准备会保留已安装软件、发布标识、序列号、日志记录及结果。</p>
 <p>设置成功证明软件准备和发布配置完毕；硬件与实时监控验证是独立事项。未配置的设置使结果保留在本地。若之后通过正常同步传入相关设置，使用相同的准备选项再次运行。设置必须包含正常同步写入的带版本监控标识；缺少标记的设置会被拒绝，并且不被重写。无效设置或变化的集群/后端绑定会失败，不会重置历史。如果交付确认中断，同步会检查目标位置的摘要；若结果仍不明确，将阻止登录，直到再次同步并确认交付成功。</p>
 <p><span id="lab-preparation"></span></p>
 <h2>实验准备</h2>
@@ -288,7 +288,7 @@ nebius-cxcli grafana import ./reference/grafana --recursive \
 <p>此命令准备原生软件，跳过依赖镜像的运行时，也跳过仅用于镜像的依赖。附加 <code>--plan</code> 预览选择结果。摘要将这些运行时标记为 <strong>excluded（排除）</strong>；容器练习在使用前仍需要准备。共享原生依赖仍包含在内，已存在的镜像和运行时记录保留。之后执行默认命令准备省略的软件；已有效完成的组件和镜像将被复用，不重新下载或构建。</p>
 <p><span id="read-the-completion-summary"></span></p>
 <h3>阅读完成摘要</h3>
-<p>课程摘要报告 <strong>installed（已安装）</strong>、<strong>reused（已复用）</strong>、<strong>hardware-skipped（因硬件条件跳过）</strong>、<strong>excluded（排除）</strong>、<strong>failed（失败）</strong> 和 **dependency-blocked（依赖阻塞）**的运行时。汇总报告是 <code>.runtime/setup.json</code>；是否能激活以组件和运行时回执为准。复用的运行时已通过对当前输入的完整性检查。</p>
+<p>课程摘要报告 <strong>installed（已安装）</strong>、<strong>reused（已复用）</strong>、<strong>hardware-skipped（因硬件条件跳过）</strong>、<strong>excluded（排除）</strong>、<strong>failed（失败）</strong> 和 <strong>dependency-blocked（依赖阻塞）</strong> 的运行时。汇总报告是 <code>.runtime/setup.json</code>；是否能激活以组件和运行时回执为准。复用的运行时已通过对当前输入的完整性检查。</p>
 <p>准备过程检查配置的 Slurm 容量，不分配工作节点。不受支持的子集被显式标记为因硬件条件跳过，而未知硬件仍处于未验证状态。高级多节点实验仍需前文所述两个各八个 H100 的工作节点；较小的集群可能跳过相关运行时。</p>
 <p>先准备原生组件，再在隔离的工作进程中准备镜像及依赖镜像的组件。普通失败阻塞其依赖项，其他独立组件继续工作。容器命名空间失败不会破坏已完成的原生工作。不安全的软件包计划、损坏的软件包管理器状态、无效共享状态或源码验证失败会使准备工作停止。</p>
 <p>安装或配置失败返回非零退出状态。已成功准备的实验仍可使用：在选择实验前查看报告及指定日志。已配置的自动发布在所需依赖准备好后初始化，即使有无关组件失败也一样。发布标识和历史保持不变。没有私有监控设置时，结果保留在本地；笔记本电脑进行正常同步时会传入这些设置。</p>
@@ -313,7 +313,7 @@ python3.12 &quot;$HOME/courses/tools/lab-setup.py&quot; --launcher llm-inference
 <h2>如何运行实验</h2>
 <p><span id="check-basic-gpu-execution"></span></p>
 <h3>检查基本 GPU 执行</h3>
-<p>**登录节点：**检查分区，并显式申请一个 GPU。星号标记默认分区；如果站点要求，则在 <code>srun</code> 或 <code>sbatch</code> 中添加 <code>--partition=&lt;name&gt;</code>。</p>
+<p><strong>登录节点：</strong> 检查分区，并显式申请一个 GPU。星号标记默认分区；如果站点要求，则在 <code>srun</code> 或 <code>sbatch</code> 中添加 <code>--partition=&lt;name&gt;</code>。</p>
 <pre tabindex="0"><code class="language-bash">sinfo --format=&#x27;%P %a %D %G&#x27;
 srun --nodes=1 --ntasks=1 --gres=gpu:1 nvidia-smi
 </code></pre>
@@ -325,7 +325,7 @@ sbatch slurm/10_compatibility_stack.sbatch --workload small
 <p><code>nvidia-smi</code> 报告驱动支持的 CUDA 级别；<code>nvcc --version</code> 在已安装时报告编译器工具包，PyTorch 也有自己的 CUDA 构建版本。它们需要兼容，而非版本数字完全一致。预构建的 PyTorch wheel 不需要编译器。不要用通用工具包安装替换 Soperator 的 CUDA/驱动栈；请参阅 <a href="https://docs.nvidia.com/deploy/cuda-compatibility/minor-version-compatibility.html" target="_blank" rel="noopener noreferrer">NVIDIA 兼容性</a>和 <a href="https://github.com/nebius/soperator/blob/main/docs/limitations.md" target="_blank" rel="noopener noreferrer">Soperator 限制</a>。</p>
 <p><span id="select-a-course-and-submit-a-job"></span></p>
 <h3>选择课程并提交作业</h3>
-<p>**登录节点：**从课程目录执行。遵循课程学习路线；实验编号标识文件，而非前置学习顺序。</p>
+<p><strong>登录节点：</strong> 从课程目录执行。遵循课程学习路线；实验编号标识文件，而非前置学习顺序。</p>
 <pre tabindex="0"><code class="language-bash">export COURSE=&#x27;gpu-fundamentals&#x27;
 cd &quot;$HOME/courses/$COURSE&quot;
 </code></pre>
@@ -392,7 +392,7 @@ cat &quot;results/01_cpu_gpu_crossover/jobs/$JOB_ID/result.json&quot;
 <p>箭头表示数据流。VMAgent 发起抓取，Grafana 发起查询。</p>
 <p>作业的 <code>result.json</code> 将发布与执行分别记录。缺少监控或发布失败不会使基准测试失效。如果写入已被确认接收但回读尚未确认，结果可能在之后才显示。在提交的环境中设置 <code>COURSE_AUTO_PUBLISH=0</code> 可关闭自动发布。同一已准备根目录下的所有课程共享安装标识与排序状态。</p>
 <p>为独立验证监控系统，维护者使用已有的 <code>verify_monitoring.py</code> 检查实时服务、结果抓取和工作节点遥测。同步配置发布；成功的作业与精确的指标回读证明结果是否可见。</p>
-<p>**登录节点，重试已登记作业的发布：**选择相应课程，恢复运行时并使用确切原始作业 ID。</p>
+<p><strong>登录节点，重试已登记作业的发布：</strong> 选择相应课程，恢复运行时并使用确切原始作业 ID。</p>
 <pre tabindex="0"><code class="language-bash">cd &quot;$HOME/courses/gpu-fundamentals&quot;
 source tools/course_env.sh 01_cpu_gpu_crossover --lab
 &quot;$COURSE_PUBLISH_PYTHON&quot; tools/publish_results.py --lab 01_cpu_gpu_crossover --job JOB_ID
@@ -480,7 +480,7 @@ nebius-cxcli soperator profiling show &quot;$CLUSTER_CONFIG&quot; --target &quot
 <p>检查源作业及完成时间，将遥测时间窗口设为实验时间区间。结合选择 GPU 工作节点和本地 GPU 索引。配置后缀表示节点数（<code>n</code>）、任务数（<code>t</code>）、每任务 GPU 数（<code>g</code>）、每任务 CPU 数（<code>c</code>），在适用时还有每节点工作进程数（<code>w</code>）。采样遥测提供上下文，未开启剖析的测量决定性能。</p>
 <p><span id="browse-nsight-compute-and-systems"></span></p>
 <h3>浏览 Nsight Compute 和 Systems</h3>
-<p>**登录节点：**提交实验性能剖析命令。每个成功的剖析阶段自动将已完成的原生报告交付到已安装的查看器目录，并在作业日志打印 <code>Nsight report: /mnt/reports/...</code>。无须运行复制命令或额外导出。执行器从 cxcli 安装元数据中发现已配置目标位置；<code>/data/nsight-reports</code> 只是默认的生产端根目录。</p>
+<p><strong>登录节点：</strong> 提交实验性能剖析命令。每个成功的剖析阶段自动将已完成的原生报告交付到已安装的查看器目录，并在作业日志打印 <code>Nsight report: /mnt/reports/...</code>。无须运行复制命令或额外导出。执行器从 cxcli 安装元数据中发现已配置目标位置；<code>/data/nsight-reports</code> 只是默认的生产端根目录。</p>
 <p>剖析阶段自动激活已安装的受管理性能分析器环境，包括非登录的批处理 shell。学习者不需要 source 配置文件或修改 <code>PATH</code>；准备好的 Python 和原生工具链保持选中状态。</p>
 <p>完整阶段通过验证后，副本才会对既有查看器受众开放读取。私有原始文件、测量值及日志保留在准确的作业目录下。嵌套工作节点和 rank 路径保持原样。</p>
 <p>作业 <code>result.json</code> 将 <code>viewer_delivery</code> 与采集状态及 Grafana <code>publication</code> 分开记录。交付失败使作业失败，但保留成功采集的报告。如果之后 Compute 失败，之前完成的 Systems 报告交付仍可用。<code>unconfirmed</code> 交付会阻止后续采集，需要操作人员检查；不要仅凭采集成功就假定报告可访问。</p>

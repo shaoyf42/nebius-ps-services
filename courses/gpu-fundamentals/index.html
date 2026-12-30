@@ -334,7 +334,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </tr>
 </tbody>
 </table></div>
-<p>GPU 将整个线程块分配到一个 SM。**通道（lane）**是线程束内的位置，编号为 0–31。这个块占用一个不完整的线程束：T0–T3 使用通道 0–3，而通道 4–31 未使用。不会额外启动 28 个线程。SM 某个子分区中的线程束调度器选择就绪的线程束指令，如加载、算术和存储，参与的通道将每条指令应用到各自的值上。每个线程计算其点积中的全部三项。乘法与加法可能融合成一条指令，因此单凭算术表达式无法确定生成的指令数或执行时间。所以四个输出并不意味着在一个时钟周期内完成、使用四个 SM，或者永久分配到四个 CUDA 核心。</p>
+<p>GPU 将整个线程块分配到一个 SM。<strong>通道（lane）</strong> 是线程束内的位置，编号为 0–31。这个块占用一个不完整的线程束：T0–T3 使用通道 0–3，而通道 4–31 未使用。不会额外启动 28 个线程。SM 某个子分区中的线程束调度器选择就绪的线程束指令，如加载、算术和存储，参与的通道将每条指令应用到各自的值上。每个线程计算其点积中的全部三项。乘法与加法可能融合成一条指令，因此单凭算术表达式无法确定生成的指令数或执行时间。所以四个输出并不意味着在一个时钟周期内完成、使用四个 SM，或者永久分配到四个 CUDA 核心。</p>
 <p>沿图向下阅读：首先形成点积，再将四个输出映射到线程，随后将线程组合为一个 SM 上的线程束，并存储结果。各面板之间的箭头连接这些概念视图，而非表示独立的启动阶段或时钟周期。外围方框展示哪些工作属于同一组。线程标签与四种颜色从分配阶段、活动通道直至 C 始终保持 T0–T3 的对应关系。网格描述启动；SM 承载其驻留线程块和线程束。这是教学示意图，并非实测调度。</p>
 <p>输出面板中的坐标轴箭头表示 <strong>x 沿列方向水平增大</strong>，<strong>y 沿行方向向下增大</strong>。矩阵索引<strong>先写行、后写列</strong>，因此该内核中的位置 <code>(x, y)</code> 对应 <code>C[y, x]</code>。例如，<code>(x=1, y=0)</code> 选中右上角元素 <code>C[0,1] = 28</code>。这是该内核选择的映射方式；CUDA 不要求 x 表示列或 y 表示行。</p>
 <figure class="detail-diagram" id="detail-matrix-multiplication-thread-mapping" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/matrix-multiplication-thread-mapping.svg"><svg viewBox="0 0 520 1800" style="max-width: 600px; margin-inline: auto" role="img" aria-labelledby="detail-matrix-multiplication-thread-mapping-title detail-matrix-multiplication-thread-mapping-desc">
@@ -552,9 +552,9 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>CPU 通过 CUDA 请求这些传输；专用复制硬件通常负责在 CPU 和 GPU 内存之间移动字节。同步用于维护依赖关系：CPU 线程可以等待 GPU 工作完成，GPU 操作也可以等待其依赖的较早工作。等待计算完成和复制其结果是独立的操作。</p>
 <p>选择计时器，并准确说明其测量哪些操作。CPU 计时器记录主机程序中两点之间经过的时间。启用计时的 CUDA event（事件）在 GPU 执行流到达它们时记录时间戳；二者之差衡量这段流的间隔。等待结束事件能让时间戳可用，但不会将结果复制到主机内存。实验 01 用这些工具进行三项比较：</p>
 <ul>
-<li>**CPU 执行时间：**在 CPU 计算前后使用 CPU 计时器。</li>
-<li>**设备驻留输入的 GPU 时间：**在 GPU 操作之前和之后记录 CUDA 事件。输入复制已在此前完成，结果保留在设备上。这段间隔可能包含事件之间的等待和空闲间隙，并不一定等于各内核执行时间之和。</li>
-<li>**包含传输的端到端时间：**使用 CPU 计时器，从第一次复制输入开始到返回的输出可在 CPU 上使用为止。包括两次输入复制、主机提交、GPU 操作、输出复制和必要的等待。</li>
+<li><strong>CPU 执行时间：</strong> 在 CPU 计算前后使用 CPU 计时器。</li>
+<li><strong>设备驻留输入的 GPU 时间：</strong> 在 GPU 操作之前和之后记录 CUDA 事件。输入复制已在此前完成，结果保留在设备上。这段间隔可能包含事件之间的等待和空闲间隙，并不一定等于各内核执行时间之和。</li>
+<li><strong>包含传输的端到端时间：</strong> 使用 CPU 计时器，从第一次复制输入开始到返回的输出可在 CPU 上使用为止。包括两次输入复制、主机提交、GPU 操作、输出复制和必要的等待。</li>
 </ul>
 <p>提交之后立即停止计时会漏掉未完成的 GPU 工作。测量已完成工作时，要等待所选比较所需要的结果。第 8 课解释流、事件和同步如何确定计时停止点。</p>
 <figure class="detail-diagram" id="detail-host-enqueue-and-device-execution-timeline" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/host-enqueue-and-device-execution-timeline.svg"><svg viewBox="0 0 480 850" style="max-width: 560px; margin-inline: auto" role="img" aria-labelledby="detail-host-enqueue-and-device-execution-timeline-async-title detail-host-enqueue-and-device-execution-timeline-async-desc">
@@ -3726,7 +3726,7 @@ sbatch slurm/01_cpu_gpu_crossover.sbatch --workload small
 </blockquote>
 <p><span id="guide-reference-cluster-smoke-test-cluster-smoke-test-runbook"></span></p>
 <h3>集群冒烟测试操作手册</h3>
-<p>**硬件范围：**本地 GPU 检查使用一张完整、非 MIG H100。符合条件的高级集群可提供单 GPU 分配。分布式工作遵循高级课程的独立互联验证。</p>
+<p><strong>硬件范围：</strong> 本地 GPU 检查使用一张完整、非 MIG H100。符合条件的高级集群可提供单 GPU 分配。分布式工作遵循高级课程的独立互联验证。</p>
 <p>在 <code>gpu-fundamentals</code> 课程根目录运行，使用 <a href="#guide-versions">VERSIONS.md</a> 中描述的预备运行时；启动器自动恢复它。私下保存每个 Slurm 输出文件和 JSON 结果；切勿覆盖此前运行。仅共享符合 <a href="#guide-reference-evidence-security">evidence-security.md</a> 的脱敏摘要。</p>
 <p>完成<a href="../lab-guide.html#lab-preparation" target="_blank" rel="noopener noreferrer">实验指南</a>中的共享软件准备。查看其完成摘要并在提交之前遵循实验指南关于失败或硬件跳过的指导。将运行时证据保留在这些私有结果目录中。</p>
 <p>本手册是完整的平台资格验证清单，而非教学顺序。按<a href="#course-overview">课程</a>中学习路线进行学习。首次本地实验前运行实验 10；后续关卡检查所用的额外机制。</p>

@@ -131,7 +131,7 @@ nsys profile --trace=cuda,nvtx,osrt \
 
 **测量区间**是应用中选定用于观察的部分。NVIDIA 的 NVTX range 为这些区间提供显式名称，但命名并不会自动启动计时器或限制所有采集。Systems 可以显示区间，Compute 可以选择其内启动的内核。将 `course_measure` 放在预热后，并另行采用能够识别执行完成边界的计时方式。
 
-**NVTX（NVIDIA Tools Extension Library）** 是 NVIDIA 的注解 API，通过函数调用为应用活动附加自定义名称。**marker（标记）**标注某个时刻，例如“输入已就绪”。**range（区间）**标注从开始到结束的一段时间，例如“提交前向传播”。嵌套区间表示较小操作属于更大的步骤。Nsight Systems 将这些注解和 CUDA 活动一起显示；Nsight Compute 可以利用命名区间选择其中启动的内核。NVTX 为工具提供上下文，本身并不采集 GPU 计数器。
+**NVTX（NVIDIA Tools Extension Library）** 是 NVIDIA 的注解 API，通过函数调用为应用活动附加自定义名称。**marker（标记）** 标注某个时刻，例如“输入已就绪”。**range（区间）** 标注从开始到结束的一段时间，例如“提交前向传播”。嵌套区间表示较小操作属于更大的步骤。Nsight Systems 将这些注解和 CUDA 活动一起显示；Nsight Compute 可以利用命名区间选择其中启动的内核。NVTX 为工具提供上下文，本身并不采集 GPU 计数器。
 
 以下简短示例使用课程实验中已有的 PyTorch NVTX 接口，需要支持 CUDA 的 PyTorch 运行时和 GPU。它仅用于说明诊断过程，并非基准测试或新的实验命令。注解计算开始前，输入已经位于 GPU 显存中。
 
@@ -244,7 +244,7 @@ Compute 的 `--force-overwrite` 是一个不带值的开关。在其后添加 `f
 
 ### 工作原理
 
-**张量（tensor）**保存具有形状的数值数据，例如向量或矩阵。**算子（operator）**对张量执行某种计算，例如加法或矩阵乘法。
+**张量（tensor）** 保存具有形状的数值数据，例如向量或矩阵。**算子（operator）** 对张量执行某种计算，例如加法或矩阵乘法。
 
 **PyTorch profiler** 将框架算子与 CPU 活动和 CUDA 工作关联起来。当问题从张量/算子层面出发时，使用它：哪种操作启动了工作？哪些形状重要？哪些算子产生了设备活动？Systems 提供更广泛的进程时间线，Compute 提供选定内核的计数器。
 
