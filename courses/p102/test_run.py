@@ -69,6 +69,26 @@ class P102Tests(unittest.TestCase):
             target=run.prepare(run.lookup("custom-cuda-kernels","09"),pathlib.Path(temp))
             self.assertIn("cutlass_fused_correctness=not_run",target.read_text())
 
+    def test_cmp_profiler_lab_is_not_runnable(self):
+        item=run.lookup("gpu-fundamentals","08")
+        self.assertEqual(item.mode,"unsupported")
+        self.assertIn("CUPTI",item.note)
+
+    def test_kv_capacity_uses_actual_fp32_element_size(self):
+        with tempfile.TemporaryDirectory() as temp:
+            s=run.prepare(run.lookup("llm-inference","26"),pathlib.Path(temp)).read_text()
+            self.assertIn('dtype_bytes = probe.element_size()',s)
+            self.assertIn('kv_bytes_per_token(32, kv_heads, 128, dtype_bytes)',s)
+            self.assertIn('"dtype_bytes": dtype_bytes',s)
+            self.assertIn('kv_bytes_per_token(32, 8, 128, dtype_bytes)',s)
+            self.assertIn('dtype=torch.float32',s)
+
+    def test_checkpoint_requires_scoped_cublas_workspace(self):
+        item=run.lookup("llm-training","24")
+        env=run.effective_environment([1],item)
+        self.assertEqual(env.get("CUBLAS_WORKSPACE_CONFIG"),":4096:8")
+        self.assertEqual(env["CUDA_VISIBLE_DEVICES"],"1")
+
     def test_pure_cpu_mechanisms_need_no_torch_runtime(self):
         for number in ("27","28"):
             with tempfile.TemporaryDirectory() as temp:
