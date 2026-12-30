@@ -41,7 +41,25 @@ def svg_label(
     return f'<text x="{x}" y="{baseline:g}" text-anchor="{anchor}">{spans}</text>'
 
 
-def diagram(row: OverviewDiagram, index: int) -> str:
+def diagram(row: OverviewDiagram, index: int, *, chinese: bool = False) -> str:
+    # The zh-CN renderer opts in; keep default upstream English behaviour.
+    labels = {
+        "Short OSL": "输出较短", "Long OSL": "输出较长",
+        "Small prompt, short generation": "短输入、短输出",
+        "Small prompt, long generation": "短输入、长输出",
+        "Large prompt, short generation": "长输入、短输出",
+        "Large prompt, long generation": "长输入、长输出",
+        "Operations / byte →": "运算次数 / 字节 →",
+        "Operations / second": "运算次数 / 秒",
+        "Compute": "计算", "Collective": "集合通信",
+        "Bucket ready": "梯度桶就绪", "Compute ends": "计算结束",
+        "Time ↓": "时间 ↓", "Async copy": "异步拷贝",
+        "Compute tile i": "计算分块 i", "Compute tile i+1": "计算分块 i+1",
+        "Load tile i+1": "加载分块 i+1", "Copy complete": "拷贝完成",
+        "Time runs downward": "时间向下推进",
+    }
+    def label(value: str) -> str:
+        return labels.get(value, value) if chinese else value
     title, first, second, third, explanation = row[:5]
     diagram_id = f"diagram-{index}-{slug(title)}"
     kind = row.layout
@@ -83,19 +101,19 @@ def diagram(row: OverviewDiagram, index: int) -> str:
     elif kind == "matrix":
         width, height = 460, 400
         body = (
-            svg_label("Short OSL", 197, 30)
-            + svg_label("Long OSL", 362, 30)
+            svg_label(label("Short OSL"), 197, 30)
+            + svg_label(label("Long OSL"), 362, 30)
             + svg_label(first, 55, 120, width=9)
             + svg_label(second, 55, 250, width=9)
         )
-        for x, y, label in (
+        for x, y, cell_label in (
             (115, 60, "Small prompt, short generation"),
             (280, 60, "Small prompt, long generation"),
             (115, 190, "Large prompt, short generation"),
             (280, 190, "Large prompt, long generation"),
         ):
             body += f'<rect x="{x}" y="{y}" width="165" height="130"/>'
-            body += svg_label(label, x + 82, y + 65, width=15)
+            body += svg_label(label(cell_label), x + 82, y + 65, width=15)
         body += svg_label(third, 230, 365, width=38)
     elif kind == "roofline":
         height = 380
@@ -107,43 +125,43 @@ def diagram(row: OverviewDiagram, index: int) -> str:
             + svg_label(second, 270, 190, width=14)
             + svg_label(third, 268, 55, width=17)
             + arrow("M240 165 L209 112")
-            + '<text x="200" y="345" text-anchor="middle">Operations / byte →</text>'
+            + f'<text x="200" y="345" text-anchor="middle">{html.escape(label("Operations / byte →"))}</text>'
             + '<text x="22" y="175" transform="rotate(-90 22 175)" '
-            'text-anchor="middle">Operations / second</text>'
+            f'text-anchor="middle">{html.escape(label("Operations / second"))}</text>'
         )
     elif kind == "overlap":
         height = 490
         body = (
-            svg_label("Compute", 100, 30)
-            + svg_label("Collective", 280, 30)
+            svg_label(label("Compute"), 100, 30)
+            + svg_label(label("Collective"), 280, 30)
             + '<rect x="35" y="70" width="130" height="260" rx="8"/>'
             '<rect x="215" y="195" width="130" height="260" rx="8"/>'
             '<rect class="exposed" x="215" y="330" width="130" height="125" rx="8"/>'
             + svg_label(first, 100, 190, width=13)
             + svg_label(second, 280, 262, width=13)
             + svg_label(third, 280, 392, width=13)
-            + svg_label("Bucket ready", 280, 154, width=13)
+            + svg_label(label("Bucket ready"), 280, 154, width=13)
             + '<line class="timeline" x1="25" y1="330" x2="350" y2="330" stroke-dasharray="5 5"/>'
-            + svg_label("Compute ends", 100, 357, width=13)
+            + svg_label(label("Compute ends"), 100, 357, width=13)
             + arrow("M190 80 V450")
-            + svg_label("Time ↓", 100, 450)
+            + svg_label(label("Time ↓"), 100, 450)
         )
     elif kind == "pipeline":
         height = 465
         body = (
-            svg_label("Compute", 95, 30)
-            + svg_label("Async copy", 280, 30)
+            svg_label(label("Compute"), 95, 30)
+            + svg_label(label("Async copy"), 280, 30)
             + '<rect x="30" y="70" width="130" height="120" rx="8"/>'
             '<rect x="30" y="270" width="130" height="120" rx="8"/>'
             '<rect x="215" y="110" width="130" height="110" rx="8"/>'
-            + svg_label("Compute tile i", 95, 130, width=13)
-            + svg_label("Compute tile i+1", 95, 330, width=13)
-            + svg_label("Load tile i+1", 280, 165, width=13)
+            + svg_label(label("Compute tile i"), 95, 130, width=13)
+            + svg_label(label("Compute tile i+1"), 95, 330, width=13)
+            + svg_label(label("Load tile i+1"), 280, 165, width=13)
             + arrow("M280 224 V242 H95 V262")
-            + svg_label("Copy complete", 280, 257, width=13)
-            + svg_label("Time runs downward", 180, 430, width=28)
+            + svg_label(label("Copy complete"), 280, 257, width=13)
+            + svg_label(label("Time runs downward"), 180, 430, width=28)
         )
-    description = f"{explanation} Diagram concepts: {first}; {second}; {third}."
+    description = (f"{explanation} 图示概念：{first}；{second}；{third}。" if chinese else f"{explanation} Diagram concepts: {first}; {second}; {third}.")
     return f"""
 <figure class="overview-diagram" id="{diagram_id}" data-after="{html.escape(row.after)}" data-diagram-kind="{kind}"><svg viewBox="0 0 {width} {height}" style="max-width: {width + 60}px; margin-inline: auto" role="img" aria-labelledby="{diagram_id}-title {diagram_id}-desc">
 <title id="{diagram_id}-title">{html.escape(title)}</title>

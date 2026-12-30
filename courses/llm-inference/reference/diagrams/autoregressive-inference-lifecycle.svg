@@ -1,37 +1,37 @@
 <svg viewBox="0 0 1200 650" role="img" aria-labelledby="detail-autoregressive-inference-lifecycle-infer-life-title detail-autoregressive-inference-lifecycle-infer-life-desc">
-<title id="detail-autoregressive-inference-lifecycle-infer-life-title">Autoregressive inference lifecycle</title>
-<desc id="detail-autoregressive-inference-lifecycle-infer-life-desc">Tokenization produces prompt IDs; prefill produces first-token logits and prompt KV. Both prefill and later decode logits feed one sampling policy. The chosen ID passes through a common append, stopping, buffering, detokenization and streaming policy. Emit only allowed content, withholding EOS and matched stop strings. Continuing requests feed the chosen token to decode; finished requests finalize the response.</desc>
+<title id="detail-autoregressive-inference-lifecycle-infer-life-title">自回归推理的生命周期</title>
+<desc id="detail-autoregressive-inference-lifecycle-infer-life-desc">分词得到提示词 ID；预填充产生首个 token 的 logits 和提示词 KV。预填充与后续解码的 logits 均进入同一采样策略。选中的 ID 统一经过追加、停止判断、缓冲、反分词及流式输出策略处理。仅输出允许的内容，不输出 EOS 和已匹配的停止字符串。继续生成的请求把选中的 token 送入解码；结束的请求则完成响应。</desc>
 <defs><marker id="detail-autoregressive-inference-lifecycle-infer-life-title-flow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#245880"/></marker></defs>
 <rect x="20" y="55" width="210" height="90" rx="10" fill="#eef5fc" stroke="#245880"/>
-<text x="125" y="94" text-anchor="middle" font-size="18" font-weight="700">Formatted prompt</text>
-<text x="125" y="118" text-anchor="middle" font-size="16">Template → token IDs</text>
+<text x="125" y="94" text-anchor="middle" font-size="18" font-weight="700">格式化提示词</text>
+<text x="125" y="118" text-anchor="middle" font-size="16">模板 → token ID</text>
 <rect x="285" y="55" width="230" height="90" rx="10" fill="#eef5fc" stroke="#245880"/>
-<text x="400" y="94" text-anchor="middle" font-size="18" font-weight="700">Prefill</text>
-<text x="400" y="118" text-anchor="middle" font-size="16">Prompt KV + newest logits</text>
+<text x="400" y="94" text-anchor="middle" font-size="18" font-weight="700">预填充</text>
+<text x="400" y="118" text-anchor="middle" font-size="16">提示词 KV + 最新 logits</text>
 <rect x="610" y="55" width="230" height="90" rx="10" fill="#fff7e7" stroke="#245880"/>
-<text x="725" y="94" text-anchor="middle" font-size="18" font-weight="700">Choose token ID</text>
-<text x="725" y="118" text-anchor="middle" font-size="16">Fixed decoding policy</text>
+<text x="725" y="94" text-anchor="middle" font-size="18" font-weight="700">选择 token ID</text>
+<text x="725" y="118" text-anchor="middle" font-size="16">固定解码策略</text>
 <rect x="890" y="220" width="270" height="140" rx="10" fill="#eee5f5" stroke="#245880"/>
-<text x="1025" y="260" text-anchor="middle" font-size="18" font-weight="700">Append and check stop</text>
-<text x="1025" y="284" text-anchor="middle" font-size="16">EOS / stop string / length</text>
-<text x="1025" y="308" text-anchor="middle" font-size="16">Buffer and detokenize</text>
-<text x="1025" y="332" text-anchor="middle" font-size="16">Stream only permitted content</text>
+<text x="1025" y="260" text-anchor="middle" font-size="18" font-weight="700">追加并判断停止</text>
+<text x="1025" y="284" text-anchor="middle" font-size="16">EOS / 停止字符串 / 长度</text>
+<text x="1025" y="308" text-anchor="middle" font-size="16">缓冲与反分词</text>
+<text x="1025" y="332" text-anchor="middle" font-size="16">仅流式输出允许的内容</text>
 <rect x="465" y="430" width="350" height="100" rx="10" fill="#eef8f2" stroke="#245880"/>
-<text x="640" y="462" text-anchor="middle" font-size="18" font-weight="700">Decode if continuing</text>
-<text x="640" y="486" text-anchor="middle" font-size="16">Consume selected ID; read/append KV</text>
-<text x="640" y="510" text-anchor="middle" font-size="16">Compute following-token logits</text>
+<text x="640" y="462" text-anchor="middle" font-size="18" font-weight="700">继续时进行解码</text>
+<text x="640" y="486" text-anchor="middle" font-size="16">处理选中 ID；读取并追加 KV</text>
+<text x="640" y="510" text-anchor="middle" font-size="16">计算下一 token 的 logits</text>
 <rect x="890" y="460" width="270" height="85" rx="10" fill="#eee5f5" stroke="#245880"/>
-<text x="1025" y="496.5" text-anchor="middle" font-size="18" font-weight="700">Finalize if finished</text>
-<text x="1025" y="520.5" text-anchor="middle" font-size="16">Complete response metadata</text>
+<text x="1025" y="496.5" text-anchor="middle" font-size="18" font-weight="700">结束时完成响应</text>
+<text x="1025" y="520.5" text-anchor="middle" font-size="16">完成响应元数据</text>
 <path d="M230 100 H285" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#detail-autoregressive-inference-lifecycle-infer-life-title-flow)"/>
 <path d="M515 100 H610" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#detail-autoregressive-inference-lifecycle-infer-life-title-flow)"/>
 <path d="M840 100 H1025 V220" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#detail-autoregressive-inference-lifecycle-infer-life-title-flow)"/>
 <path d="M890 315 H850 V480 H815" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#detail-autoregressive-inference-lifecycle-infer-life-title-flow)"/>
-<text x="840" y="394" text-anchor="end" font-size="16" fill="#52626b">Continue</text>
+<text x="840" y="394" text-anchor="end" font-size="16" fill="#52626b">继续</text>
 <path d="M1025 360 V460" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#detail-autoregressive-inference-lifecycle-infer-life-title-flow)"/>
-<text x="1083" y="415" text-anchor="middle" font-size="16" fill="#52626b">Stop</text>
+<text x="1083" y="415" text-anchor="middle" font-size="16" fill="#52626b">停止</text>
 <path d="M465 480 H370 V260 H725 V145" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#detail-autoregressive-inference-lifecycle-infer-life-title-flow)"/>
-<text x="514" y="247" text-anchor="middle" font-size="16" fill="#52626b">Later decode logits</text>
-<text x="600" y="589" text-anchor="middle" font-size="16" fill="#52626b">The same stop/buffer/stream policy handles token 1 and all subsequent tokens.</text>
-<text x="600" y="620" text-anchor="middle" font-size="16" fill="#52626b">Weights stay fixed; KV, random-generator state and active scheduler membership evolve.</text>
+<text x="514" y="247" text-anchor="middle" font-size="16" fill="#52626b">后续解码 logits</text>
+<text x="600" y="589" text-anchor="middle" font-size="16" fill="#52626b">首个及后续所有 token 均采用同一停止、缓冲和流式输出策略。</text>
+<text x="600" y="620" text-anchor="middle" font-size="16" fill="#52626b">权重保持不变；KV、随机数生成器状态和活跃调度成员持续变化。</text>
 </svg>

@@ -103,7 +103,7 @@ class Build:
             if len(rows)!=len(markers):raise ValueError(f"{n}: visual plan {len(rows)} != markers {len(markers)}")
             for k,row in enumerate(rows,1):
                 # diagram() produces the same layouts as the upstream builder.
-                rendered=visuals.diagram(row,k)
+                rendered=visuals.diagram(row,k,chinese=True)
                 generated=f"diagram-{k}-{slug(row.title)}"
                 stable=markers[k]
                 rendered=rendered.replace(generated,stable)
