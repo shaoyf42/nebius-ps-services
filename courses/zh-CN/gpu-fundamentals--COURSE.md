@@ -1,4 +1,4 @@
-> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-fundamentals/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-fundamentals/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。｜[中文目录版](gpu-fundamentals/COURSE.md)
 
 <a name="gpu-fundamentals"></a>
 
@@ -6,15 +6,15 @@
 
 GPU 基础课程建立在修改代码前解释 GPU 行为所需的硬件与系统模型。学习 CPU 和 GPU 如何协作、H100 如何执行计算和存储数据，以及计时、内存访问、精度和通信如何影响实测性能。
 
-在实践之前，请阅读 [GPU 性能工具](gpu-performance-tools--COURSE.md)。
+在实践之前，请阅读 [GPU 性能工具](gpu-performance-tools/COURSE.md)。
 只要能读懂简单的 Python 程序即可从这里开始；无需 CUDA 或模型训练经验。例题将介绍实践中使用的 PyTorch 操作，为 GPU 性能优化以及专门的训练、推理和内核课程做好准备。
 
 本地练习使用一张完整的 H100，运维练习均为只读操作。
-第 12 课将在 [高级实验](advanced-gpu-communication--COURSE.md) 的实验 02 和 08 中应用分布式概念。
+第 12 课将在 [高级实验](advanced-gpu-communication/COURSE.md) 的实验 02 和 08 中应用分布式概念。
 请遵循共享实验指南中的[实验准备](lab-guide.md#lab-preparation)。
 其中的一条命令即可准备可用的实验软件；运行实验之前，请阅读完成摘要。硬件检查仍属于各实验的一部分。
 
-关于张量基础，请阅读 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering--COURSE.md)，这是一门简明的可视化课程，带有注释示例，不含实验。
+关于张量基础，请阅读 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering/COURSE.md)，这是一门简明的可视化课程，带有注释示例，不含实验。
 
 <a name="1-cpugpu-cooperation"></a>
 
@@ -191,8 +191,8 @@ CPU 通过 CUDA 请求这些传输；专用复制硬件通常负责在 CPU 和 G
 
 执行实验 10 的预检，再使用实验 01 对比相同元素数量下的 CPU、驻留 GPU 和含传输的时间。
 
-- [实验 10：识别 GPU 执行背后的软件层](gpu-fundamentals--reference--labs--10_compatibility_stack.md)
-- [实验 01：找到向量工作在 CPU–GPU 间的性能交叉点](gpu-fundamentals--reference--labs--01_cpu_gpu_crossover.md)
+- [实验 10：识别 GPU 执行背后的软件层](gpu-fundamentals/reference/labs/10_compatibility_stack.md)
+- [实验 01：找到向量工作在 CPU–GPU 间的性能交叉点](gpu-fundamentals/reference/labs/01_cpu_gpu_crossover.md)
 
 **心智模型**
 
@@ -236,8 +236,8 @@ CUDA 故障经常在错误的层次被“修复”。安装本地工具包不能
 
 重新查看实验 10 以识别各软件层，再利用实验 08 将 PyTorch 操作与它的启动和内核关联起来。
 
-- [实验 10：识别 GPU 执行背后的软件层](gpu-fundamentals--reference--labs--10_compatibility_stack.md)
-- [实验 08：将 PyTorch 操作映射到 GPU 活动](gpu-fundamentals--reference--labs--08_operator_to_kernels.md)
+- [实验 10：识别 GPU 执行背后的软件层](gpu-fundamentals/reference/labs/10_compatibility_stack.md)
+- [实验 08：将 PyTorch 操作映射到 GPU 活动](gpu-fundamentals/reference/labs/08_operator_to_kernels.md)
 
 **心智模型**
 
@@ -283,9 +283,9 @@ Triton 使用数组元素的逻辑分块来表达工作。一个程序实例处�
 
 使用实验 09 将逻辑工作映射到启动配置。重新查看实验 08 的启动证据；预习实验 11，但将完整的资源与尾部行为调查留到第 6 课。
 
-- [实验 08：将 PyTorch 操作映射到 GPU 活动](gpu-fundamentals--reference--labs--08_operator_to_kernels.md)
-- [实验 09：扫描每个 Triton 程序的逻辑工作量](gpu-fundamentals--reference--labs--09_triton_launch_geometry.md)
-- [实验 11：区分通道利用率与网格尾部行为](gpu-fundamentals--reference--labs--11_scheduler_tail.md)
+- [实验 08：将 PyTorch 操作映射到 GPU 活动](gpu-fundamentals/reference/labs/08_operator_to_kernels.md)
+- [实验 09：扫描每个 Triton 程序的逻辑工作量](gpu-fundamentals/reference/labs/09_triton_launch_geometry.md)
+- [实验 11：区分通道利用率与网格尾部行为](gpu-fundamentals/reference/labs/11_scheduler_tail.md)
 
 **心智模型**
 
@@ -327,8 +327,8 @@ Triton 使用数组元素的逻辑分块来表达工作。一个程序实例处�
 
 使用实验 04 统计读写次数，追踪值的存放位置。预习实验 05 中有关字节量的推理；完整的 Roofline 模型实验属于第 10 课。
 
-- [实验 04：评估跨步访问与重新打包的成本](gpu-fundamentals--reference--labs--04_layout_and_coalescing.md)
-- [实验 05：对比内存导向和计算导向的工作](gpu-fundamentals--reference--labs--05_roofline_microbench.md)
+- [实验 04：评估跨步访问与重新打包的成本](gpu-fundamentals/reference/labs/04_layout_and_coalescing.md)
+- [实验 05：对比内存导向和计算导向的工作](gpu-fundamentals/reference/labs/05_roofline_microbench.md)
 
 **心智模型**
 
@@ -366,7 +366,7 @@ Triton 使用数组元素的逻辑分块来表达工作。一个程序实例处�
 
 检查实验 11 的活动通道模型，并预测哪些通道在做有效工作。待第 6 课介绍资源和驻留限制后，再运行完整的启动比较。
 
-- [实验 11：区分通道利用率与网格尾部行为](gpu-fundamentals--reference--labs--11_scheduler_tail.md)
+- [实验 11：区分通道利用率与网格尾部行为](gpu-fundamentals/reference/labs/11_scheduler_tail.md)
 
 **心智模型**
 
@@ -410,8 +410,8 @@ SIMT 在活动通道上执行一条指令。分歧的分支路径使用不同的
 
 重新查看实验 09 和 11，区分启动规模、驻留容量和最后一个调度波次；解释为何启动更多工作不代表同时执行更多工作。
 
-- [实验 09：扫描每个 Triton 程序的逻辑工作量](gpu-fundamentals--reference--labs--09_triton_launch_geometry.md)
-- [实验 11：区分通道利用率与网格尾部行为](gpu-fundamentals--reference--labs--11_scheduler_tail.md)
+- [实验 09：扫描每个 Triton 程序的逻辑工作量](gpu-fundamentals/reference/labs/09_triton_launch_geometry.md)
+- [实验 11：区分通道利用率与网格尾部行为](gpu-fundamentals/reference/labs/11_scheduler_tail.md)
 
 **心智模型**
 
@@ -451,7 +451,7 @@ PyTorch 视图能够在不移动任何值的情况下暴露这种跨步模式。
 
 重新查看实验 04，对比跨步访问与重新打包，将复制成本计入完整结果。
 
-- [实验 04：评估跨步访问与重新打包的成本](gpu-fundamentals--reference--labs--04_layout_and_coalescing.md)
+- [实验 04：评估跨步访问与重新打包的成本](gpu-fundamentals/reference/labs/04_layout_and_coalescing.md)
 
 **心智模型**
 
@@ -491,8 +491,8 @@ CUDA 流是设备工作的有序序列：同一流内的操作遵循此顺序，
 
 使用实验 03 了解主机传输成本，实验 07 区分提交与完成；指出每个计时器的开始、停止和同步边界。
 
-- [实验 03：测量可分页和固定主机内存的传输](gpu-fundamentals--reference--labs--03_transfer_and_pinning.md)
-- [实验 07：区分提交时间与设备完成时间](gpu-fundamentals--reference--labs--07_async_streams.md)
+- [实验 03：测量可分页和固定主机内存的传输](gpu-fundamentals/reference/labs/03_transfer_and_pinning.md)
+- [实验 07：区分提交时间与设备完成时间](gpu-fundamentals/reference/labs/07_async_streams.md)
 
 **心智模型**
 
@@ -550,7 +550,7 @@ TF32 不同：它是 FP32 输入上某些运算的 Tensor Core 计算模式，�
 
 用固定运算与误差检查运行实验 02，然后将数值格式与观察到的内核执行及吞吐量联系起来。
 
-- [实验 02：对比矩阵精度、误差和吞吐量](gpu-fundamentals--reference--labs--02_tensor_core_precision.md)
+- [实验 02：对比矩阵精度、误差和吞吐量](gpu-fundamentals/reference/labs/02_tensor_core_precision.md)
 
 **心智模型**
 
@@ -594,7 +594,7 @@ Roofline 模型联系工作负载的算术运算速率和必须移动的数据�
 
 运行完整的实验 05：首先计算字节数和运算数，推导上界，再依据上界解释测量结果。
 
-- [实验 05：对比内存导向和计算导向的工作](gpu-fundamentals--reference--labs--05_roofline_microbench.md)
+- [实验 05：对比内存导向和计算导向的工作](gpu-fundamentals/reference/labs/05_roofline_microbench.md)
 
 **心智模型**
 
@@ -636,7 +636,7 @@ GPU 共享决定哪些应用可以同时使用物理资源。多实例 GPU（Mul
 
 使用实验 12 收集只读健康和共享证据，将无法获得的测量值与活动量为零区分开。
 
-- [实验 12：安全读取 GPU 健康与共享信号](gpu-fundamentals--reference--labs--12_read_only_health.md)
+- [实验 12：安全读取 GPU 健康与共享信号](gpu-fundamentals/reference/labs/12_read_only_health.md)
 
 **心智模型**
 
@@ -724,8 +724,8 @@ Slurm 是集群工作负载管理器：作业请求资源，作业步骤（job s
 
 阅读本课后，在已准备好的十六张 H100 互联集群上完成高级实验 02。检查其放置和正确性结果后，再运行高级实验 08。这两个实验完成本课的分布式实践；GPU 性能优化、训练或推理专项课程以及高级实验 01 和 03–07 并非本任务的前置条件。解释放置与集合通信的证据，而不要从基础集群结果进行外推，然后回到这里完成基础课程。
 
-- [实验 02：验证双节点 H100 平台](advanced-gpu-communication--reference--labs--02_collective_readiness.md)
-- [实验 08：测量双节点 NCCL AllReduce](advanced-gpu-communication--reference--labs--08_distributed_collectives.md)
+- [实验 02：验证双节点 H100 平台](advanced-gpu-communication/reference/labs/02_collective_readiness.md)
+- [实验 08：测量双节点 NCCL AllReduce](advanced-gpu-communication/reference/labs/08_distributed_collectives.md)
 
 **心智模型**
 

@@ -1,4 +1,4 @@
-> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-performance-tools/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-performance-tools/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。｜[中文目录版](gpu-performance-tools/COURSE.md)
 
 <a name="gpu-performance-tools"></a>
 
@@ -6,7 +6,7 @@
 
 本课程介绍 GPU 实践课程所用的原生命令及证据。你将学习如何阅读 Slurm 作业、选择性能分析器，并解读时间线、内核计数器、算子摘要和仪表板指标。
 
-建议在 Soperator 之后阅读本课程，再学习 [GPU 性能工程中的 PyTorch](pytorch-gpu-performance-engineering--COURSE.md)，然后进入 GPU 基础与实践实验。掌握基础 Linux 知识、能够阅读简短 Python 示例即可；不需要先学习 GPU 基础。开展实践课程时，可以随时回到此处查询命令和选项的含义。
+建议在 Soperator 之后阅读本课程，再学习 [GPU 性能工程中的 PyTorch](pytorch-gpu-performance-engineering/COURSE.md)，然后进入 GPU 基础与实践实验。掌握基础 Linux 知识、能够阅读简短 Python 示例即可；不需要先学习 GPU 基础。开展实践课程时，可以随时回到此处查询命令和选项的含义。
 
 本参考课程不包含实验或练习，阅读时无需运行集群。具体实验命令请参考相应实践课程，环境准备请参考共享[实验指南](lab-guide.md#lab-preparation)。本课程插图采用合成数据解释概念，而非实际测量结果。
 

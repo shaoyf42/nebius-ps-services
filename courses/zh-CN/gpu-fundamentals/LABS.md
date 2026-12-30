@@ -1,0 +1,18 @@
+# GPU 基础：实验与参考资料
+
+- [基准测试记录](reference/benchmark-record.md)
+- [集群冒烟测试操作手册](reference/cluster-smoke-test.md)
+- [证据安全与安全共享](reference/evidence-security.md)
+- [实验机制与证据](reference/lab-mechanisms.md)
+- [实验 01：找到向量工作在 CPU–GPU 间的性能交叉点](reference/labs/01_cpu_gpu_crossover.md)
+- [实验 02：对比矩阵精度、误差和吞吐量](reference/labs/02_tensor_core_precision.md)
+- [实验 03：测量可分页和固定主机内存的传输](reference/labs/03_transfer_and_pinning.md)
+- [实验 04：评估跨步访问与重新打包的成本](reference/labs/04_layout_and_coalescing.md)
+- [实验 05：对比内存导向和计算导向的工作](reference/labs/05_roofline_microbench.md)
+- [实验 07：区分提交时间与设备完成时间](reference/labs/07_async_streams.md)
+- [实验 08：将 PyTorch 操作映射到 GPU 活动](reference/labs/08_operator_to_kernels.md)
+- [实验 09：扫描每个 Triton 程序的逻辑工作量](reference/labs/09_triton_launch_geometry.md)
+- [实验 10：识别 GPU 执行背后的软件层](reference/labs/10_compatibility_stack.md)
+- [实验 11：区分通道利用率与网格尾部行为](reference/labs/11_scheduler_tail.md)
+- [实验 12：安全读取 GPU 健康与共享信号](reference/labs/12_read_only_health.md)
+- [可视化方案](reference/visual-plan.md)

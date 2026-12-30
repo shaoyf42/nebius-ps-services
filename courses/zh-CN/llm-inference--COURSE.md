@@ -1,4 +1,4 @@
-> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-inference/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-inference/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。｜[中文目录版](llm-inference/COURSE.md)
 
 <a name="llm-inference"></a>
 
@@ -6,11 +6,11 @@
 
 本课程将大语言模型生成与内存容量、请求调度、延迟、吞吐量及输出质量联系起来。学习如何解释服务引擎的行为，并在明确工作负载和解码语义的前提下比较不同改动。
 
-开展实践之前，请阅读 [GPU 性能工具](gpu-performance-tools--COURSE.md)。先完成 GPU 基础和 GPU 性能优化课程，或已掌握其中的执行、计时及性能剖析技能。不要求先学习模型训练课程。首先了解生成机制，再开展本地服务引擎比较和请求度量实践。
+开展实践之前，请阅读 [GPU 性能工具](gpu-performance-tools/COURSE.md)。先完成 GPU 基础和 GPU 性能优化课程，或已掌握其中的执行、计时及性能剖析技能。不要求先学习模型训练课程。首先了解生成机制，再开展本地服务引擎比较和请求度量实践。
 
-本地 GPU 实践使用一张完整的 H100；分布式服务与多工作进程部署属于[高级实验](advanced-gpu-communication--COURSE.md)的内容。服务实验必须先验证运行时和模型制品符合要求，再得出性能结论。遵循通用[实验准备](lab-guide.md#lab-preparation)流程，并在实践前检查其完成摘要。默认安装包括可选引擎依赖项，但不会启动或验证模型服务器。
+本地 GPU 实践使用一张完整的 H100；分布式服务与多工作进程部署属于[高级实验](advanced-gpu-communication/COURSE.md)的内容。服务实验必须先验证运行时和模型制品符合要求，再得出性能结论。遵循通用[实验准备](lab-guide.md#lab-preparation)流程，并在实践前检查其完成摘要。默认安装包括可选引擎依赖项，但不会启动或验证模型服务器。
 
-如需复习张量阅读，可以学习 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering--COURSE.md)，这是一门简洁的可视化课程，包含注释示例，无实验。
+如需复习张量阅读，可以学习 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering/COURSE.md)，这是一门简洁的可视化课程，包含注释示例，无实验。
 
 <a name="1-model-inference-and-artifact-preparation"></a>
 
@@ -80,8 +80,8 @@ Prefill（预填充）处理已知提示词，并存储可复用的注意力键�
 
 先完成实验 35 的固定参数推理练习，然后使用实验 16，在加载真实模型之前审计模型和分词器的元数据。
 
-- [实验 35：跟踪固定参数的自回归推理](llm-inference--reference--labs--35_inference_basics.md)
-- [实验 16：审计模型、分词器、配置及许可证身份](llm-inference--reference--labs--16_model_artifact_audit.md)
+- [实验 35：跟踪固定参数的自回归推理](llm-inference/reference/labs/35_inference_basics.md)
+- [实验 16：审计模型、分词器、配置及许可证身份](llm-inference/reference/labs/16_model_artifact_audit.md)
 
 **心智模型**
 
@@ -137,8 +137,8 @@ Prefill 与 Decode 执行不同形状的运算，并给不同资源带来压力�
 
 运行实验 09，跟踪 Prefill 和续写。预览实验 08 中的缓存形状；第 4 课会完成其全部对比。
 
-- [实验 09：跟踪真实模型的 Prefill 和续写](llm-inference--reference--labs--09_hf_prefill_decode.md)
-- [实验 08：比较缓存注意力与完整重计算](llm-inference--reference--labs--08_kv_cache.md)
+- [实验 09：跟踪真实模型的 Prefill 和续写](llm-inference/reference/labs/09_hf_prefill_decode.md)
+- [实验 08：比较缓存注意力与完整重计算](llm-inference/reference/labs/08_kv_cache.md)
 
 **心智模型**
 
@@ -176,7 +176,7 @@ Decode 循环在产生 logits 后应用采样与停止规则。上述策略同�
 
 使用实验 17 比较贪心与带种子的随机生成，明确停止规则和输出等效性规则。
 
-- [实验 17：比较贪心与带种子的随机生成](llm-inference--reference--labs--17_sampling_semantics.md)
+- [实验 17：比较贪心与带种子的随机生成](llm-inference/reference/labs/17_sampling_semantics.md)
 
 **心智模型**
 
@@ -218,8 +218,8 @@ KV Cache 经常限制活跃序列的并发度，但理想公式只是峰值内�
 
 用实验 26 计算理想缓存容量，再用实验 08 比较缓存注意力与重计算。区分存储模型与实测执行行为。
 
-- [实验 26：计算 MHA、GQA 和 MQA 的理想 KV 存储容量](llm-inference--reference--labs--26_kv_capacity.md)
-- [实验 08：比较缓存注意力与完整重计算](llm-inference--reference--labs--08_kv_cache.md)
+- [实验 26：计算 MHA、GQA 和 MQA 的理想 KV 存储容量](llm-inference/reference/labs/26_kv_capacity.md)
+- [实验 08：比较缓存注意力与完整重计算](llm-inference/reference/labs/08_kv_cache.md)
 
 **心智模型**
 
@@ -257,8 +257,8 @@ Prefill 开销随输入序列长度变化，Decode 生命周期随输出长度�
 
 使用实验 18 和 25 改变提示词形状和循环工作量，明确请求和输出的统计方法。
 
-- [实验 18：通过长度分桶减少填充的 Prefill 工作量](llm-inference--reference--labs--18_padding_bucketing.md)
-- [实验 25：探索输入长度与循环算子工作量](llm-inference--reference--labs--25_workload_metrics.md)
+- [实验 18：通过长度分桶减少填充的 Prefill 工作量](llm-inference/reference/labs/18_padding_bucketing.md)
+- [实验 25：探索输入长度与循环算子工作量](llm-inference/reference/labs/25_workload_metrics.md)
 
 **心智模型**
 
@@ -310,9 +310,9 @@ ISL 决定提示词处理和初始 KV；OSL 决定 Decode 迭代与 KV 增长；
 
 通过实验 10 学习离线组批，通过实验 11 的服务器流程准备运行中的引擎。解读客户端性能之前，运行实验 30 的就绪状态/模式探测。
 
-- [实验 10：使用 vLLM 度量组批离线生成](llm-inference--reference--labs--10_vllm_offline.md)
-- [实验 11：度量并发补全请求](llm-inference--reference--labs--11_serving_client.md)
-- [实验 30：探测引擎的就绪状态和请求模式](llm-inference--reference--labs--30_engine_profile.md)
+- [实验 10：使用 vLLM 度量组批离线生成](llm-inference/reference/labs/10_vllm_offline.md)
+- [实验 11：度量并发补全请求](llm-inference/reference/labs/11_serving_client.md)
+- [实验 30：探测引擎的就绪状态和请求模式](llm-inference/reference/labs/30_engine_profile.md)
 
 **心智模型**
 
@@ -370,11 +370,11 @@ AIPerf 将 `inter_token_latency` 报告为每个请求的一个平均值。其�
 
 **实践**
 
-使用实验 11 和 15 研究请求延迟及流式传输边界，包括通过[就绪检查](llm-inference--reference--cluster-smoke-test.md)中实验 15 的 `--experiment aiperf` 路径开展入门级 AIPerf 比较。默认实验命令使用提供的客户端；AIPerf 路径使用准备好的服务运行时及其固定的默认模型。实验 15 提供的客户端运行有限的闭环工作负载，并报告首个内容和完成延迟的中位数/p90、数据块间隔及每秒请求数。它没有实现开环到达，也不度量 token 吞吐量或 SLO 有效吞吐量。再次查看实验 25 时，仅将其用于算子级对照，而非服务基准测试。
+使用实验 11 和 15 研究请求延迟及流式传输边界，包括通过[就绪检查](llm-inference/reference/cluster-smoke-test.md)中实验 15 的 `--experiment aiperf` 路径开展入门级 AIPerf 比较。默认实验命令使用提供的客户端；AIPerf 路径使用准备好的服务运行时及其固定的默认模型。实验 15 提供的客户端运行有限的闭环工作负载，并报告首个内容和完成延迟的中位数/p90、数据块间隔及每秒请求数。它没有实现开环到达，也不度量 token 吞吐量或 SLO 有效吞吐量。再次查看实验 25 时，仅将其用于算子级对照，而非服务基准测试。
 
-- [实验 11：度量并发补全请求](llm-inference--reference--labs--11_serving_client.md)
-- [实验 15：观察首个内容与流式传输间隔](llm-inference--reference--labs--15_streaming_client.md)
-- [实验 25：探索输入长度与循环算子工作量](llm-inference--reference--labs--25_workload_metrics.md)
+- [实验 11：度量并发补全请求](llm-inference/reference/labs/11_serving_client.md)
+- [实验 15：观察首个内容与流式传输间隔](llm-inference/reference/labs/15_streaming_client.md)
+- [实验 25：探索输入长度与循环算子工作量](llm-inference/reference/labs/25_workload_metrics.md)
 
 **心智模型**
 
@@ -416,7 +416,7 @@ KV 公式预测字节数。分页分配决定这些字节如何划分、映射�
 
 运行实验 27，跟踪物理缓存块的增长、释放和复用；讨论容量前检查所有权守恒。
 
-- [实验 27：跟踪分页缓存分配、增长与循环利用](llm-inference--reference--labs--27_paged_kv.md)
+- [实验 27：跟踪分页缓存分配、增长与循环利用](llm-inference/reference/labs/27_paged_kv.md)
 
 **心智模型**
 
@@ -460,9 +460,9 @@ Prefill 优先的调度可能导致 Decode 被一个长提示词阻塞；Decode 
 
 实验 34 对两种分块策略（包括其负载生成器试验）均固定批次不变执行（batch-invariant execution）、`TRITON_ATTN` 和 eager 执行。这使数值执行模式保持不变，而仅改变提示词调度。其度量结果无法验证编译或 CUDA Graph 服务性能；这些执行模式需要各自的输出等效性及计时检查。
 
-- [实验 28：比较完整 Prefill 和分块调度](llm-inference--reference--labs--28_continuous_batching.md)
-- [实验 34：改变服务策略时保持输出](llm-inference--reference--labs--34_policy_equivalence_client.md)
-- [实验 18：通过长度分桶减少填充的 Prefill 工作量](llm-inference--reference--labs--18_padding_bucketing.md)
+- [实验 28：比较完整 Prefill 和分块调度](llm-inference/reference/labs/28_continuous_batching.md)
+- [实验 34：改变服务策略时保持输出](llm-inference/reference/labs/34_policy_equivalence_client.md)
+- [实验 18：通过长度分桶减少填充的 Prefill 工作量](llm-inference/reference/labs/18_padding_bucketing.md)
 
 **心智模型**
 
@@ -526,9 +526,9 @@ GPUDirect Storage（GDS）提供受支持的存储设备与 GPU 内存之间的�
 
 先研究实验 36 的 CPU 保留模型，再通过实验 20 测试实时前缀复用。再次查看实验 34，了解对分块 Prefill 调度应用同样的输出等效性要求。将模型预测与实测引擎行为分开。
 
-- [实验 36：对 KV 保留和恢复决策建模](llm-inference--reference--labs--36_kv_tiering.md)
-- [实验 20：研究运行中引擎可复用的提示词前缀](llm-inference--reference--labs--20_prefix_cache_client.md)
-- [实验 34：改变服务策略时保持输出](llm-inference--reference--labs--34_policy_equivalence_client.md)
+- [实验 36：对 KV 保留和恢复决策建模](llm-inference/reference/labs/36_kv_tiering.md)
+- [实验 20：研究运行中引擎可复用的提示词前缀](llm-inference/reference/labs/20_prefix_cache_client.md)
+- [实验 34：改变服务策略时保持输出](llm-inference/reference/labs/34_policy_equivalence_client.md)
 
 **心智模型**
 
@@ -572,7 +572,7 @@ TensorRT-LLM 的 XQA 是一种 MQA/GQA 生成优化，具有有限的支持矩�
 
 使用固定注意力输入与形状运行实验 24，再确定实际所选的后端，之后解释任何实测差异。
 
-- [实验 24：比较显式物化注意力与 SDPA 分派](llm-inference--reference--labs--24_sdpa_attention.md)
+- [实验 24：比较显式物化注意力与 SDPA 分派](llm-inference/reference/labs/24_sdpa_attention.md)
 
 **心智模型**
 
@@ -612,7 +612,7 @@ NVIDIA Model Optimizer 量化模型，并导出 TensorRT-LLM 等部署框架支�
 
 通过实验 29 比较编码、缩放因子、存储与重建误差；将表示节约与经验证的服务加速区分开。
 
-- [实验 29：检查量化权重和 KV 存储机制](llm-inference--reference--labs--29_quantization.md)
+- [实验 29：检查量化权重和 KV 存储机制](llm-inference/reference/labs/29_quantization.md)
 
 **心智模型**
 
@@ -666,8 +666,8 @@ Prefill 提供第一个输出 token 之后，普通 Decode 对每个后续 token
 
 通过实验 23 检查接受、拒绝和恢复，通过实验 33 在另行准备的服务引擎中测试贪心等效性。
 
-- [实验 23：跟踪推测接受、拒绝和恢复](llm-inference--reference--labs--23_speculative_decoding.md)
-- [实验 33：在推测解码引擎测试活动中检查贪心等效性](llm-inference--reference--labs--33_speculative_engine_client.md)
+- [实验 23：跟踪推测接受、拒绝和恢复](llm-inference/reference/labs/23_speculative_decoding.md)
+- [实验 33：在推测解码引擎测试活动中检查贪心等效性](llm-inference/reference/labs/33_speculative_engine_client.md)
 
 **心智模型**
 
@@ -723,9 +723,9 @@ All-to-all 将不同 token 组发送到其所选专家的所有者。接收 rank
 
 在互连集群中，完成高级实验 04，再执行实验 23 和 24；比较通信之前先跟踪请求与张量所有权。
 
-- [实验 04：验证双节点推理机制平台](advanced-gpu-communication--reference--labs--04_inference_readiness.md)
-- [实验 23：将推理 token 路由到专家所有者](advanced-gpu-communication--reference--labs--23_inference_expert_parallel.md)
-- [实验 24：比较推理张量划分的通信模式](advanced-gpu-communication--reference--labs--24_inference_tensor_parallel.md)
+- [实验 04：验证双节点推理机制平台](advanced-gpu-communication/reference/labs/04_inference_readiness.md)
+- [实验 23：将推理 token 路由到专家所有者](advanced-gpu-communication/reference/labs/23_inference_expert_parallel.md)
+- [实验 24：比较推理张量划分的通信模式](advanced-gpu-communication/reference/labs/24_inference_tensor_parallel.md)
 
 **心智模型**
 
@@ -785,10 +785,10 @@ GenAI-Perf 是 NVIDIA 的另一个生成式模型基准测试客户端，在性�
 
 再次查看本地实验 30 的引擎约定，再在互连集群中使用高级实验 32–34 学习阶段分离、缓存感知路由和延迟约束下的有效吞吐量。
 
-- [实验 30：探测引擎的就绪状态和请求模式](llm-inference--reference--labs--30_engine_profile.md)
-- [实验 32：比较聚合与分离的 Dynamo 服务](advanced-gpu-communication--reference--labs--32_dynamo_disaggregation.md)
-- [实验 33：测试 KV Cache 感知请求路由](advanced-gpu-communication--reference--labs--33_dynamo_routing.md)
-- [实验 34：在延迟目标下调整服务有效吞吐量](advanced-gpu-communication--reference--labs--34_serving_goodput.md)
+- [实验 30：探测引擎的就绪状态和请求模式](llm-inference/reference/labs/30_engine_profile.md)
+- [实验 32：比较聚合与分离的 Dynamo 服务](advanced-gpu-communication/reference/labs/32_dynamo_disaggregation.md)
+- [实验 33：测试 KV Cache 感知请求路由](advanced-gpu-communication/reference/labs/33_dynamo_routing.md)
+- [实验 34：在延迟目标下调整服务有效吞吐量](advanced-gpu-communication/reference/labs/34_serving_goodput.md)
 
 **心智模型**
 
@@ -826,7 +826,7 @@ AIPerf 描述请求分布并报告客户端指标。分离架构将各阶段的�
 
 使用一项受控注意力改动、正确输出及分离的诊断运行和干净运行，完成实验 32。将结论限制在此注意力工作负载。
 
-- [实验 32：构建因果注意力优化报告](llm-inference--reference--labs--32_inference_capstone.md)
+- [实验 32：构建因果注意力优化报告](llm-inference/reference/labs/32_inference_capstone.md)
 
 **心智模型**
 
@@ -854,7 +854,7 @@ AIPerf 描述请求分布并报告客户端指标。分离架构将各阶段的�
 
 在互连集群中使用高级实验 25，在循环投影工作负载中比较请求复制与张量划分。每个请求步骤仅统计一次，比较批次延迟及建模吞吐量，并以完整权重参考检查输出。本实验不度量客户端 TTFT 或 token 间延迟。
 
-- [实验 25：比较请求副本与张量并行 Decode](advanced-gpu-communication--reference--labs--25_fabric_inference.md)
+- [实验 25：比较请求副本与张量并行 Decode](advanced-gpu-communication/reference/labs/25_fabric_inference.md)
 
 **心智模型**
 

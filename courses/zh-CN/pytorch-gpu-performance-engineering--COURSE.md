@@ -1,10 +1,10 @@
-> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/pytorch-gpu-performance-engineering/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/pytorch-gpu-performance-engineering/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。｜[中文目录版](pytorch-gpu-performance-engineering/COURSE.md)
 
 <a name="pytorch-for-gpu-performance-engineering"></a>
 
 # 面向 GPU 性能工程的 PyTorch
 
-阅读 PyTorch 代码，识别它要求 GPU 完成的工作：计算、移动数据、使用内存或等待。这些基础知识为学习 [GPU 基础](gpu-fundamentals--COURSE.md) 和后续性能实验做准备。
+阅读 PyTorch 代码，识别它要求 GPU 完成的工作：计算、移动数据、使用内存或等待。这些基础知识为学习 [GPU 基础](gpu-fundamentals/COURSE.md) 和后续性能实验做准备。
 
 **开始前：** 具备基本 Python 知识即可。阅读不需要机器学习背景、GPU 或环境配置。示例使用少量构造的输入；其输出说明计算过程，而非实测性能。标有 **CUDA 示例** 的代码块，仅在实际运行时需要 NVIDIA GPU 与兼容的 PyTorch 环境。
 

@@ -1,4 +1,4 @@
-> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-training/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-training/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。｜[中文目录版](llm-training/COURSE.md)
 
 <a name="llm-training"></a>
 
@@ -6,11 +6,11 @@
 
 大语言模型训练课程解释大语言模型如何学习，以及一个训练步如何利用计算、内存和通信资源。学习如何在保持学习目标不变的同时，提高正确性、可恢复性、精度、数据流效率和吞吐量。
 
-实践前请阅读 [GPU 性能工具](gpu-performance-tools--COURSE.md)。先完成 GPU 基础和 GPU 性能优化，或具备这两门课涉及的执行、计时与性能分析技能。本课程通过讲解示例和受控实验介绍训练机制；推理服务另有专门课程。
+实践前请阅读 [GPU 性能工具](gpu-performance-tools/COURSE.md)。先完成 GPU 基础和 GPU 性能优化，或具备这两门课涉及的执行、计时与性能分析技能。本课程通过讲解示例和受控实验介绍训练机制；推理服务另有专门课程。
 
-本地 GPU 实践使用一块完整的 H100；分布式训练实验属于 [高级实验](advanced-gpu-communication--COURSE.md)。这些规模有限、往往人为构造的工作负载不能证明生产环境中的收敛效果或大型模型的扩展性能。遵循通用的 [实验准备](lab-guide.md#lab-preparation)，并在实践前阅读唯一一条安装命令的完成摘要。软件准备包括可选运行时；其 GPU 检查仍需分别进行。
+本地 GPU 实践使用一块完整的 H100；分布式训练实验属于 [高级实验](advanced-gpu-communication/COURSE.md)。这些规模有限、往往人为构造的工作负载不能证明生产环境中的收敛效果或大型模型的扩展性能。遵循通用的 [实验准备](lab-guide.md#lab-preparation)，并在实践前阅读唯一一条安装命令的完成摘要。软件准备包括可选运行时；其 GPU 检查仍需分别进行。
 
-如需复习张量的阅读方法，请参考 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering--COURSE.md)，这是一门带注释示例、无需实验的简明可视化课程。
+如需复习张量的阅读方法，请参考 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering/COURSE.md)，这是一门带注释示例、无需实验的简明可视化课程。
 
 <a name="1-model-learning-and-training-objectives"></a>
 
@@ -82,11 +82,11 @@ GPU 课程解释操作如何执行；训练还引入了决定哪些数值变化�
 
 从实验 32 开始，观察学习过程中权重发生的变化。仅将实验 01 和 05–07 作为后续训练目标的预习；完整执行安排在相应课程之后。
 
-- [实验 32：学习一个权重并区分训练和推理](llm-training--reference--labs--32_learning_basics.md)
-- [实验 01：追踪一个完整的微型 Transformer 训练步](llm-training--reference--labs--01_tiny_transformer_train.md)
-- [实验 05：使用 LoRA 适配器微调小模型](llm-training--reference--labs--05_lora_sft.md)
-- [实验 06：逐步分析组相对策略目标](llm-training--reference--labs--06_grpo_objective.md)
-- [实验 07：验证 GRPO 从生成到更新的循环](llm-training--reference--labs--07_grpo_trainer.md)
+- [实验 32：学习一个权重并区分训练和推理](llm-training/reference/labs/32_learning_basics.md)
+- [实验 01：追踪一个完整的微型 Transformer 训练步](llm-training/reference/labs/01_tiny_transformer_train.md)
+- [实验 05：使用 LoRA 适配器微调小模型](llm-training/reference/labs/05_lora_sft.md)
+- [实验 06：逐步分析组相对策略目标](llm-training/reference/labs/06_grpo_objective.md)
+- [实验 07：验证 GRPO 从生成到更新的循环](llm-training/reference/labs/07_grpo_trainer.md)
 
 **核心认知**
 
@@ -130,8 +130,8 @@ GPU 课程解释操作如何执行；训练还引入了决定哪些数值变化�
 
 使用实验 25 检查打包方案和掩码，查看实验 13 中被屏蔽的位置。将完整的损失和梯度比较留到第 4 课。
 
-- [实验 25：打包变长样本而不跨越边界](llm-training--reference--labs--25_sequence_packing.md)
-- [实验 13：决定哪些 token 参与训练损失](llm-training--reference--labs--13_loss_masking.md)
+- [实验 25：打包变长样本而不跨越边界](llm-training/reference/labs/25_sequence_packing.md)
+- [实验 13：决定哪些 token 参与训练损失](llm-training/reference/labs/13_loss_masking.md)
 
 **核心认知**
 
@@ -191,7 +191,7 @@ logit 是分数，而非概率。Softmax 对分数取指数并除以指数之和
 
 查看实验 01 的前向形状，追踪从 token 到 logits 的过程。在第 4 课之后执行完整的训练更新。
 
-- [实验 01：追踪一个完整的微型 Transformer 训练步](llm-training--reference--labs--01_tiny_transformer_train.md)
+- [实验 01：追踪一个完整的微型 Transformer 训练步](llm-training/reference/labs/01_tiny_transformer_train.md)
 
 **核心认知**
 
@@ -247,10 +247,10 @@ DDP 的 `no_sync` 可以在累积微批次时抑制中间通信，在最后一�
 
 运行实验 01 和 13，随后重新查看实验 25，将掩码结构与有效 token 损失联系起来。预习实验 02；其等价工作量下的累积实验属于第 8 课。
 
-- [实验 01：追踪一个完整的微型 Transformer 训练步](llm-training--reference--labs--01_tiny_transformer_train.md)
-- [实验 13：决定哪些 token 参与训练损失](llm-training--reference--labs--13_loss_masking.md)
-- [实验 25：打包变长样本而不跨越边界](llm-training--reference--labs--25_sequence_packing.md)
-- [实验 02：用微批次大小换取峰值内存降低](llm-training--reference--labs--02_gradient_accumulation.md)
+- [实验 01：追踪一个完整的微型 Transformer 训练步](llm-training/reference/labs/01_tiny_transformer_train.md)
+- [实验 13：决定哪些 token 参与训练损失](llm-training/reference/labs/13_loss_masking.md)
+- [实验 25：打包变长样本而不跨越边界](llm-training/reference/labs/25_sequence_packing.md)
+- [实验 02：用微批次大小换取峰值内存降低](llm-training/reference/labs/02_gradient_accumulation.md)
 
 **核心认知**
 
@@ -290,7 +290,7 @@ Autograd 记录前向计算图，反向传播将梯度累积到参数梯度缓�
 
 使用实验 24 在相同的保存边界比较不中断的后续运行与恢复后的后续运行，包括下一次参数更新。
 
-- [实验 24：在还原检查点后重现下一次更新](llm-training--reference--labs--24_checkpoint_resume.md)
+- [实验 24：在还原检查点后重现下一次更新](llm-training/reference/labs/24_checkpoint_resume.md)
 
 **核心认知**
 
@@ -334,7 +334,7 @@ Autograd 记录前向计算图，反向传播将梯度累积到参数梯度缓�
 
 查看实验 21 的内存核算，将持久状态与临时状态区分开来。在第 7 课之后运行其精度比较。
 
-- [实验 21：验证精度变更对完整训练更新的影响](llm-training--reference--labs--21_mixed_precision_training.md)
+- [实验 21：验证精度变更对完整训练更新的影响](llm-training/reference/labs/21_mixed_precision_training.md)
 
 **核心认知**
 
@@ -390,8 +390,8 @@ FP8 权重缓存为累积窗口中各微批次之间不变的权重保留量化�
 
 运行实验 21 并执行完整更新正确性检查。仅在单独通过资格验证的 Transformer Engine 环境中尝试实验 22。
 
-- [实验 21：验证精度变更对完整训练更新的影响](llm-training--reference--labs--21_mixed_precision_training.md)
-- [实验 22：验证预热后的 Transformer Engine FP8 配方](llm-training--reference--labs--22_transformer_engine_fp8.md)
+- [实验 21：验证精度变更对完整训练更新的影响](llm-training/reference/labs/21_mixed_precision_training.md)
+- [实验 22：验证预热后的 Transformer Engine FP8 配方](llm-training/reference/labs/22_transformer_engine_fp8.md)
 
 **核心认知**
 
@@ -431,8 +431,8 @@ FP8 权重缓存为累积窗口中各微批次之间不变的权重保留量化�
 
 将实验 02 和 14 作为独立的等价工作量比较执行：先改变微批次划分，再改变重计算，同时保持有效 token 数及各实验明确规定的正确性范围。
 
-- [实验 02：用微批次大小换取峰值内存降低](llm-training--reference--labs--02_gradient_accumulation.md)
-- [实验 14：比较交替块与所有块的检查点](llm-training--reference--labs--14_activation_checkpointing.md)
+- [实验 02：用微批次大小换取峰值内存降低](llm-training/reference/labs/02_gradient_accumulation.md)
+- [实验 14：比较交替块与所有块的检查点](llm-training/reference/labs/14_activation_checkpointing.md)
 
 **核心认知**
 
@@ -470,7 +470,7 @@ FP8 权重缓存为累积窗口中各微批次之间不变的权重保留量化�
 
 使用实验 26 定位生产者等待并改变输入准备，同时保持样本顺序和归属。
 
-- [实验 26：诊断缓慢的训练数据生产者](llm-training--reference--labs--26_input_pipeline.md)
+- [实验 26：诊断缓慢的训练数据生产者](llm-training/reference/labs/26_input_pipeline.md)
 
 **核心认知**
 
@@ -508,8 +508,8 @@ CUDA Graph 重放解决稳定工作的重复提交问题。预热之后，捕获
 
 使用实验 30 确定本地更新算子，然后使用实验 27 区分编译器转换与计算图捕获和重放。
 
-- [实验 30：查看微型训练步中的算子](llm-training--reference--labs--30_training_profiler.md)
-- [实验 27：区分已编译的表达式和已捕获的训练步](llm-training--reference--labs--27_fused_graph_trace.md)
+- [实验 30：查看微型训练步中的算子](llm-training/reference/labs/30_training_profiler.md)
+- [实验 27：区分已编译的表达式和已捕获的训练步](llm-training/reference/labs/27_fused_graph_trace.md)
 
 **核心认知**
 
@@ -549,9 +549,9 @@ Megatron Core 的分布式优化器单独对优化器状态进行分片，并协
 
 在高速互连集群上，先完成高级实验 03，再完成实验 15 和 16；使用相同梯度目标比较复制和分片状态。
 
-- [实验 03：验证分布式训练资源分配](advanced-gpu-communication--reference--labs--03_training_readiness.md)
-- [实验 15：用 DDP 训练复制模型](advanced-gpu-communication--reference--labs--15_ddp_train.md)
-- [实验 16：观察 FSDP2 分片训练状态](advanced-gpu-communication--reference--labs--16_fsdp2_train.md)
+- [实验 03：验证分布式训练资源分配](advanced-gpu-communication/reference/labs/03_training_readiness.md)
+- [实验 15：用 DDP 训练复制模型](advanced-gpu-communication/reference/labs/15_ddp_train.md)
+- [实验 16：观察 FSDP2 分片训练状态](advanced-gpu-communication/reference/labs/16_fsdp2_train.md)
 
 **核心认知**
 
@@ -617,9 +617,9 @@ DistributedDataParallel（DDP）与 Fully Sharded Data Parallel（FSDP）划分�
 
 使用高级实验 17、18 和 20，在反向传播过程中追踪专家、张量、流水线和上下文归属；保留各实验的参考检查。
 
-- [实验 17：追踪专家路由、梯度和分组计算](advanced-gpu-communication--reference--labs--17_training_expert_parallel.md)
-- [实验 18：划分线性层并验证反向传播](advanced-gpu-communication--reference--labs--18_training_tensor_parallel.md)
-- [实验 20：追踪反向传播中的流水线和上下文划分](advanced-gpu-communication--reference--labs--20_parallelism_mechanics.md)
+- [实验 17：追踪专家路由、梯度和分组计算](advanced-gpu-communication/reference/labs/17_training_expert_parallel.md)
+- [实验 18：划分线性层并验证反向传播](advanced-gpu-communication/reference/labs/18_training_tensor_parallel.md)
+- [实验 20：追踪反向传播中的流水线和上下文划分](advanced-gpu-communication/reference/labs/20_parallelism_mechanics.md)
 
 **核心认知**
 
@@ -675,8 +675,8 @@ PowerSGD 用两个较小矩阵近似大型梯度矩阵，其乘积重建近似�
 
 使用高级实验 19 确定梯度就绪时间，再用实验 21 针对完整步时测试真实 DDP 梯度桶行为。
 
-- [实验 19：梯度就绪时进行归约](advanced-gpu-communication--reference--labs--19_gradient_overlap.md)
-- [实验 21：调整真实 DDP 梯度桶和通信 hook](advanced-gpu-communication--reference--labs--21_ddp_buckets.md)
+- [实验 19：梯度就绪时进行归约](advanced-gpu-communication/reference/labs/19_gradient_overlap.md)
+- [实验 21：调整真实 DDP 梯度桶和通信 hook](advanced-gpu-communication/reference/labs/21_ddp_buckets.md)
 
 **核心认知**
 
@@ -716,8 +716,8 @@ LoRA 随后改变选定权重更新的表示方式。对于形状为 `d_out × d
 
 运行实验 05 进行适配器训练，再查看实验 13 验证哪些 token 提供监督；分别核算冻结参数和可训练参数。
 
-- [实验 05：使用 LoRA 适配器微调小模型](llm-training--reference--labs--05_lora_sft.md)
-- [实验 13：决定哪些 token 参与训练损失](llm-training--reference--labs--13_loss_masking.md)
+- [实验 05：使用 LoRA 适配器微调小模型](llm-training/reference/labs/05_lora_sft.md)
+- [实验 13：决定哪些 token 参与训练损失](llm-training/reference/labs/13_loss_masking.md)
 
 **核心认知**
 
@@ -771,8 +771,8 @@ LoRA 学习低秩更新，同时基础权重保持冻结。它减少可训练参
 
 先逐步处理实验 06 的算术目标，再运行实验 07 从生成到更新的循环。在考察性能之前，检查奖励、策略概率比和更新后的参数。
 
-- [实验 06：逐步分析组相对策略目标](llm-training--reference--labs--06_grpo_objective.md)
-- [实验 07：验证 GRPO 从生成到更新的循环](llm-training--reference--labs--07_grpo_trainer.md)
+- [实验 06：逐步分析组相对策略目标](llm-training/reference/labs/06_grpo_objective.md)
+- [实验 07：验证 GRPO 从生成到更新的循环](llm-training/reference/labs/07_grpo_trainer.md)
 
 **核心认知**
 
@@ -810,8 +810,8 @@ Rollout 系统生成候选答案、对其打分、归一化相对奖励，并在
 
 在独立诊断运行中对实验 31 的等价工作负载复用实验 30 的归因方法，再完成不使用性能分析器的实验 31 测试。可选的矩阵乘法利用率必须与完整模型利用率区分开。
 
-- [实验 30：查看微型训练步中的算子](llm-training--reference--labs--30_training_profiler.md)
-- [实验 31：在完整训练更新上验证一项优化](llm-training--reference--labs--31_training_capstone.md)
+- [实验 30：查看微型训练步中的算子](llm-training/reference/labs/30_training_profiler.md)
+- [实验 31：在完整训练更新上验证一项优化](llm-training/reference/labs/31_training_capstone.md)
 
 **核心认知**
 
@@ -839,7 +839,7 @@ Rollout 系统生成候选答案、对其打分、归一化相对奖励，并在
 
 在高速互连集群上使用高级实验 22，在固定全局批次下比较八个和 16 个 rank；在计算加速比和效率前检查更新等价性。
 
-- [实验 22：在固定全局批次下调整微批次划分](advanced-gpu-communication--reference--labs--22_fabric_training.md)
+- [实验 22：在固定全局批次下调整微批次划分](advanced-gpu-communication/reference/labs/22_fabric_training.md)
 
 **核心认知**
 

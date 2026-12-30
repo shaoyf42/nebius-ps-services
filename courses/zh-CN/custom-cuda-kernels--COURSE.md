@@ -1,4 +1,4 @@
-> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/custom-cuda-kernels/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/custom-cuda-kernels/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。｜[中文目录版](custom-cuda-kernels/COURSE.md)
 
 <a name="custom-cuda-kernels-for-gpu-optimization"></a>
 
@@ -6,11 +6,11 @@
 
 本课程介绍何时值得编写自定义内核，以及如何证明其正确性、安全性与端到端价值。构建 CUDA C++20 实现，检查其硬件行为，并与成熟的库操作比较，再决定保留哪一种实现。
 
-实践前请阅读 [GPU 性能工具](gpu-performance-tools--COURSE.md)。先完成 GPU 基础与 GPU 性能优化课程，或已掌握其中的执行、内存与性能分析技能，以及 C++ 基础知识。两门大语言模型专项课程均不是先修课程。本课程从正确的向量内核出发，逐步学习内存、融合和归约技术，最终做出有测量依据的优化决策。
+实践前请阅读 [GPU 性能工具](gpu-performance-tools/COURSE.md)。先完成 GPU 基础与 GPU 性能优化课程，或已掌握其中的执行、内存与性能分析技能，以及 C++ 基础知识。两门大语言模型专项课程均不是先修课程。本课程从正确的向量内核出发，逐步学习内存、融合和归约技术，最终做出有测量依据的优化决策。
 
 所有可执行实验都使用一张完整的 H100；即使 Hopper 线程块集群也在单张 GPU 内运行。可选拓展仍有各自的先决条件。请从共享实验指南中的 [实验准备](lab-guide.md#lab-preparation) 开始。阅读单条安装命令执行完毕后的摘要，再按课程的就绪检查和实验顺序进行。安装步骤负责构建软件；GPU 作业负责检查正确性。
 
-若需要复习张量知识，请参阅 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering--COURSE.md)，这是一门简明的可视化课程，含带注释的示例，不含实验。
+若需要复习张量知识，请参阅 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering/COURSE.md)，这是一门简明的可视化课程，含带注释的示例，不含实验。
 
 <a name="1-custom-kernel-decision-making"></a>
 
@@ -88,7 +88,7 @@ GPU 基础讲解 SM90 执行，GPU 性能优化通过测量证明热点。可以
 
 使用实验 01 的操作作为库优先的评估表：识别有维护保障的基线，以及自定义内核必须解决的缺口。第 2 课构建内核，第 3 课执行它。
 
-- [实验 01：启动并验证具有边界安全性的向量内核](custom-cuda-kernels--reference--labs--01_vector_add.md)
+- [实验 01：启动并验证具有边界安全性的向量内核](custom-cuda-kernels/reference/labs/01_vector_add.md)
 
 **心智模型**
 
@@ -126,7 +126,7 @@ CTest 属于后续阶段：它运行 CMake 项目注册的检查。配置成功�
 
 准备步骤构建 SM90 程序后，先通过实验 13 验证分配的目标设备，再尝试向量内核。
 
-- [实验 13：构建并识别 H100 CUDA 执行目标](custom-cuda-kernels--reference--labs--13_h100_preflight.md)
+- [实验 13：构建并识别 H100 CUDA 执行目标](custom-cuda-kernels/reference/labs/13_h100_preflight.md)
 
 **心智模型**
 
@@ -170,7 +170,7 @@ GPU 将线程块放置在流式多处理器（SM）上，其中线程以每组 3
 
 运行实验 01，追踪从元素到线程的映射，包括需要最后一个线程块进行边界检查的规模。
 
-- [实验 01：启动并验证具有边界安全性的向量内核](custom-cuda-kernels--reference--labs--01_vector_add.md)
+- [实验 01：启动并验证具有边界安全性的向量内核](custom-cuda-kernels/reference/labs/01_vector_add.md)
 
 **心智模型**
 
@@ -208,7 +208,7 @@ Compute Sanitizer 的 memcheck 检测各类非法内存访问，包括越界或�
 
 使用实验启动器中的 Sanitizer 和性能分析器选项重新运行实验 01；解释内核计数器之前，先建立正确性和内存安全证据。
 
-- [实验 01：启动并验证具有边界安全性的向量内核](custom-cuda-kernels--reference--labs--01_vector_add.md)
+- [实验 01：启动并验证具有边界安全性的向量内核](custom-cuda-kernels/reference/labs/01_vector_add.md)
 
 **心智模型**
 
@@ -246,7 +246,7 @@ Compute Sanitizer 的 memcheck 检测各类非法内存访问，包括越界或�
 
 运行实验 02，比较分开的逐元素操作和融合操作，同时检查减少的流量与完整结果。
 
-- [实验 02：通过逐元素融合消除一个中间结果](custom-cuda-kernels--reference--labs--02_fused_elementwise.md)
+- [实验 02：通过逐元素融合消除一个中间结果](custom-cuda-kernels/reference/labs/02_fused_elementwise.md)
 
 **心智模型**
 
@@ -286,7 +286,7 @@ CUDA 常量内存是一种设备内存空间，内核通过专用缓存读取它
 
 使用实验 03，在提供的含边缘的矩形形状上比较全局访问模式和共享内存冲突，同时保持转置映射不变。
 
-- [实验 03：合并转置访问并减少共享内存冲突](custom-cuda-kernels--reference--labs--03_tiled_transpose.md)
+- [实验 03：合并转置访问并减少共享内存冲突](custom-cuda-kernels/reference/labs/03_tiled_transpose.md)
 
 **心智模型**
 
@@ -326,7 +326,7 @@ CUB/CCCL 的 `DeviceReduce` 提供有维护保障的实现，通常也是合适�
 
 使用实验 04，在相同的归约操作和数值限制下，比较原子、分层及有维护保障的库聚合。
 
-- [实验 04：比较原子、分层和 CUB 归约](custom-cuda-kernels--reference--labs--04_reduction.md)
+- [实验 04：比较原子、分层和 CUB 归约](custom-cuda-kernels/reference/labs/04_reduction.md)
 
 **心智模型**
 
@@ -364,7 +364,7 @@ CUB/CCCL 的 `DeviceReduce` 提供有维护保障的实现，通常也是合适�
 
 运行实验 05，验证内部和边界值，再把变化归因于共享内存复用。
 
-- [实验 05：通过共享内存 halo 复用邻域值](custom-cuda-kernels--reference--labs--05_tiled_stencil.md)
+- [实验 05：通过共享内存 halo 复用邻域值](custom-cuda-kernels/reference/labs/05_tiled_stencil.md)
 
 **心智模型**
 
@@ -402,7 +402,7 @@ CUB/CCCL 的 `DeviceReduce` 提供有维护保障的实现，通常也是合适�
 
 使用实验 07 将线程块大小和编译器资源使用与占用率及溢出联系起来；仅接受在实测操作中确实有改善的方案。
 
-- [实验 07：关联线程块大小、活跃状态和占用率限制](custom-cuda-kernels--reference--labs--07_resource_sweep.md)
+- [实验 07：关联线程块大小、活跃状态和占用率限制](custom-cuda-kernels/reference/labs/07_resource_sweep.md)
 
 **心智模型**
 
@@ -442,7 +442,7 @@ CUB/CCCL 的 `DeviceReduce` 提供有维护保障的实现，通常也是合适�
 
 运行实验 06，在保持输出顺序的同时比较工作分组，再区分不均衡与最后的非满波次。
 
-- [实验 06：对不等工作量分组并保留输出顺序](custom-cuda-kernels--reference--labs--06_divergence_tail.md)
+- [实验 06：对不等工作量分组并保留输出顺序](custom-cuda-kernels/reference/labs/06_divergence_tail.md)
 
 **心智模型**
 
@@ -482,7 +482,7 @@ CUB/CCCL 的 `DeviceReduce` 提供有维护保障的实现，通常也是合适�
 
 运行实验 08 测试双缓冲，并明确每个复制分块何时可以安全消费和复用。
 
-- [实验 08：对全局内存到共享内存复制使用双缓冲](custom-cuda-kernels--reference--labs--08_async_pipeline.md)
+- [实验 08：对全局内存到共享内存复制使用双缓冲](custom-cuda-kernels/reference/labs/08_async_pipeline.md)
 
 **心智模型**
 
@@ -520,7 +520,7 @@ GEMM 主循环累加矩阵乘积。然后输出端的工作可以对结果缩放
 
 使用实验 09，将有维护保障的矩阵乘法加尾处理与融合组合比较，包括完整的输出验证。
 
-- [实验 09：比较库 GEMM 与融合尾处理](custom-cuda-kernels--reference--labs--09_library_epilogue.md)
+- [实验 09：比较库 GEMM 与融合尾处理](custom-cuda-kernels/reference/labs/09_library_epilogue.md)
 
 **心智模型**
 
@@ -562,7 +562,7 @@ GEMM 主循环累加矩阵乘积。然后输出端的工作可以对结果缩放
 
 使用实验 11 一并检查残差加法和逐行归一化，再解释融合或归约收益。
 
-- [实验 11：融合残差加法与逐行 RMS 归一化](custom-cuda-kernels--reference--labs--11_residual_rmsnorm.md)
+- [实验 11：融合残差加法与逐行 RMS 归一化](custom-cuda-kernels/reference/labs/11_residual_rmsnorm.md)
 
 **心智模型**
 
@@ -602,7 +602,7 @@ GEMM 主循环累加矩阵乘积。然后输出端的工作可以对结果缩放
 
 按实验指南，用 `--experiment trials` 完成实验 12 的三次新进程内核验收试验。启动器按照基线先、候选方案先、基线先的顺序交替运行，并检查数值正确性。应用集成是独立的学习练习：在应用程序中调用已验收的操作，并比较完整的基线和候选路径，再声称端到端提升。
 
-- [实验 12：汇编内核验收报告](custom-cuda-kernels--reference--labs--12_capstone.md)
+- [实验 12：汇编内核验收报告](custom-cuda-kernels/reference/labs/12_capstone.md)
 
 **心智模型**
 
@@ -640,7 +640,7 @@ TMA 与集群可以减少地址生成工作或支持跨越单个线程块的复�
 
 可选地运行实验 10 以验证其线程块集群启动。将 TMA 传输与分布式共享内存协作视为独立的、未提供实现的拓展。
 
-- [实验 10：验证可选的线程块集群启动](custom-cuda-kernels--reference--labs--10_hopper_cluster.md)
+- [实验 10：验证可选的线程块集群启动](custom-cuda-kernels/reference/labs/10_hopper_cluster.md)
 
 **心智模型**
 
@@ -678,7 +678,7 @@ TMA 用更少的逐元素地址工作搬运所描述的张量区域；线程块�
 
 重新审视实验 03 的转置契约，将它作为可选、隔离的 CUDA Tile 实验的设计目标。提供的内核仍为比较参考；本分支不改变核心工具链。
 
-- [实验 03：合并转置访问并减少共享内存冲突](custom-cuda-kernels--reference--labs--03_tiled_transpose.md)
+- [实验 03：合并转置访问并减少共享内存冲突](custom-cuda-kernels/reference/labs/03_tiled_transpose.md)
 
 **心智模型**
 

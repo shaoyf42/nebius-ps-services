@@ -1,4 +1,4 @@
-> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-optimizations/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-optimizations/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。｜[中文目录版](gpu-optimizations/COURSE.md)
 
 <a name="gpu-performance-optimization"></a>
 
@@ -6,11 +6,11 @@
 
 GPU 性能优化课程教授一种可重复的工作负载改进方法：确定等价工作量、测量可信基线、识别限制资源、改变一个因素并重新测量。学习如何将 PyTorch 执行、GPU 时间线与内核证据关联起来，做出端到端优化决策。
 
-实践前请阅读 [GPU 性能工具](gpu-performance-tools--COURSE.md)。先完成 GPU 基础课程，或者能够解释 GPU 执行、内存与计时。本课程负责通用 PyTorch 性能；训练检查点、推理注意力和 CUDA C++ 实现分别在专门课程中展开。
+实践前请阅读 [GPU 性能工具](gpu-performance-tools/COURSE.md)。先完成 GPU 基础课程，或者能够解释 GPU 执行、内存与计时。本课程负责通用 PyTorch 性能；训练检查点、推理注意力和 CUDA C++ 实现分别在专门课程中展开。
 
-本地实验使用一块完整的 H100。分布式概念与 [高级实验](advanced-gpu-communication--COURSE.md) 中单独验证过的互连实验相衔接。遵循共享实验指南中的 [实验准备](lab-guide.md#lab-preparation)。其中的单条命令会准备可用的实验软件；实践前检查完成摘要，再在分配的硬件上验证运行环境。
+本地实验使用一块完整的 H100。分布式概念与 [高级实验](advanced-gpu-communication/COURSE.md) 中单独验证过的互连实验相衔接。遵循共享实验指南中的 [实验准备](lab-guide.md#lab-preparation)。其中的单条命令会准备可用的实验软件；实践前检查完成摘要，再在分配的硬件上验证运行环境。
 
-如需复习张量阅读方法，请使用 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering--COURSE.md)，这是一门带注释示例、不含实验的简明可视化课程。
+如需复习张量阅读方法，请使用 [面向 GPU 性能工程的 PyTorch](pytorch-gpu-performance-engineering/COURSE.md)，这是一门带注释示例、不含实验的简明可视化课程。
 
 <a name="1-controlled-gpu-optimization"></a>
 
@@ -94,7 +94,7 @@ GPU 基础课程提供了执行、内存、计时和 Roofline 模型。优化从
 
 将实验 01 指南作为基线工作表：在第 2 课运行前，明确工作负载、正确性检查和计时边界。分布式预检将在第 11 课展开。
 
-- [实验 01：比较 CPU 计时器与 CUDA 事件](gpu-optimizations--reference--labs--01_timing_basics.md)
+- [实验 01：比较 CPU 计时器与 CUDA 事件](gpu-optimizations/reference/labs/01_timing_basics.md)
 
 **心智模型**
 
@@ -132,8 +132,8 @@ CUDA 提交是异步的。提交后停止 CPU 计时器，报告的是入队成�
 
 运行实验 01 和 02，在保持相同有用工作的同时区分计时边界与同步开销。
 
-- [实验 01：比较 CPU 计时器与 CUDA 事件](gpu-optimizations--reference--labs--01_timing_basics.md)
-- [实验 02：移除不必要的逐步主机同步](gpu-optimizations--reference--labs--02_sync_trap.md)
+- [实验 01：比较 CPU 计时器与 CUDA 事件](gpu-optimizations/reference/labs/01_timing_basics.md)
+- [实验 02：移除不必要的逐步主机同步](gpu-optimizations/reference/labs/02_sync_trap.md)
 
 **心智模型**
 
@@ -167,7 +167,7 @@ PyTorch Profiler 将 Python 算子、形状、内存分配和已安排的训练�
 
 ![从服务目标到选定内核的工具范围](../gpu-optimizations/reference/diagrams/tool-scope-from-service-objective-to-selected-kernel.svg)
 
-使用 [GPU 性能工具](gpu-performance-tools--COURSE.md) 指南了解初始工具地图：其中区分设备健康、连续遥测、框架归因、系统时间线、内核计数器和负载生成。它还解释受保护的 DCGM Exporter/Prometheus 采集、计数器争用、NCCL Tests 与 nvbandwidth 的区别，以及标准化基准测试上下文。读取这些接口并不意味着获得重新配置集群监控或网络的许可。使用能够区分当前假设且成本最低的观测方式，再缩小范围后采集昂贵的内核细节。
+使用 [GPU 性能工具](gpu-performance-tools/COURSE.md) 指南了解初始工具地图：其中区分设备健康、连续遥测、框架归因、系统时间线、内核计数器和负载生成。它还解释受保护的 DCGM Exporter/Prometheus 采集、计数器争用、NCCL Tests 与 nvbandwidth 的区别，以及标准化基准测试上下文。读取这些接口并不意味着获得重新配置集群监控或网络的许可。使用能够区分当前假设且成本最低的观测方式，再缩小范围后采集昂贵的内核细节。
 
 <a name="follow-a-submitted-operation-onto-the-device"></a>
 
@@ -187,8 +187,8 @@ Nsight Systems 可通过显式 NVTX 和受支持的 PyTorch 标注选项保留 P
 
 运行实验 07，然后调查实验 14 中的同步案例。阅读其启动、内存和计算案例，提前了解后面的机制。
 
-- [实验 07：构建工作负载的可读性能分析地图](gpu-optimizations--reference--labs--07_profile_workload.md)
-- [实验 14：诊断同步、启动、内存和计算限制](gpu-optimizations--reference--labs--14_profiler_bottlenecks.md)
+- [实验 07：构建工作负载的可读性能分析地图](gpu-optimizations/reference/labs/07_profile_workload.md)
+- [实验 14：诊断同步、启动、内存和计算限制](gpu-optimizations/reference/labs/14_profiler_bottlenecks.md)
 
 **心智模型**
 
@@ -228,7 +228,7 @@ H100 完成小型逐元素内核的速度可能超过 Python 和运行时的分�
 
 使用实验 03 比较即时执行和编译执行；将启动次数和中间数据流量与完整操作耗时联系起来。
 
-- [实验 03：比较即时与编译的逐元素执行](gpu-optimizations--reference--labs--03_compile_fusion.md)
+- [实验 03：比较即时与编译的逐元素执行](gpu-optimizations/reference/labs/03_compile_fusion.md)
 
 **心智模型**
 
@@ -270,7 +270,7 @@ CUDA Graph 是 GPU 操作及其相互依赖的可复用执行计划。内核、�
 
 使用实验 04 区分图准备与重放，并检查给定固定输入的正确性。作为可选扩展，原地更新捕获的输入缓冲区，在重放计时前验证新结果。
 
-- [实验 04：使用 CUDA Graph 重放固定形状工作负载](gpu-optimizations--reference--labs--04_cuda_graphs.md)
+- [实验 04：使用 CUDA Graph 重放固定形状工作负载](gpu-optimizations/reference/labs/04_cuda_graphs.md)
 
 **心智模型**
 
@@ -312,8 +312,8 @@ CUDA Graph 捕获重复的设备工作 DAG，并以更低的启动开销重放�
 
 运行实验 05 定位输入等待，再运行实验 19 测试有界输入拷贝重叠，避免过早复用缓冲区。
 
-- [实验 05：定位 DataLoader 流水线中的等待](gpu-optimizations--reference--labs--05_input_pipeline.md)
-- [实验 19：用有界输入环重叠 H2D 拷贝](gpu-optimizations--reference--labs--19_h2d_pipeline.md)
+- [实验 05：定位 DataLoader 流水线中的等待](gpu-optimizations/reference/labs/05_input_pipeline.md)
+- [实验 19：用有界输入环重叠 H2D 拷贝](gpu-optimizations/reference/labs/19_h2d_pipeline.md)
 
 **心智模型**
 
@@ -353,8 +353,8 @@ CUDA Graph 捕获重复的设备工作 DAG，并以更低的启动开销重放�
 
 重新检查实验 03，记录中间结果字节数，再查看实验 10，预习第 9 课的形状/布局。扩展输入流水线调查，核算任何所需布局转换。
 
-- [实验 03：比较即时与编译的逐元素执行](gpu-optimizations--reference--labs--03_compile_fusion.md)
-- [实验 10：调查不同形状与 dtype 的库行为](gpu-optimizations--reference--labs--10_shape_precision.md)
+- [实验 03：比较即时与编译的逐元素执行](gpu-optimizations/reference/labs/03_compile_fusion.md)
+- [实验 10：调查不同形状与 dtype 的库行为](gpu-optimizations/reference/labs/10_shape_precision.md)
 
 **心智模型**
 
@@ -398,8 +398,8 @@ CUDA 内存池和流顺序分配在框架层之下显式控制复用与顺序，
 
 使用实验 12 区分存活与已保留内存，再用实验 20 验证何时可安全复用输出缓冲区。
 
-- [实验 12：跟踪存活、缓存和释放的 GPU 内存](gpu-optimizations--reference--labs--12_allocator_lifetime.md)
-- [实验 20：排空有界 D2H 输出流水线](gpu-optimizations--reference--labs--20_d2h_pipeline.md)
+- [实验 12：跟踪存活、缓存和释放的 GPU 内存](gpu-optimizations/reference/labs/12_allocator_lifetime.md)
+- [实验 20：排空有界 D2H 输出流水线](gpu-optimizations/reference/labs/20_d2h_pipeline.md)
 
 **心智模型**
 
@@ -437,7 +437,7 @@ CUDA 内存池和流顺序分配在框架层之下显式控制复用与顺序，
 
 运行给定的实验 10 形状与精度调查，保持各案例的数值契约。对于可选的固定工作量填充扩展，先实现并计入转换、填充及裁剪成本，再比较总时间。
 
-- [实验 10：调查不同形状与 dtype 的库行为](gpu-optimizations--reference--labs--10_shape_precision.md)
+- [实验 10：调查不同形状与 dtype 的库行为](gpu-optimizations/reference/labs/10_shape_precision.md)
 
 **心智模型**
 
@@ -477,7 +477,7 @@ CUDA 内存池和流顺序分配在框架层之下显式控制复用与顺序，
 
 使用实验 15 区分任务工作量不等与部分最终网格波次，再选择负载均衡改动。
 
-- [实验 15：区分任务不均衡与部分网格波次](gpu-optimizations--reference--labs--15_tail_load_balance.md)
+- [实验 15：区分任务不均衡与部分网格波次](gpu-optimizations/reference/labs/15_tail_load_balance.md)
 
 **心智模型**
 
@@ -533,9 +533,9 @@ MPI 即消息传递接口，用于协调协同进程。在支持 MPI 的 NCCL �
 
 在独立互连集群上完成高级实验 05，然后使用实验 09 和 10 将已验证传输机制与消息大小曲线关联起来。
 
-- [实验 05：建立优化平台契约](advanced-gpu-communication--reference--labs--05_transport_readiness.md)
-- [实验 09：测量双节点 NCCL 消息大小曲线](advanced-gpu-communication--reference--labs--09_nccl_transport_sweep.md)
-- [实验 10：在 Slurm 上运行并解释 NVIDIA NCCL Tests](advanced-gpu-communication--reference--labs--10_nccl_tests_report.md)
+- [实验 05：建立优化平台契约](advanced-gpu-communication/reference/labs/05_transport_readiness.md)
+- [实验 09：测量双节点 NCCL 消息大小曲线](advanced-gpu-communication/reference/labs/09_nccl_transport_sweep.md)
+- [实验 10：在 Slurm 上运行并解释 NVIDIA NCCL Tests](advanced-gpu-communication/reference/labs/10_nccl_tests_report.md)
 
 **心智模型**
 
@@ -579,8 +579,8 @@ DDP 展示这些依赖。每个 rank 持有一个模型副本并处理分配给�
 
 在互连集群上使用高级实验 12 和 13，区分固定工作量扩展与通信重叠；评估完整步骤，而非某一次缩短的等待。
 
-- [实验 12：比较单 GPU 与双节点 DDP](advanced-gpu-communication--reference--labs--12_distributed_scaling.md)
-- [实验 13：测试通信能否与独立计算重叠](advanced-gpu-communication--reference--labs--13_collective_overlap.md)
+- [实验 12：比较单 GPU 与双节点 DDP](advanced-gpu-communication/reference/labs/12_distributed_scaling.md)
+- [实验 13：测试通信能否与独立计算重叠](advanced-gpu-communication/reference/labs/13_collective_overlap.md)
 
 **心智模型**
 
@@ -620,8 +620,8 @@ DDP 展示这些依赖。每个 rank 持有一个模型副本并处理分配给�
 
 完成实验 09 的受控编译比较，再使用实验 16 判断未解决的缺口是否值得承担自定义内核责任。
 
-- [实验 09：构建因果编译实验](gpu-optimizations--reference--labs--09_capstone.md)
-- [实验 16：自定义内核决策](gpu-optimizations--reference--labs--16_library_first_decision.md)
+- [实验 09：构建因果编译实验](gpu-optimizations/reference/labs/09_capstone.md)
+- [实验 16：自定义内核决策](gpu-optimizations/reference/labs/16_library_first_decision.md)
 
 **心智模型**
 
@@ -649,8 +649,8 @@ GPU 互连网络是连接设备的一组链路与交换机。NVLink/NVSwitch 连
 
 在互连集群上先完成高级实验 01 再完成实验 06。验证所有有方向的设备对，再在相同缓冲区大小和迭代次数下比较传输引擎。
 
-- [实验 01：验证 GPU 互连与 rank 放置](advanced-gpu-communication--reference--labs--01_fabric_topology.md)
-- [实验 06：比较拷贝引擎与 SM 对等流量](advanced-gpu-communication--reference--labs--06_nvlink_bandwidth.md)
+- [实验 01：验证 GPU 互连与 rank 放置](advanced-gpu-communication/reference/labs/01_fabric_topology.md)
+- [实验 06：比较拷贝引擎与 SM 对等流量](advanced-gpu-communication/reference/labs/06_nvlink_bandwidth.md)
 
 **心智模型**
 
@@ -678,7 +678,7 @@ GPU 互连网络是连接设备的一组链路与交换机。NVLink/NVSwitch 连
 
 使用高级实验 07 比较经过验证的主机与 GPU 传输，再仅改变发送深度。检查端点验证和供应商计时；这种纯 RDMA 传输不适用 Nsight Systems。
 
-- [实验 07：通过 InfiniBand 验证主机和 GPU 内存](advanced-gpu-communication--reference--labs--07_rdma_bandwidth.md)
+- [实验 07：通过 InfiniBand 验证主机和 GPU 内存](advanced-gpu-communication/reference/labs/07_rdma_bandwidth.md)
 
 **心智模型**
 
@@ -706,8 +706,8 @@ rank 是分布式组中的一个进程。集合通信在该组内合并或交换
 
 使用高级实验 11 比较集合通信所有权，然后使用实验 14 关联 PyTorch 和 Systems 各 rank 报告中的同一次迭代。
 
-- [实验 11：比较扁平式和分层式 AllReduce](advanced-gpu-communication--reference--labs--11_collective_layout.md)
-- [实验 14：关联跨 rank 的 PyTorch 与 Systems 追踪](advanced-gpu-communication--reference--labs--14_distributed_profiling.md)
+- [实验 11：比较扁平式和分层式 AllReduce](advanced-gpu-communication/reference/labs/11_collective_layout.md)
+- [实验 14：关联跨 rank 的 PyTorch 与 Systems 追踪](advanced-gpu-communication/reference/labs/14_distributed_profiling.md)
 
 **心智模型**
 

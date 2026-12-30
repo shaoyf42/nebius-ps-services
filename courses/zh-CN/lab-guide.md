@@ -8,7 +8,7 @@
 
 网站介绍八门课程、一个高级实验集合以及一份共享实验指南，提供建议阅读顺序及所有资源的直达链接。Soperator 使用说明性文字和带答案的问题；GPU 性能工具是没有练习的参考课程；GPU 性能工程中的 PyTorch 使用图示示例，不包含实验或练习；高级实验通过实践指南开展教学。
 
-从 [Soperator](soperator--COURSE.md) 开始，使用[实验指南](lab-guide.md)为实践做好准备，然后先学习[GPU 性能工具](gpu-performance-tools--COURSE.md)及[GPU 性能工程中的 PyTorch](pytorch-gpu-performance-engineering--COURSE.md)，再学习 [GPU 基础](gpu-fundamentals--COURSE.md)和 [GPU 性能优化](gpu-optimizations--COURSE.md)。工具课程介绍实践实验所使用的命令和证据。三小时的 PyTorch 阅读课程通过简短带注释的示例，建立阅读张量操作和推理优化方法的能力；这两门阅读课程都不需要集群。之后可继续 [LLM 训练](llm-training--COURSE.md)、[LLM 推理](llm-inference--COURSE.md)或[自定义 CUDA 内核](custom-cuda-kernels--COURSE.md)，这三个专门方向彼此独立。[高级实验](advanced-gpu-communication--COURSE.md)负责多 GPU、多节点实验。
+从 [Soperator](soperator/COURSE.md) 开始，使用[实验指南](lab-guide.md)为实践做好准备，然后先学习[GPU 性能工具](gpu-performance-tools/COURSE.md)及[GPU 性能工程中的 PyTorch](pytorch-gpu-performance-engineering/COURSE.md)，再学习 [GPU 基础](gpu-fundamentals/COURSE.md)和 [GPU 性能优化](gpu-optimizations/COURSE.md)。工具课程介绍实践实验所使用的命令和证据。三小时的 PyTorch 阅读课程通过简短带注释的示例，建立阅读张量操作和推理优化方法的能力；这两门阅读课程都不需要集群。之后可继续 [LLM 训练](llm-training/COURSE.md)、[LLM 推理](llm-inference/COURSE.md)或[自定义 CUDA 内核](custom-cuda-kernels/COURSE.md)，这三个专门方向彼此独立。[高级实验](advanced-gpu-communication/COURSE.md)负责多 GPU、多节点实验。
 
 [浏览课程目录](README.md)
 
@@ -401,7 +401,7 @@ srun --nodes=2 --ntasks=2 --ntasks-per-node=1 --gpus-per-task=1 \
 
 在 Grafana 中打开 **Environment readiness（环境就绪）**，要求匹配的发布代数。检查两个工作节点 canary 结果中的内核、NVTX 和 Compute 计数器。独立就绪检查将报告保存在打印的私有路径；自动查看器交付适用于实验 `sbatch` 执行器。应在每个所需运行时中启动新的性能剖析实验作业，验证浏览器查看能力。
 
-关于性能分析器选择、原生选项、NVTX 区间和报告解释，参考 [GPU 性能工具](gpu-performance-tools--COURSE.md)。缺少工具、权限拒绝、超时或缺失/空的原生报告会导致阶段失败并阻止后续阶段。保留失败作业证据，通过所属准备或管理路径修复运行时、权限后提交新作业。切勿仅凭报告非空就认为已采集到实验所测量的工作。
+关于性能分析器选择、原生选项、NVTX 区间和报告解释，参考 [GPU 性能工具](gpu-performance-tools/COURSE.md)。缺少工具、权限拒绝、超时或缺失/空的原生报告会导致阶段失败并阻止后续阶段。保留失败作业证据，通过所属准备或管理路径修复运行时、权限后提交新作业。切勿仅凭报告非空就认为已采集到实验所测量的工作。
 
 <a name="check-specialized-runtimes-in-the-labs"></a>
 
@@ -409,10 +409,10 @@ srun --nodes=2 --ntasks=2 --ntasks-per-node=1 --gpus-per-task=1 \
 
 使用统一设置命令完成[实验准备](#lab-preparation)，检查完成摘要后，按照所属实验验证其运行时在已分配硬件上是否有效：
 
-- [推理服务](llm-inference--README.md#serving-runtime-preparation)：原生 vLLM/AIPerf 和固定模型；TensorRT-LLM 是可选容器变体。
-- [CUDA 实验 13](custom-cuda-kernels--reference--labs--13_h100_preflight.md)：受管理的原生工具包、已编译的 SM90/SM90a 二进制文件、CUTLASS 及设备检查。
-- [训练实验 22](llm-training--reference--labs--22_transformer_engine_fp8.md)：独立 Transformer Engine 环境和 FP8 数值检查。
-- [高级实验运行时准备](advanced-gpu-communication--README.md#runtime-preparation)：Fabric、集合通信及厂商运行时验证。
+- [推理服务](llm-inference/README.md#serving-runtime-preparation)：原生 vLLM/AIPerf 和固定模型；TensorRT-LLM 是可选容器变体。
+- [CUDA 实验 13](custom-cuda-kernels/reference/labs/13_h100_preflight.md)：受管理的原生工具包、已编译的 SM90/SM90a 二进制文件、CUTLASS 及设备检查。
+- [训练实验 22](llm-training/reference/labs/22_transformer_engine_fp8.md)：独立 Transformer Engine 环境和 FP8 数值检查。
+- [高级实验运行时准备](advanced-gpu-communication/README.md#runtime-preparation)：Fabric、集合通信及厂商运行时验证。
 
 <a name="optional-agent-assisted-runs"></a>
 
