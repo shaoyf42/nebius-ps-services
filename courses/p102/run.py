@@ -241,27 +241,51 @@ def prepare(item, directory):
         adapt_python(item,destination)
     return destination / item.path.name
 
+GPU_UUID_RE = re.compile(r"GPU-[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+
 def query_gpus():
-    command = ["nvidia-smi", "--query-gpu=index,name,memory.total,memory.free", "--format=csv,noheader,nounits"]
+    command = ["nvidia-smi", "--query-gpu=index,name,memory.total,memory.free,uuid", "--format=csv,noheader,nounits"]
     rows = {}
     for line in subprocess.check_output(command,text=True,timeout=15).splitlines():
-        index,name,total,free = [x.strip() for x in line.split(",")]
-        rows[int(index)] = (name,int(total),int(free))
+        index,name,total,free,board_uuid = [x.strip() for x in line.split(",")]
+        if not GPU_UUID_RE.fullmatch(board_uuid) or int(index) in rows:
+            raise ValueError("Unconfirmed GPU identity from nvidia-smi")
+        rows[int(index)] = (name,int(total),int(free),board_uuid)
+    if len({x[3] for x in rows.values()}) != len(rows):
+        raise ValueError("Duplicate GPU UUID in nvidia-smi inventory")
     return rows
 
 def check_selection(rows, selection, expected):
     if len(selection)!=expected or len(set(selection))!=expected:
         raise ValueError(f"Expected {expected} distinct physical GPU(s)")
+    selected = []
     for index in selection:
         if index not in rows:
             raise ValueError(f"Unknown physical GPU {index}")
-        name,total,free=rows[index]
+        name,total,free,board_uuid=rows[index]
+        if not GPU_UUID_RE.fullmatch(board_uuid) or sum(r[3] == board_uuid for r in rows.values()) != 1:
+            raise ValueError("Selected GPU identity is unconfirmed")
         if "P102-100" not in name or "MIG" in name:
             raise ValueError(f"GPU {index} is not a full P102-100")
         if free < .90 * total:
             raise ValueError(f"GPU {index} has {free}/{total} MiB free; refusing to interfere with a busy card")
+        selected.append(board_uuid)
+    return selected
+
+def recheck_selection(rows, selected_uuids):
+    # NVML display indices and CUDA ordinals can differ. Preserve board identity.
+    indices = []
+    for board_uuid in selected_uuids:
+        matches = [index for index,row in rows.items() if row[3] == board_uuid]
+        if len(matches) != 1:
+            raise ValueError("Selected GPU disappeared or identity is ambiguous")
+        indices.append(matches[0])
+    if check_selection(rows,indices,len(selected_uuids)) != list(selected_uuids):
+        raise ValueError("Selected GPU identity changed")
 
 def effective_environment(selection,item=None):
+    if any(not isinstance(x,str) or not GPU_UUID_RE.fullmatch(x) for x in selection) or len(set(selection)) != len(selection):
+        raise ValueError("CUDA launch requires distinct full GPU UUIDs, not numeric indices")
     # Airgap from ambient cluster settings and credentials. Inherit networking
     # settings for model downloads but never serialize them into evidence.
     env = {k:v for k,v in os.environ.items() if not k.startswith(("COURSE_","SLURM_","P102_")) and k not in {"RANK","WORLD_SIZE","LOCAL_RANK","LOCAL_WORLD_SIZE","MASTER_ADDR","MASTER_PORT"}}
@@ -310,8 +334,7 @@ def execute(item,args):
         raise ValueError(item.note)
     expected=0 if item.mode=="cpu" else 2 if item.mode=="dual" else 1
     selection=[] if expected==0 else [int(x) for x in args.gpus.split(",")]
-    if expected:
-        check_selection(query_gpus(),selection,expected)
+    selected_uuids=check_selection(query_gpus(),selection,expected) if expected else []
     root=Path(args.output).expanduser().resolve()
     root.mkdir(parents=True,exist_ok=True,mode=0o700)
     folder=root/f"{item.module}-{item.number}-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:8]}"
@@ -319,16 +342,16 @@ def execute(item,args):
     target=prepare(item,folder)
     meta={"adapter":"p102-local/v1","original_course_qualified":False,"module":item.module,"lab":item.path.stem,"mode":item.mode,
           "qualification":"not original H100/H200 course evidence","logical_scope":"cpu" if not selection else "single-host",
-          "physical_gpu_indices":selection,"workload":args.workload,"source_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"status":"running"}
+          "physical_gpu_indices":selection,"physical_gpu_uuids":selected_uuids,"workload":args.workload,"source_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"status":"running"}
     manifest=folder/"adapter.json"
     manifest.write_text(json.dumps(meta,indent=2)+"\n")
     try:
         command=command_for(item,target,args,folder)
-        env=effective_environment(selection,item)
+        env=effective_environment(selected_uuids,item)
         if (item.module,item.number) in {("gpu-fundamentals","02"),("gpu-optimizations","10"),("llm-training","21")}:
             env["P102_DTYPE_SCOPE"]="fp32+fp16 (no Tensor Core claim)"
         if expected:
-            check_selection(query_gpus(),selection,expected)  # recheck after compilation
+            recheck_selection(query_gpus(),selected_uuids)  # recheck same physical boards after compilation
         with (folder/"run.log").open("w") as log:
             result=subprocess.run(command, cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=args.timeout)
         meta["returncode"]=result.returncode
