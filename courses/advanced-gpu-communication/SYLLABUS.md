@@ -1,72 +1,87 @@
-# Lab route
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/advanced-gpu-communication/SYLLABUS.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Read the [GPU Performance Tools](../gpu-performance-tools/index.html) course
-before practical work. Follow [Lab Preparation](../lab-guide.html#lab-preparation)
-and read the single setup command's completion summary before the lab route. Keep these identities in filenames, dashboards and evidence. Mechanics labs intentionally reserve the fabric while using only the ranks their model requires.
+<a name="lab-route"></a>
 
-For a tensor-reading refresher, use [PyTorch for GPU Performance Engineering](../pytorch-gpu-performance-engineering/index.html), a concise visual course with commented examples and no labs.
+# 实验路线
 
-For the full lab route below, complete Fundamentals, Optimization and the relevant
-training or inference foundations, or bring equivalent readiness to launch Slurm
-jobs, produce a correct unprofiled result and interpret its GPU timeline. Begin
-with Lab 01. For Fundamentals Lesson 12, reading through that lesson prepares you
-to enter at Lab 02, verify its placement and correctness, then run Lab 08 and return
-to Fundamentals. Optimization, a specialization, Lab 01 and Labs 03–07 are not
-prerequisites for that assignment. Both entry points require shared preparation
-and the qualified two-worker, sixteen-H100 fabric.
+实践前请阅读 [GPU 性能工具](../gpu-performance-tools/COURSE.md) 课程。遵循[实验准备](../README.md#lab-preparation)，并在开始实验路线前阅读单条设置命令的完成摘要。在文件名、仪表盘和证据中保留这些身份信息。机制实验特意预留整个互连资源，同时仅使用其模型所需的 rank。
 
-## Qualify placement and fabric
+如需复习张量解读，请使用[面向 GPU 性能工程的 PyTorch](../pytorch-gpu-performance-engineering/COURSE.md)，这是一门简洁的可视化课程，提供带注释的示例，无实验。
 
-- [Lab 01: Verify the GPU fabric and rank placement](reference/labs/01_fabric_topology.md)
-- [Lab 02: Verify the two-node H100 platform](reference/labs/02_collective_readiness.md)
-- [Lab 03: Verify the distributed training allocation](reference/labs/03_training_readiness.md)
-- [Lab 04: Verify the two-node inference mechanics platform](reference/labs/04_inference_readiness.md)
-- [Lab 05: Establish the optimization platform contract](reference/labs/05_transport_readiness.md)
-- [Lab 06: Compare copy engines and SM peer traffic](reference/labs/06_nvlink_bandwidth.md)
-- [Lab 07: Validate host and GPU memory over InfiniBand](reference/labs/07_rdma_bandwidth.md)
+对于下文完整实验路线，请完成基础课、优化课和相关训练或推理基础课程，或具备等效能力：启动 Slurm 作业、在不开启性能分析的情况下获得正确结果并解读 GPU 时间线。从实验 01 开始。对于基础课第 12 课，阅读至该课便能从实验 02 开始，验证其布置及正确性，再运行实验 08 并返回基础课。完成该作业无需优化课、专项课程、实验 01 和实验 03–07。两个入口均要求完成通用准备，并使用通过验证的两台工作节点、16 块 H100 互连环境。
 
-## Understand collectives and rank timelines
+<a name="qualify-placement-and-fabric"></a>
 
-- [Lab 08: Measure a two-node NCCL all-reduce](reference/labs/08_distributed_collectives.md)
-- [Lab 09: Measure a two-node NCCL message-size curve](reference/labs/09_nccl_transport_sweep.md)
-- [Lab 10: Run and interpret NVIDIA NCCL Tests on Slurm](reference/labs/10_nccl_tests_report.md)
-- [Lab 11: Compare flat and hierarchical all-reduce](reference/labs/11_collective_layout.md)
-- [Lab 12: Compare one GPU with two-node DDP](reference/labs/12_distributed_scaling.md)
-- [Lab 13: Test whether communication can overlap independent compute](reference/labs/13_collective_overlap.md)
-- [Lab 14: Correlate PyTorch and Systems traces across ranks](reference/labs/14_distributed_profiling.md)
+## 验证布置与互连
 
-## Train with distributed state and communication
+- [实验 01：验证 GPU 互连结构和 rank 布置](reference/labs/01_fabric_topology.md)
+- [实验 02：验证双节点 H100 平台](reference/labs/02_collective_readiness.md)
+- [实验 03：验证分布式训练资源分配](reference/labs/03_training_readiness.md)
+- [实验 04：验证双节点推理机制平台](reference/labs/04_inference_readiness.md)
+- [实验 05：建立优化平台的约束条件](reference/labs/05_transport_readiness.md)
+- [实验 06：比较复制引擎和 SM 的对等通信流量](reference/labs/06_nvlink_bandwidth.md)
+- [实验 07：验证 InfiniBand 上的主机与 GPU 内存](reference/labs/07_rdma_bandwidth.md)
 
-- [Lab 15: Train replicated models with DDP](reference/labs/15_ddp_train.md)
-- [Lab 16: Observe FSDP2 sharded training state](reference/labs/16_fsdp2_train.md)
-- [Lab 17: Trace expert routing, gradients, and grouped work](reference/labs/17_training_expert_parallel.md)
-- [Lab 18: Partition a linear layer and verify its backward pass](reference/labs/18_training_tensor_parallel.md)
-- [Lab 19: Reduce gradients when they become ready](reference/labs/19_gradient_overlap.md)
-- [Lab 20: Follow pipeline and context partitions through backward](reference/labs/20_parallelism_mechanics.md)
-- [Lab 21: Tune real DDP buckets and communication hooks](reference/labs/21_ddp_buckets.md)
-- [Lab 22: Tune microbatching at fixed global batch](reference/labs/22_fabric_training.md)
 
-## Inspect inference parallelism
+<a name="understand-collectives-and-rank-timelines"></a>
 
-- [Lab 23: Route inference tokens to expert owners](reference/labs/23_inference_expert_parallel.md)
-- [Lab 24: Compare inference tensor-partition communication patterns](reference/labs/24_inference_tensor_parallel.md)
-- [Lab 25: Compare request replicas with tensor-parallel decoding](reference/labs/25_fabric_inference.md)
+## 理解集合通信与 rank 时间线
 
-## Isolate network latency and transport
+- [实验 08：测量双节点 NCCL AllReduce](reference/labs/08_distributed_collectives.md)
+- [实验 09：测量双节点 NCCL 的消息大小性能曲线](reference/labs/09_nccl_transport_sweep.md)
+- [实验 10：在 Slurm 上运行并解读 NVIDIA NCCL Tests](reference/labs/10_nccl_tests_report.md)
+- [实验 11：比较扁平式与分层式 AllReduce](reference/labs/11_collective_layout.md)
+- [实验 12：比较单 GPU 与双节点 DDP](reference/labs/12_distributed_scaling.md)
+- [实验 13：检验通信能否与独立计算重叠](reference/labs/13_collective_overlap.md)
+- [实验 14：关联各 rank 的 PyTorch 与 Systems 跟踪记录](reference/labs/14_distributed_profiling.md)
 
-- [Lab 26: Separate collective latency from payload throughput](reference/labs/26_collective_latency.md)
-- [Lab 27: Measure GPU-memory RDMA read completion latency](reference/labs/27_rdma_latency.md)
-- [Lab 28: Test NCCL network-adapter selection](reference/labs/28_nic_selection.md)
-- [Lab 29: Measure NIXL GPU transfer progress](reference/labs/29_nixl_transfer.md)
 
-## Apply current NVIDIA training and serving techniques
+<a name="train-with-distributed-state-and-communication"></a>
 
-- [Lab 30: Overlap Megatron gradient communication](reference/labs/30_megatron_overlap.md)
-- [Lab 31: Place hierarchical context-parallel communication](reference/labs/31_context_parallel.md)
-- [Lab 32: Compare aggregated and disaggregated Dynamo serving](reference/labs/32_dynamo_disaggregation.md)
-- [Lab 33: Test KV-cache-aware request routing](reference/labs/33_dynamo_routing.md)
-- [Lab 34: Tune serving goodput under latency objectives](reference/labs/34_serving_goodput.md)
+## 使用分布式状态与通信进行训练
 
-## Final investigation
+- [实验 15：使用 DDP 训练模型副本](reference/labs/15_ddp_train.md)
+- [实验 16：观察 FSDP2 的分片训练状态](reference/labs/16_fsdp2_train.md)
+- [实验 17：跟踪专家路由、梯度与分组计算](reference/labs/17_training_expert_parallel.md)
+- [实验 18：切分线性层并验证其反向传播](reference/labs/18_training_tensor_parallel.md)
+- [实验 19：梯度就绪时即进行规约](reference/labs/19_gradient_overlap.md)
+- [实验 20：跟踪反向传播中的流水线与上下文切分](reference/labs/20_parallelism_mechanics.md)
+- [实验 21：调优真实 DDP 梯度桶与通信钩子](reference/labs/21_ddp_buckets.md)
+- [实验 22：固定全局批大小，调优微批处理](reference/labs/22_fabric_training.md)
 
-Choose a training or inference workload family. Write a hypothesis before the candidate run, retain one changed control, and repeat both variants in reversed order. Explain why a bandwidth result can disagree with a latency result. Use a later trace to distinguish a communication tail from a delayed producer, then decide whether to keep the change. Include correctness, variation and a limitation; a negative result can pass.
+
+<a name="inspect-inference-parallelism"></a>
+
+## 考察推理并行
+
+- [实验 23：将推理 token 路由到持有专家的 rank](reference/labs/23_inference_expert_parallel.md)
+- [实验 24：比较推理张量切分的通信模式](reference/labs/24_inference_tensor_parallel.md)
+- [实验 25：比较请求副本与张量并行解码](reference/labs/25_fabric_inference.md)
+
+
+<a name="isolate-network-latency-and-transport"></a>
+
+## 单独分析网络延迟及传输
+
+- [实验 26：区分集合通信延迟与有效载荷吞吐量](reference/labs/26_collective_latency.md)
+- [实验 27：测量 GPU 内存的 RDMA 读操作完成延迟](reference/labs/27_rdma_latency.md)
+- [实验 28：测试 NCCL 网络适配器选择](reference/labs/28_nic_selection.md)
+- [实验 29：测量 NIXL GPU 传输推进过程](reference/labs/29_nixl_transfer.md)
+
+
+<a name="apply-current-nvidia-training-and-serving-techniques"></a>
+
+## 应用当前 NVIDIA 训练与服务技术
+
+- [实验 30：重叠 Megatron 梯度通信](reference/labs/30_megatron_overlap.md)
+- [实验 31：布置分层上下文并行通信](reference/labs/31_context_parallel.md)
+- [实验 32：比较 Dynamo 的聚合式与分离式服务](reference/labs/32_dynamo_disaggregation.md)
+- [实验 33：测试感知 KV Cache 的请求路由](reference/labs/33_dynamo_routing.md)
+- [实验 34：在延迟目标约束下调优服务有效吞吐量](reference/labs/34_serving_goodput.md)
+
+<a name="final-investigation"></a>
+
+## 最终研究
+
+选择一类训练或推理工作负载。在运行候选方案前写下假设，只改变一个控制项，并按反向顺序重复两种方案。解释为什么带宽结果可能与延迟结果不一致。利用后续跟踪记录区分通信尾部耗时与生产者执行延迟，然后决定是否保留变更。纳入正确性、波动及局限；负面结果也可以通过考核。
+

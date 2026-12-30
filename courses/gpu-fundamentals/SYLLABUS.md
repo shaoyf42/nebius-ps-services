@@ -1,60 +1,72 @@
-# Syllabus
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-fundamentals/SYLLABUS.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-For the tensor foundation, read [PyTorch for GPU Performance Engineering](../pytorch-gpu-performance-engineering/index.html), a concise visual course with commented examples and no labs.
+<a name="syllabus"></a>
 
-## Hardware routes
+# 教学大纲
 
-The **base route** uses two workers with one H100 each. Its TCP/IP inter-node path is not representative of GPU-fabric optimization; run single-GPU exercises there.
+关于张量基础，请阅读[面向 GPU 性能工程的 PyTorch](../pytorch-gpu-performance-engineering/COURSE.md)，这是一门简明的可视化课程，有带注释的例子，不含实验。
 
-Distributed practical work belongs to [Advanced Labs: Multi-GPUs Multi-Nodes communication optimization](../advanced-gpu-communication/index.html). That course requires a qualified two-worker, sixteen-H100 cluster, which can also run the local labs with one-GPU allocations. Reading Fundamentals through Lesson 12 prepares learners to complete Advanced Lab 02, verify its placement and correctness, then run Lab 08. This assignment does not require Optimization, a specialization, Advanced Lab 01 or Labs 03–07; shared preparation and fabric qualification remain required.
+<a name="hardware-routes"></a>
 
-Lab preparation creates private log directories before any `sbatch` submission; Slurm writes `results/<lab>/logs/<job>.out` and `.err`. Result JSON remains the authoritative experiment record. `small` and `large` select workload presets, independently of the baseline/candidate choice. Qualification, modeling and fixed server experiments can use identical effective parameters in both profiles; read the lab guide and result configuration before comparing them.
+## 硬件路线
 
-Before the first experiment, read the [GPU Performance Tools](../gpu-performance-tools/index.html) course. Existing lesson IDs remain stable; distributed lab links use their new advanced-course identities. Each lab applies measure → inspect → predict → change one variable → measure again → explain.
+**基础路线**使用两个工作节点，每个节点一张 H100。其 TCP/IP 节点间路径并不代表 GPU 互联优化；在此运行单 GPU 练习。
 
-Estimated guided time: **21 hours**.
+分布式实践属于[高级实验：多 GPU 多节点通信优化](../advanced-gpu-communication/COURSE.md)。该课程需要符合条件的双工作节点、十六张 H100 集群，也可以使用单 GPU 分配运行本地实验。学习基础课程至第 12 课，可为完成高级实验 02、验证其放置和正确性，再执行实验 08 做好准备。本任务不要求优化课程、专项课程、高级实验 01 或实验 03–07；仍需进行共享准备与互联资格验证。
 
-## Learning progression
+准备实验将在任何 `sbatch` 提交前创建私有日志目录；Slurm 写入 `results/<lab>/logs/<job>.out` 和 `.err`。结果 JSON 仍是权威实验记录。`small` 和 `large` 选择工作负载预设，与基线/候选的选择彼此独立。资格验证、建模和固定服务器实验可能在两个配置中使用相同的实际参数；比较之前阅读实验指南与结果配置。
 
-Begin with the first lesson's **Objective**, then read **How it works** and its workflow diagram. It defines the subject, explains why it matters and how it works, and walks through a small example before introducing detailed engineering requirements. No prior CUDA or model-training expertise is assumed in that introduction. The specialized courses still use Fundamentals and Optimizations as their practical prerequisites.
+首次实验前，请阅读 [GPU 性能工具](../gpu-performance-tools/COURSE.md)课程。现有课程 ID 保持稳定；分布式实验链接使用其新的高级课程标识。每个实验遵循测量 → 检查 → 预测 → 改变一个变量 → 再测量 → 解释的流程。
 
-Every lesson follows **Objective → How it works → Practice → Mental model**. Before practical work, follow [Lab Preparation](../lab-guide.html#lab-preparation), read the single setup command's completion summary, then follow the lesson route. Each lesson’s Practice section identifies the activity and links to its lab. The lab introduces its purpose, presents its source, and provides Run and Check your results commands. Use the syllabus to distinguish a reading preview from full execution.
+预计指导学习时间：**21 小时**。
 
-Start with CPU/GPU cooperation and the whole H100: SMs, L2 and HBM. Separate hardware containment from grid/block/warp/thread grouping, then identify the software stack and develop scheduling. Lab 01 teaches the timing and numerical checks at their point of use. Define memory resources before SIMT and occupancy, connect access patterns and precision to roofline, and finish with read-only health, networking layers and bounded two-node communication. Learn GPU/NIC attachment, NVLink/NVSwitch, InfiniBand/RoCE, RDMA and GPUDirect RDMA before interpreting NCCL collectives.
+<a name="learning-progression"></a>
 
-Follow the numbered conceptual route; distributed practice links open the dedicated advanced course. Lab numbers are identifiers, not the execution order;
-use each lesson's assigned activity and the lab guide's prerequisites. A preview
-means inspecting the explanation or code without running an advanced experiment.
-Return to a repeated lab when the later lesson adds a new interpretation or check.
+## 学习进展
 
-| Part | Lessons | Practical outcome |
+从第 1 课的**目标**开始，再阅读**工作原理**及其工作流程图。它定义主题、说明重要性和原理，并介绍一个小示例，然后引入详细工程要求。此入门不假设 CUDA 或模型训练经验。专项课程仍以基础和优化课程为实践前置条件。
+
+每一课遵循**目标 → 工作原理 → 实践 → 心智模型**。实践前遵循[实验准备](../README.md#lab-preparation)，阅读单条设置命令的完成摘要，再沿课程路线学习。每课实践部分标明活动并链接相应实验。实验介绍目的、呈现源代码并提供运行与检查结果的命令。使用教学大纲区分阅读预习和完整执行。
+
+从 CPU/GPU 协作和整个 H100 入手：SM、L2 和 HBM。区分硬件包含关系与网格/块/线程束/线程分组，再识别软件栈并深入调度。实验 01 在使用时讲解计时和数值检查。在 SIMT 与占用率前定义内存资源，将访问模式和精度与 Roofline 联系起来，最终通过只读健康状况、网络层次和受限定的双节点通信结束课程。在解读 NCCL 集合通信之前，学习 GPU/NIC 连接、NVLink/NVSwitch、InfiniBand/RoCE、RDMA 与 GPUDirect RDMA。
+
+遵循编号的概念路线；分布式实践链接打开专门的高级课程。实验编号是标识而非执行顺序；使用各课指定活动和实验指南前置条件。预习是指检查说明或代码而不运行高级实验。当后续课添加新解读或检查时，返回重复出现的实验。
+
+| 部分 | 课次 | 实践成果 |
 | --- | --- | --- |
-| Entry and execution model | 1–3 | Distinguish CPU timers from CUDA events, identify the stack, and map work to hardware |
-| Memory and local efficiency | 4–10 | Explain storage, active lanes, residency, transfers, precision and roofline |
-| Local system context | 11 | Interpret read-only GPU health |
-| Advanced communication | 12 | Verify placement and measure bounded collectives on the fabric cluster |
+| 入门与执行模型 | 1–3 | 区分 CPU 计时器和 CUDA 事件，识别软件栈，映射工作到硬件 |
+| 内存与本地效率 | 4–10 | 解释存储、活动通道、驻留、传输、精度及 Roofline |
+| 本地系统上下文 | 11 | 解读只读 GPU 健康状况 |
+| 高级通信 | 12 | 在互联集群上验证放置并测量限定的集合通信 |
 
-## Lesson-by-lesson route
+<a name="lesson-by-lesson-route"></a>
 
-| Lesson | Topic | Competency to build | Practice at this stage |
+## 逐课路线
+
+| 课次 | 主题 | 应培养的能力 | 此阶段的实践 |
 | --- | --- | --- | --- |
-| 1 | CPU–GPU cooperation | Choose CPU or GPU using equivalent work with clearly specified timed operations | Lab 10 preflight, then Lab 01 |
-| 2 | GPU execution software layers | Assign compilation, loading and compatibility failures to the correct layer | Lab 10, then Lab 08 |
-| 3 | GPU execution architecture | Map logical grids, blocks and warps to physical H100 resources | Lab 09 geometry; revisit Lab 08 launch evidence; preview Lab 11; resource interpretation in Lesson 6 |
-| 4 | GPU memory hierarchy | Trace value ownership and lifetime through the memory hierarchy | Lab 04 read/write byte counts; preview Lab 05 |
-| 5 | Parallel control flow | Distinguish active-lane divergence from independent useful work | Inspect Lab 11 lane model; full launch after Lesson 6 |
-| 6 | Occupancy and latency hiding | Explain resident-warp limits using registers, shared storage and block size | Labs 09, 11 |
-| 7 | Memory access efficiency | Map adjacent lanes to addresses and reason about transaction efficiency | Lab 04 |
-| 8 | Asynchronous execution and timing | Order transfers and kernels and measure completion rather than submission | Labs 03, 07 |
-| 9 | Numerical precision and accelerated arithmetic | Choose numerical formats and identify actual Tensor Core execution | Lab 02 |
-| 10 | Arithmetic intensity and performance limits | Derive arithmetic intensity and an independent roofline performance bound | Lab 05 full roofline experiment |
-| 11 | GPU sharing and operational health | Distinguish supported sharing and health observations from configuration changes | Lab 12 |
-| 12 | GPU communication and distributed execution | Combine placement, network and collective evidence without scale overclaims | Complete [Advanced Lab 02](../advanced-gpu-communication/reference/labs/02_collective_readiness.md) and verify success, then run [Advanced Lab 08](../advanced-gpu-communication/reference/labs/08_distributed_collectives.md) |
+| 1 | CPU–GPU 协作 | 使用相同工作量和明确计时操作选择 CPU 或 GPU | 实验 10 预检，再进行实验 01 |
+| 2 | GPU 执行软件层次 | 将编译、加载和兼容性故障归于正确层次 | 实验 10，再进行实验 08 |
+| 3 | GPU 执行架构 | 将逻辑网格、块和线程束映射到 H100 物理资源 | 实验 09 启动配置；重新查看实验 08 启动证据；预习实验 11；第 6 课解读资源 |
+| 4 | GPU 内存层次 | 追踪内存层次中值的归属和生命周期 | 实验 04 读写字节统计；预习实验 05 |
+| 5 | 并行控制流 | 区分活动通道分歧与独立的有效工作 | 检查实验 11 通道模型；第 6 课后完整启动 |
+| 6 | 占用率与延迟隐藏 | 使用寄存器、共享存储和块大小解释驻留线程束限制 | 实验 09、11 |
+| 7 | 内存访问效率 | 将相邻通道映射到地址，并推理事务效率 | 实验 04 |
+| 8 | 异步执行和计时 | 对传输与内核排序，测量完成而非提交 | 实验 03、07 |
+| 9 | 数值精度和加速算术 | 选择数值格式并识别实际 Tensor Core 执行 | 实验 02 |
+| 10 | 算术强度和性能上限 | 推导算术强度和独立的 Roofline 性能上界 | 实验 05 完整 Roofline 实验 |
+| 11 | GPU 共享与运行健康状况 | 区分受支持的共享和健康观察与配置更改 | 实验 12 |
+| 12 | GPU 通信与分布式执行 | 结合放置、网络和集合通信证据，不夸大扩展性结论 | 完成[高级实验 02](../advanced-gpu-communication/reference/labs/02_collective_readiness.md)并验证成功，再运行[高级实验 08](../advanced-gpu-communication/reference/labs/08_distributed_collectives.md) |
 
-## Readiness checkpoints
+<a name="readiness-checkpoints"></a>
 
-After Lesson 3, draw the CPU-to-device execution path and explain a trustworthy timer. After Lesson 7, distinguish memory layout, lane utilization and residency. After Lesson 10, derive a roofline bound before comparing measured performance. Finish by attaching health context and the two-node collective evidence to one scoped explanation.
+## 就绪检查点
 
-## Completion
+第 3 课后，绘制 CPU 到设备执行路径，并解释可信计时器。第 7 课后，区分内存布局、通道利用率和驻留。第 10 课后，先推导 Roofline 上界，再比较实测性能。最后，将健康上下文及双节点集合通信证据纳入一项限定范围的解释。
 
-Complete the single-GPU labs through their supplied launchers. For Lesson 12's distributed practice, complete [Advanced Lab 02: Verify the two-node H100 platform](../advanced-gpu-communication/reference/labs/02_collective_readiness.md) successfully before [Advanced Lab 08: Measure a two-node NCCL all-reduce](../advanced-gpu-communication/reference/labs/08_distributed_collectives.md), then return to complete Fundamentals. Keep observation, inference and unverified hypothesis separate.
+<a name="completion"></a>
+
+## 完成标准
+
+通过提供的启动器完成单 GPU 实验。对于第 12 课的分布式实践，成功完成[高级实验 02：验证双节点 H100 平台](../advanced-gpu-communication/reference/labs/02_collective_readiness.md)，再完成[高级实验 08：测量双节点 NCCL AllReduce](../advanced-gpu-communication/reference/labs/08_distributed_collectives.md)，然后回到这里完成基础课程。区分观察、推断和未经验证的假设。
+

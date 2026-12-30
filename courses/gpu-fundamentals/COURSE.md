@@ -1,85 +1,95 @@
-# GPU Fundamentals
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-fundamentals/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-GPU Fundamentals builds the hardware and system model needed to explain GPU
-behavior before changing code. Learn how CPUs and GPUs cooperate, how an H100
-executes and stores work, and how timing, memory access, precision and communication
-shape measured performance.
+<a name="gpu-fundamentals"></a>
 
-Read [GPU Performance Tools](../gpu-performance-tools/index.html) before practical work.
-Start here if you can read a small Python program; no CUDA or model-training
-experience is assumed. The worked examples introduce the PyTorch operations used
-in practice and prepare you for GPU Performance Optimization and the specialized
-training, inference and kernel courses.
+# GPU 基础
 
-Local exercises use one full H100, and operational exercises are read-only.
-Lesson 12 applies distributed concepts in Labs 02 and 08 of
-[Advanced Labs](../advanced-gpu-communication/index.html).
-Follow [Lab Preparation](../lab-guide.html#lab-preparation) in the shared Lab Guide.
-Its single command prepares the available lab software; read the completion
-summary before running experiments. Hardware checks remain part of the labs.
+GPU 基础课程建立在修改代码前解释 GPU 行为所需的硬件与系统模型。学习 CPU 和 GPU 如何协作、H100 如何执行计算和存储数据，以及计时、内存访问、精度和通信如何影响实测性能。
 
-For the tensor foundation, read [PyTorch for GPU Performance Engineering](../pytorch-gpu-performance-engineering/index.html), a concise visual course with commented examples and no labs.
+在实践之前，请阅读 [GPU 性能工具](../gpu-performance-tools/COURSE.md)。
+只要能读懂简单的 Python 程序即可从这里开始；无需 CUDA 或模型训练经验。例题将介绍实践中使用的 PyTorch 操作，为 GPU 性能优化以及专门的训练、推理和内核课程做好准备。
 
-## 1. CPU–GPU cooperation
+本地练习使用一张完整的 H100，运维练习均为只读操作。
+第 12 课将在 [高级实验](../advanced-gpu-communication/COURSE.md) 的实验 02 和 08 中应用分布式概念。
+请遵循共享实验指南中的[实验准备](../README.md#lab-preparation)。
+其中的一条命令即可准备可用的实验软件；运行实验之前，请阅读完成摘要。硬件检查仍属于各实验的一部分。
 
-**Objective**
+关于张量基础，请阅读 [面向 GPU 性能工程的 PyTorch](../pytorch-gpu-performance-engineering/COURSE.md)，这是一门简明的可视化课程，带有注释示例，不含实验。
 
-Decide which work belongs on the CPU, which belongs on the GPU, and where launch or transfer overhead dominates.
+<a name="1-cpugpu-cooperation"></a>
 
-**How it works**
+## 1. CPU 与 GPU 的协作
 
-### What this course is about
+**目标**
 
-A CPU (central processing unit) runs the operating system and the ordinary instructions of your application. A GPU (graphics processing unit) is a processor designed to make progress on many similar pieces of work at once. This course explains how the two cooperate, how an NVIDIA H100 stores and executes work, and how to tell whether a workload is using it effectively. An array is an ordered collection of numbers; a tensor is a multidimensional array, such as a matrix of image pixels or model weights. You do not need prior CUDA knowledge to begin. Familiarity with a small Python program is enough for the explanations; the practical exercises introduce the relevant PyTorch operations.
+判断哪些工作适合 CPU，哪些工作适合 GPU，以及何时启动或传输开销占主导地位。
 
-### Why use a GPU rather than a CPU
+**工作原理**
 
-CUDA is NVIDIA's platform for programming its GPUs. PyTorch is a numerical-computing and machine-learning framework that expresses operations on tensors and can use CUDA to execute supported work on NVIDIA devices. A tensor's shape gives its dimensions, while its dtype specifies how each value is represented, such as 32-bit floating point. Batching means processing several items together; synchronization means waiting for required work to finish before using its result. These names describe different parts of execution, not interchangeable ways of saying that a GPU is busy.
+<a name="what-this-course-is-about"></a>
 
-Consider applying the same formula to one million independent values. A CPU can perform this correctly, using optimized vector instructions and several cores. A GPU can schedule far more concurrent arithmetic work and has high-bandwidth device memory, so sufficiently large parallel workloads may finish sooner. It does not calculate an entire large matrix in one instant: work is divided into many pieces and takes many execution cycles. GPUs are useful for matrix algebra, image processing, scientific simulation and neural networks because these problems often expose substantial parallelism and data reuse.
+### 本课程的内容
 
-The CPU remains a good choice for small jobs, branch-heavy control logic, irregular pointer chasing, file handling and tasks whose data would cost more to move than to process. A CPU-only implementation does not become incorrect merely because the GPU is available; it may simply take longer for a suitable large workload, or it may win for a small one. Both latency (time for one result) and throughput (completed work per second) matter. The right device is an evidence-based choice, not a property of the programming language.
+CPU（中央处理器）运行操作系统和应用程序的普通指令。GPU（图形处理器）是一种专门设计用于同时推进大量相似工作的处理器。本课程解释二者如何协作、NVIDIA H100 如何存储与执行工作，以及如何判断工作负载是否有效地利用了 GPU。数组是有序的数字集合；张量是多维数组，例如图像像素矩阵或模型权重矩阵。学习本课程无需预先掌握 CUDA。熟悉简单的 Python 程序就足以理解相关解释，实践练习将介绍有关 PyTorch 操作。
 
-### How the CPU, memory and GPU cooperate
+<a name="why-use-a-gpu-rather-than-a-cpu"></a>
 
-The CPU is the host and the GPU is the device. Host RAM and the H100's high-bandwidth memory, or HBM, are distinct storage resources in the discrete-device model used here. A kernel is a function executed by GPU threads. A launch submits that work; it is not the same thing as copying its input data. A CUDA stream is a sequence of operations that execute in order. PyTorch uses the tensor's device and the available implementation to dispatch an operation: CPU tensors use a CPU path; CUDA tensors use a GPU path when supported. Moving a CPU tensor with `to("cuda")` transfers its data; it does not move the Python interpreter onto the GPU.
+### 为什么使用 GPU 而不是 CPU
 
-A GPU-resident tensor has its data stored in device memory: HBM on the H100 used here. The data may have been copied from the host, initialized on the GPU or produced by an earlier kernel. Residency describes where the data is stored, not whether it is being processed. Later, a resident thread block will mean something different: work assigned execution resources on an SM.
+CUDA 是 NVIDIA 的 GPU 编程平台。PyTorch 是数值计算和机器学习框架，用于表达张量上的操作，并可利用 CUDA 在 NVIDIA 设备上执行受支持的工作。张量的 shape（形状）给出其各维度大小，dtype（数据类型）则规定每个值的表示方式，例如 32 位浮点数。批处理（batching）是指一起处理多个项目；同步（synchronization）是指等待所需工作完成后再使用结果。这些名称描述执行的不同环节，并非表示 GPU 忙碌的同义词。
 
-### GPU architecture: based on H100 GPU
+设想对一百万个相互独立的值应用同一公式。CPU 可以利用优化的向量指令和多个核心正确地完成计算。GPU 能调度远多于 CPU 的并发算术工作，并具有高带宽设备内存，因此足够大的并行负载可能更早完成。GPU 并不是瞬间算出整个大型矩阵：工作被划分为许多部分，需要经历多个执行周期。GPU 适用于矩阵代数、图像处理、科学模拟和神经网络，因为这些问题通常具有大量并行性和数据复用机会。
 
-Start with three resources: **SMs compute, L2 caches, and HBM stores the large data set**. An SM (streaming multiprocessor) runs groups of GPU threads. L2 is an on-chip cache shared across SMs; it retains data to reduce requests to HBM. HBM (high-bandwidth memory) holds inputs, outputs and other large allocations. The first diagram shows just these three resources. It is a simplified data-access map, not a silicon floorplan or a sequence that every access must traverse.
+对于小任务、分支密集的控制逻辑、不规则指针追踪、文件处理以及移动数据的成本高于处理成本的任务，CPU 仍是很好的选择。GPU 可用并不意味着纯 CPU 实现就是错误的；它可能只是在适合 GPU 的大型工作负载下更慢，也可能在小型工作负载下更快。延迟（获得一个结果的时间）和吞吐量（每秒完成的工作量）都很重要。选择正确的设备应依据证据，而不是编程语言的特性。
 
-![H100 SXM 80 GB: SMs, L2 cache and HBM](reference/diagrams/h100-whole-gpu.svg)
+<a name="how-the-cpu-memory-and-gpu-cooperate"></a>
 
-Use the **H100 SXM 80 GB** as a concrete example. Its enabled resources differ from the H100 PCIe 80 GB, which has 114 SMs, and from the full GH100 die design, which has 144. The numbers below describe the SXM product, not every H100 allocation.
+### CPU、内存和 GPU 如何协作
 
-| Physical resource | H100 SXM 80 GB |
+CPU 是主机（host），GPU 是设备（device）。在这里使用的独立设备模型中，主机 RAM 和 H100 的高带宽内存（HBM）是不同的存储资源。内核（kernel）是由 GPU 线程执行的函数。启动（launch）用于提交工作，不等同于复制输入数据。CUDA 流（stream）是一系列按序执行的操作。PyTorch 根据张量所在设备及可用实现分派操作：CPU 张量走 CPU 路径；CUDA 张量在受支持时走 GPU 路径。使用 `to("cuda")` 移动 CPU 张量会传输其数据，而不会将 Python 解释器移动到 GPU。
+
+GPU 驻留张量的数据存储于设备内存，在这里使用的 H100 上即 HBM。这些数据可能从主机复制、在 GPU 上初始化，或者由此前的内核生成。驻留描述的是数据存储位置，而非数据是否正在处理。后面提到的驻留线程块具有不同含义：其工作已获得 SM 上的执行资源。
+
+<a name="gpu-architecture-based-on-h100-gpu"></a>
+
+### GPU 架构：以 H100 GPU 为例
+
+先了解三种资源：**SM 负责计算，L2 负责缓存，而 HBM 存储大型数据集**。SM（流式多处理器）运行成组的 GPU 线程。L2 是 SM 之间共享的片上缓存，保留数据以减少对 HBM 的请求。HBM（高带宽内存）保存输入、输出和其他大型分配。第一张图仅展示这三种资源。这是简化的数据访问示意图，不是芯片物理布局，也不是每次访问都必须经过的顺序。
+
+![H100 SXM 80 GB：SM、L2 缓存和 HBM](reference/diagrams/h100-whole-gpu.svg)
+
+以 **H100 SXM 80 GB** 为具体示例。其启用的资源不同于拥有 114 个 SM 的 H100 PCIe 80 GB，也不同于拥有 144 个 SM 的完整 GH100 裸片设计。下列数量描述 SXM 产品，而非每种 H100 资源分配。
+
+| 物理资源 | H100 SXM 80 GB |
 | --- | --- |
-| GPCs | 8 |
-| TPCs | 66 enabled in total; 2 SMs per TPC |
-| SMs | 132 |
-| SM subpartitions | 4 per SM; 528 in total |
-| 32-bit floating point (FP32) CUDA cores | 128 per SM; 16,896 in total |
-| Fourth-generation Tensor Cores | 4 per SM; 528 in total |
-| L2 cache | 50 MB |
+| GPC | 8 |
+| TPC | 共启用 66 个；每个 TPC 有 2 个 SM |
+| SM | 132 |
+| SM 子分区 | 每个 SM 4 个；共 528 个 |
+| 32 位浮点（FP32）CUDA 核心 | 每个 SM 128 个；共 16,896 个 |
+| 第四代 Tensor Core | 每个 SM 4 个；共 528 个 |
+| L2 缓存 | 50 MB |
 | HBM | 80 GB HBM3 |
 
-### Hardware hierarchy: GPC → TPC → SM → SMSP
+<a name="hardware-hierarchy-gpc--tpc--sm--smsp"></a>
 
-Each arrow here means **contains**. GPC stands for **graphics processing cluster**; NVIDIA's Hopper architecture description also calls it a GPU processing cluster. TPC means **texture processing cluster**. These historical names describe groups of hardware even when the GPU is doing numerical computation. A GPC contains TPCs, each TPC contains two SMs, and each H100 SM contains four **SM subpartitions (SMSPs)**. The 66 enabled TPCs are a device total; dividing by eight does not describe an identical layout in every GPC.
+### 硬件层次：GPC → TPC → SM → SMSP
 
-Each SMSP has a warp scheduler, registers and execution units. A scheduler chooses ready work; registers hold working values. FP32 CUDA cores perform ordinary single-precision arithmetic, while Tensor Cores perform supported matrix operations. They are physical execution units, not software threads. Level-one (L1) caching and explicitly managed shared memory share a resource within each SM. Shared memory is temporary storage for cooperating threads, not an obligatory stage between L2 and registers. The second diagram enlarges one SM to show these details.
+此处每个箭头都表示**包含**。GPC 指**图形处理集群（graphics processing cluster）**；NVIDIA 的 Hopper 架构说明也称其为 GPU 处理集群。TPC 指**纹理处理集群（texture processing cluster）**。这些历史名称描述硬件的分组，即使 GPU 正在执行数值计算也如此。一个 GPC 包含多个 TPC，每个 TPC 包含两个 SM，每个 H100 SM 包含四个 **SM 子分区（SMSP）**。启用的 66 个 TPC 是整张设备的总量；除以 8 并不能描述每个 GPC 中完全相同的布局。
 
-![H100 overview: physical resources and logical work](reference/diagrams/h100-beginner-overview.svg)
+每个 SMSP 都有线程束调度器、寄存器和执行单元。调度器选择就绪的工作；寄存器保存工作值。FP32 CUDA 核心执行普通单精度算术运算，Tensor Core 执行受支持的矩阵运算。它们是物理执行单元，而非软件线程。一级（L1）缓存和显式管理的共享内存占用每个 SM 内的同一块资源。共享内存是协作线程的临时存储，而不是 L2 和寄存器之间的必经阶段。第二张图放大了一个 SM，以展示这些细节。
 
-### Work hierarchy: grid → blocks → warps → threads
+![H100 概览：物理资源和逻辑工作](reference/diagrams/h100-beginner-overview.svg)
 
-A **thread** is one execution of the kernel with its own index and working values. A **block** contains threads that can cooperate, and a **grid** contains all blocks in one kernel launch. Within each block, hardware groups consecutive threads into **warps of 32**. Thus the programming hierarchy is grid → blocks → threads; including execution grouping gives grid → blocks → warps → threads. A thread does not contain warps. A partial final warp has unused lanes, and a warp never combines threads from different blocks.
+<a name="work-hierarchy-grid--blocks--warps--threads"></a>
 
-For a worked example, follow **A × B = C**.
+### 工作层次：网格 → 线程块 → 线程束 → 线程
 
-Matrix dimensions are written as **rows × columns**. To multiply A by B, the number of columns in A must equal the number of rows in B. Each output combines one row of A with one column of B: multiply corresponding entries, then add the products. This sum is a **dot product**. Here A is 2 × 3 and B is 3 × 2. Their shared dimension is three, so every dot product has three terms; the two rows of A and two columns of B give a 2 × 2 result C. Indices start at zero: `C[0,1]` means row 0, column 1.
+一个**线程（thread）**是内核的一次执行，有自己的索引和工作值。一个**线程块（block）**包含能够协作的线程，而一个**网格（grid）**包含一次内核启动中的所有线程块。在每个线程块内，硬件将连续线程分成**每组 32 个线程的线程束（warp）**。因此编程层次为网格 → 线程块 → 线程；若纳入执行分组，则为网格 → 线程块 → 线程束 → 线程。线程并不包含线程束。末尾不完整的线程束存在未使用的通道（lane），且一个线程束绝不会合并不同线程块中的线程。
+
+以 **A × B = C** 为例。
+
+矩阵的维度写作**行数 × 列数**。要将 A 和 B 相乘，A 的列数必须等于 B 的行数。每个输出结合 A 的一行和 B 的一列：将对应元素相乘，然后累加乘积。这个和就是**点积（dot product）**。这里 A 为 2 × 3，B 为 3 × 2。共同的维度为 3，所以每个点积有 3 项；A 的两行和 B 的两列产生结果 C，其形状为 2 × 2。索引从零开始：`C[0,1]` 表示第 0 行第 1 列。
 
 ```text
        A (2 × 3)         B (3 × 2)          C (2 × 2)
@@ -88,589 +98,636 @@ Matrix dimensions are written as **rows × columns**. To multiply A by B, the nu
                        [ 5  6 ]
 ```
 
-For example, `C[0,1]` combines row 0 of A, `[1, 2, 3]`, with column 1 of B, `[2, 4, 6]`: `1 × 2 + 2 × 4 + 3 × 6 = 28`. The diagram highlights that row and column in blue. Matrix multiplication combines a whole row and column for each output; multiplying entries at matching positions would be a different operation.
+例如，`C[0,1]` 将 A 的第 0 行 `[1, 2, 3]` 与 B 的第 1 列 `[2, 4, 6]` 结合：`1 × 2 + 2 × 4 + 3 × 6 = 28`。图中用蓝色突出该行和列。矩阵乘法为每个输出结合完整的一行和一列；将相同位置的元素相乘是另一种运算。
 
-A simple GPU kernel can assign **one thread to each output element**. Each thread reads its row of A and column of B, accumulates all three products in its own running sum, and writes one entry of C. Here the inputs are already in GPU memory and space for C is allocated. The kernel's indexing defines the assignment; the hardware does not infer it from the matrix equation.
+简单的 GPU 内核可以为**每个输出元素分配一个线程**。每个线程读取 A 的一行和 B 的一列，将三个乘积累加到自己的运行和，并写入 C 的一个元素。这里，输入已在 GPU 内存中，C 的空间亦已分配。内核索引决定任务分配；硬件不会从矩阵公式自行推断分配方式。
 
-Choose one grid containing **one block of 2 × 2 threads**. Each thread has two coordinates within the block, `threadIdx.x` and `threadIdx.y`, each either 0 or 1. In this example, the kernel uses the x coordinate as the output column and the y coordinate as the output row, so that thread computes `C[threadIdx.y, threadIdx.x]`.
+选择包含**一个 2 × 2 线程块**的网格。每个线程在块内有两个坐标 `threadIdx.x` 和 `threadIdx.y`，各自为 0 或 1。在本例中，内核选择 x 坐标作为输出列，y 坐标作为输出行，因此线程计算 `C[threadIdx.y, threadIdx.x]`。
 
-CUDA also assigns each thread a single number by counting across the x positions before moving to the next y position. Because this block has two threads along x, that number is `threadIdx.x + 2 * threadIdx.y`. The table labels these threads T0 through T3: T0 and T1 compute the first output row, and T2 and T3 compute the second. This numbering identifies threads; it does not specify their execution order.
+CUDA 还给每个线程分配一个编号，先沿 x 位置计数，再移动到下一个 y 位置。由于此块在 x 方向有两个线程，该编号为 `threadIdx.x + 2 * threadIdx.y`。表中将这些线程标为 T0 至 T3：T0 和 T1 计算输出第一行，T2 和 T3 计算第二行。编号用于识别线程，而不规定执行顺序。
 
-| GPU thread | (x, y) | Output and complete calculation |
+| GPU 线程 | (x, y) | 输出与完整计算 |
 | --- | --- | --- |
 | T0 | (0, 0) | C[0,0] = 1 × 1 + 2 × 3 + 3 × 5 = **22** |
 | T1 | (1, 0) | C[0,1] = 1 × 2 + 2 × 4 + 3 × 6 = **28** |
 | T2 | (0, 1) | C[1,0] = 4 × 1 + 5 × 3 + 6 × 5 = **49** |
 | T3 | (1, 1) | C[1,1] = 4 × 2 + 5 × 4 + 6 × 6 = **64** |
 
-The GPU assigns the whole block to one SM. A **lane** is a position within a warp, numbered 0–31. This block occupies one partial warp: T0–T3 use lanes 0–3, while lanes 4–31 are unused. No extra 28 threads are launched. A warp scheduler in one of the SM's subpartitions selects ready warp instructions, such as loads, arithmetic and stores, and the participating lanes apply each instruction to their own values. Each thread computes all three terms of its dot product. A multiply and its addition may be fused into one instruction, so the arithmetic expression alone does not specify the emitted instruction count or execution time. Four outputs therefore do not imply completion in one clock cycle, four SMs, or four permanent assignments to CUDA cores.
+GPU 将整个线程块分配到一个 SM。**通道（lane）**是线程束内的位置，编号为 0–31。这个块占用一个不完整的线程束：T0–T3 使用通道 0–3，而通道 4–31 未使用。不会额外启动 28 个线程。SM 某个子分区中的线程束调度器选择就绪的线程束指令，如加载、算术和存储，参与的通道将每条指令应用到各自的值上。每个线程计算其点积中的全部三项。乘法与加法可能融合成一条指令，因此单凭算术表达式无法确定生成的指令数或执行时间。所以四个输出并不意味着在一个时钟周期内完成、使用四个 SM，或者永久分配到四个 CUDA 核心。
 
-Follow the diagram downward: first form a dot product, then map the four outputs to threads, group those threads into a warp on one SM, and store the results. Arrows between panels connect these conceptual views; they do not represent separate launch phases or clock cycles. Enclosing boxes show which work belongs together. Thread labels and four colors preserve the T0–T3 identities from assignment through the active lanes to C. The grid describes the launch; the SM hosts its resident block and warp. This is a teaching schematic, not a measured schedule.
+沿图向下阅读：首先形成点积，再将四个输出映射到线程，随后将线程组合为一个 SM 上的线程束，并存储结果。各面板之间的箭头连接这些概念视图，而非表示独立的启动阶段或时钟周期。外围方框展示哪些工作属于同一组。线程标签与四种颜色从分配阶段、活动通道直至 C 始终保持 T0–T3 的对应关系。网格描述启动；SM 承载其驻留线程块和线程束。这是教学示意图，并非实测调度。
 
-In the output panel, the axis arrows show **x increasing horizontally across columns** and **y increasing downward through rows**. Matrix indices name the **row first, column second**, so this kernel's position `(x, y)` corresponds to `C[y, x]`. For example, `(x=1, y=0)` selects the top-right element, `C[0,1] = 28`. This is the mapping chosen by this kernel; CUDA does not require x to represent columns or y to represent rows.
+输出面板中的坐标轴箭头表示 **x 沿列方向水平增大**，**y 沿行方向向下增大**。矩阵索引**先写行、后写列**，因此该内核中的位置 `(x, y)` 对应 `C[y, x]`。例如，`(x=1, y=0)` 选中右上角元素 `C[0,1] = 28`。这是该内核选择的映射方式；CUDA 不要求 x 表示列或 y 表示行。
 
-![Matrix multiplication: from four outputs to one scheduled warp](reference/diagrams/matrix-multiplication-thread-mapping.svg)
+![矩阵乘法：从四个输出到一个已调度的线程束](reference/diagrams/matrix-multiplication-thread-mapping.svg)
 
-The one-to-one mapping is a **kernel design choice**, not a universal matrix rule. For a larger C, a simple version uses many blocks, each covering a rectangular output region, and checks edge indices before accessing memory. Optimized kernels often work on **tiles**, smaller rectangular pieces of a matrix: a thread may accumulate several outputs, and cooperating threads may contribute to an output. Tensor Core kernels use specialized matrix instructions with cooperative mappings. A PyTorch matrix multiplication therefore does not promise one thread per output. This four-thread launch makes the mapping easy to see, but leaves most warp lanes unused and is far too small to demonstrate GPU speed.
+一对一映射是**内核设计选择**，而非通用矩阵法则。对于更大的 C，简单实现使用多个线程块，每个块覆盖一个矩形输出区域，并在访存前检查边界索引。优化后的内核通常处理 **tile（分块）**，也就是矩阵的小矩形片段：一个线程可能累加多个输出，协作线程也可能共同贡献一个输出。Tensor Core 内核使用具有协作映射机制的专用矩阵指令。因此 PyTorch 的矩阵乘法并不承诺每个输出对应一个线程。这次仅有四个线程的启动便于理解映射，却使大多数线程束通道未得到利用，规模也远不足以展示 GPU 的速度。
 
-| Logical work or residency limit | H100, compute capability 9.0 |
+| 逻辑工作或驻留上限 | H100，计算能力 9.0 |
 | --- | --- |
-| Grid | One per kernel launch; block count is chosen for the workload |
-| Threads per block | Up to 1,024, equivalent to 32 full warps |
-| Threads per warp | 32 |
-| Resident warps per SM | Up to 64, equivalent to 2,048 resident threads |
-| Resident blocks per SM | Up to 32; at most 2 with 1,024 threads per block. Other resource limits can reduce these counts |
-| Resident work across 132 SMs | At most 8,448 warps or 270,336 threads |
+| 网格 | 每次内核启动一个；按工作负载选择线程块数量 |
+| 每个线程块的线程数 | 最多 1,024，相当于 32 个完整线程束 |
+| 每个线程束的线程数 | 32 |
+| 每个 SM 驻留线程束数 | 最多 64，相当于 2,048 个驻留线程 |
+| 每个 SM 驻留线程块数 | 最多 32；每块有 1,024 个线程时最多 2 块。其他资源限制可降低这些数量 |
+| 132 个 SM 上的驻留工作 | 最多 8,448 个线程束或 270,336 个线程 |
 
-Here, a block is **resident on an SM** when the GPU has placed it on that SM and reserved register space for its threads, plus any shared memory the block needs. The SM keeps their register values and tracks where they are in the kernel.
+此处，某个块**驻留在 SM 上**是指 GPU 已将它放到该 SM 上，并为其线程预留寄存器空间，以及为块预留所需的共享内存。SM 保存其寄存器值，并跟踪它们在内核中的执行位置。
 
-For example, one resident warp may be waiting for a memory read while a scheduler lets another ready warp execute. Both remain resident. Therefore, **2,048 resident threads** means the SM can keep track of that many threads at once; their warps share the execution units over time rather than all executing an instruction in the same clock cycle. The thread, warp and block limits all apply together.
+例如，一个驻留线程束可能正等待内存读取，而调度器允许另一个就绪的线程束执行。二者均保持驻留。因此，**2,048 个驻留线程**意味着 SM 能一次跟踪这么多线程；其线程束分时共享执行单元，而非全部在同一时钟周期内执行一条指令。线程、线程束和线程块的限制同时适用。
 
-A block's size is chosen by the program; it does not always contain 1,024 threads. With 1,024 threads per block, the 2,048-thread capacity allows at most 2 blocks per SM: 2,048 / 1,024 = 2. Each block uses 32 warps, so two blocks also reach the 64-warp limit. Smaller blocks can allow more blocks to reside together, up to the separate 32-block ceiling.
+块的大小由程序选择，并非总含 1,024 个线程。当每块有 1,024 个线程时，2,048 个线程的容量允许每个 SM 最多容纳 2 个块：2,048 / 1,024 = 2。每块使用 32 个线程束，所以两个块也达到了 64 个线程束的上限。更小的块可能让更多块共同驻留，直到单独的 32 块上限。
 
-| Threads per block | Upper bound on resident blocks per SM |
+| 每块线程数 | 每个 SM 驻留线程块数上界 |
 | --- | --- |
 | 1,024 | 2 |
 | 512 | 4 |
 | 256 | 8 |
 | 128 | 16 |
 | 64 | 32 |
-| 32 | 32; the block-count limit applies |
+| 32 | 32；线程块数量限制生效 |
 
-These bounds apply only the thread, warp and block limits. Register and shared-memory requirements can reduce how many blocks fit. For these block sizes, all of which are multiples of 32, calculate the smaller of 32 and 2,048 divided by the threads per block. At 32 threads per block, 32 resident blocks use only 1,024 threads: reaching the block limit does not necessarily fill the thread capacity. Smaller blocks therefore do not automatically keep more warps resident or improve performance.
+这些上界仅应用线程、线程束和线程块限制。寄存器和共享内存需求可能减少可容纳的块数。对于这些均为 32 倍数的块大小，计算 32 与 2,048 除以每块线程数二者中的较小值。每块 32 个线程时，32 个驻留块只使用 1,024 个线程：达到块数上限不一定填满线程容量。因此，更小的块不一定能让更多线程束驻留或改善性能。
 
-The grid can be much larger than the resident work: pending blocks wait for resources, so a GPU has no fixed lifetime total of grids, blocks or threads.
+网格可以远大于驻留工作量：待执行的块会等待资源，所以 GPU 在整个运行生命周期内没有固定的网格、线程块或线程总数上限。
 
-For example, one kernel processing 1,048,576 values with one thread per value and 256 threads per block launches **one grid of 4,096 blocks**. Each block has 8 warps, giving 32,768 warps over the whole launch. Even if no other resource limits apply, the 2,048-thread limit permits only 8 such blocks per SM, or 1,056 across this GPU at once. The remaining blocks run as resources become available. This arithmetic describes work coverage and an upper bound, not a measured schedule.
+例如，一个处理 1,048,576 个值的内核，每个值对应一个线程，每块 256 个线程，将启动**一个含 4,096 个块的网格**。每块有 8 个线程束，一次启动共 32,768 个线程束。即使没有其他资源限制，2,048 个线程的限制也只允许每个 SM 同时容纳 8 个这样的块，整个 GPU 同时容纳 1,056 个。剩余块随着资源释放而运行。此计算描述工作覆盖范围和上界，而非实测调度。
 
-The overview and enlargement connect the two hierarchies: blocks are placed on SMs, their warps use SMSP execution resources, and the SMs access data through the memory system. Lesson 3 develops scheduling in more detail; Hopper's optional thread-block clusters are introduced later as an additional grouping, not a requirement for an ordinary launch.
+概览图和放大图连接两种层次：线程块被放置在 SM 上，其线程束使用 SMSP 的执行资源，SM 通过内存系统访问数据。第 3 课将详细介绍调度；Hopper 的可选线程块集群稍后作为附加分组介绍，并非普通启动的要求。
 
-### Execution and dependencies
+<a name="execution-and-dependencies"></a>
 
-Start with ordinary program latency: a result is ready only after every required operation finishes. In a CUDA program, distinguish host submission, memory transfers, kernel execution and synchronization. These operations can overlap when their dependencies permit; they are not four mandatory consecutive GPU phases.
+### 执行与依赖关系
 
-Follow one calculation from the application to its result. The CPU prepares the input and asks CUDA to run a kernel. CUDA submits the request to a stream, which keeps device operations in order. The GPU executes the kernel when its dependencies and resources allow. The CPU can continue before that execution finishes: returning from the launch means the work was submitted, not that the answer is ready.
+从普通程序的延迟开始：只有所有必要操作完成后，结果才就绪。在 CUDA 程序中，要区分主机提交、内存传输、内核执行与同步。这些操作在依赖关系允许时可以重叠，并非 GPU 必须依次完成的四个阶段。
 
-Where the data starts and where the answer is needed determine how much work this request involves. If the input is in host RAM, it must be copied to GPU memory before the kernel uses it. If the CPU needs the output, that output must be copied back after the kernel finishes. If the next operation also runs on the GPU, the output can stay there and become its input.
+跟踪一个计算从应用程序到结果的过程。CPU 准备输入，并请求 CUDA 运行内核。CUDA 将请求提交到一个保持设备操作顺序的流中。依赖关系与资源允许时，GPU 执行内核。CPU 可以在该执行完成之前继续工作：启动调用返回意味着工作已经提交，而不是结果已经就绪。
 
-The CPU requests these transfers through CUDA; dedicated copy hardware usually moves the bytes between CPU and GPU memory. Synchronization enforces dependencies: a CPU thread can wait for GPU work to finish, or a GPU operation can wait for earlier work it depends on. Waiting for a calculation to finish and copying its result are separate operations.
+数据的初始位置和结果的用途决定这个请求涉及多少工作。如果输入位于主机 RAM，内核使用之前必须将其复制到 GPU 内存。如果 CPU 需要输出，则必须在内核执行完毕后将其复制回主机。如果下一操作也在 GPU 上执行，输出可以留在那里成为下一操作的输入。
 
-Choose a timer and state exactly which operations it measures. A CPU timer records elapsed time between two points in the host program. Timing-enabled CUDA events record timestamps when the GPU reaches them in a stream; their difference measures that stream interval. Waiting for the end event makes the timestamps available, but does not copy a result to host memory. Lab 01 uses these tools for three comparisons:
+CPU 通过 CUDA 请求这些传输；专用复制硬件通常负责在 CPU 和 GPU 内存之间移动字节。同步用于维护依赖关系：CPU 线程可以等待 GPU 工作完成，GPU 操作也可以等待其依赖的较早工作。等待计算完成和复制其结果是独立的操作。
 
-- **CPU execution time:** use a CPU timer around the CPU calculation.
-- **GPU time with device-resident inputs:** record CUDA events before and after the GPU operations. Input copies happened earlier, and the result stays on the device. The interval can include waits and idle gaps between the events; it is not necessarily the sum of kernel execution times.
-- **End-to-end time including transfers:** use a CPU timer from the first input copy until the returned output is usable on the CPU. This includes both input copies, host submission, GPU operations, the output copy and required waiting.
+选择计时器，并准确说明其测量哪些操作。CPU 计时器记录主机程序中两点之间经过的时间。启用计时的 CUDA event（事件）在 GPU 执行流到达它们时记录时间戳；二者之差衡量这段流的间隔。等待结束事件能让时间戳可用，但不会将结果复制到主机内存。实验 01 用这些工具进行三项比较：
 
-A timer stopped immediately after submission misses unfinished GPU work. A completed-work measurement waits for the result required by its chosen comparison. Lesson 8 explains how streams, events and synchronization establish that stopping point.
+- **CPU 执行时间：**在 CPU 计算前后使用 CPU 计时器。
+- **设备驻留输入的 GPU 时间：**在 GPU 操作之前和之后记录 CUDA 事件。输入复制已在此前完成，结果保留在设备上。这段间隔可能包含事件之间的等待和空闲间隙，并不一定等于各内核执行时间之和。
+- **包含传输的端到端时间：**使用 CPU 计时器，从第一次复制输入开始到返回的输出可在 CPU 上使用为止。包括两次输入复制、主机提交、GPU 操作、输出复制和必要的等待。
 
-![Host enqueue and device execution timeline](reference/diagrams/host-enqueue-and-device-execution-timeline.svg)
+提交之后立即停止计时会漏掉未完成的 GPU 工作。测量已完成工作时，要等待所选比较所需要的结果。第 8 课解释流、事件和同步如何确定计时停止点。
 
-Batching sends more useful work with each launch, so the launch cost is shared across more items. It can improve throughput, but collecting a batch may make an individual request wait longer and requires storage for more inputs and temporary results. Keeping data on the GPU across several operations can avoid paying the transfer cost each time.
+![主机入队与设备执行时间线](reference/diagrams/host-enqueue-and-device-execution-timeline.svg)
 
-“The GPU is faster” is not an engineering rule. A GPU wins when enough independent work amortizes fixed overhead and when data can stay resident long enough to avoid repeated host-device movement. Interactive latency and batch throughput can therefore prefer different placements.
+批处理让每次启动提交更多有效工作，因此启动成本可分摊给更多项目。它可能提高吞吐量，但收集批次可能让单个请求等待更长时间，并需要容纳更多输入和临时结果的存储。在多次操作之间让数据保留在 GPU 上，可以避免每次都支付传输成本。
 
-### Try a small example
+“GPU 更快”并不是工程法则。当有足够多的独立工作分摊固定开销，且数据能驻留足够长的时间以避免反复在主机和设备之间移动时，GPU 才能胜出。因此交互延迟与批处理吞吐量可能倾向不同的设备放置方案。
 
-Suppose a CPU operation takes 2 milliseconds. A resident GPU operation takes 0.3 milliseconds, but uploading inputs and obtaining the result add 3 milliseconds. For this hypothetical one-shot request the GPU path takes 3.3 milliseconds, so the CPU wins. If ten dependent operations keep intermediate data on the GPU, the same total transfer cost plus ten 0.3-millisecond operations is 6 milliseconds, compared with ten 2-millisecond CPU operations. These are teaching assumptions, not H100 measurements.
+<a name="try-a-small-example"></a>
 
-**Practice**
+### 尝试一个小例子
 
-Run the Lab 10 preflight, then use Lab 01 to compare CPU, resident-GPU and transfer-inclusive timings at the same element count.
+假设一次 CPU 操作耗时 2 毫秒。驻留 GPU 操作耗时 0.3 毫秒，但上传输入和获取结果需额外 3 毫秒。对于这一假设的一次性请求，GPU 路径耗时 3.3 毫秒，因此 CPU 更快。如果十次相互依赖的操作将中间数据保留在 GPU 上，相同的总传输成本加上十次 0.3 毫秒的操作合计 6 毫秒，相比之下十次 CPU 操作每次 2 毫秒。这里是教学假设，并非 H100 实测数据。
 
-- [Lab 10: Identify the software layer behind GPU execution](reference/labs/10_compatibility_stack.md)
-- [Lab 01: Find the CPU–GPU crossover for vector work](reference/labs/01_cpu_gpu_crossover.md)
+**实践**
 
-**Mental model**
+执行实验 10 的预检，再使用实验 01 对比相同元素数量下的 CPU、驻留 GPU 和含传输的时间。
 
-The CPU organizes the work, and the GPU performs the calculation. **Launch** means the CPU asks CUDA to run a kernel on the GPU. The CPU can continue working after submitting that request, before the GPU has finished.
+- [实验 10：识别 GPU 执行背后的软件层](reference/labs/10_compatibility_stack.md)
+- [实验 01：找到向量工作在 CPU–GPU 间的性能交叉点](reference/labs/01_cpu_gpu_crossover.md)
 
-A **transfer** moves inputs from CPU memory to GPU memory and, when needed, results back. The CPU requests these copies; dedicated hardware usually moves the data. Results can stay on the GPU if the next operation needs them there.
+**心智模型**
 
-Think of **synchronization** as waiting until required work has finished so dependent CPU or GPU work can safely proceed. It does not copy results back to the CPU; that requires a transfer. For small jobs, launching work, moving data and waiting can take longer than the GPU calculation itself.
+CPU 组织工作，GPU 执行计算。**启动**是指 CPU 请求 CUDA 在 GPU 上运行内核。CPU 提交该请求后，可以在 GPU 完成之前继续工作。
 
-## 2. GPU execution software layers
+**传输**将输入从 CPU 内存移至 GPU 内存，并在需要时把结果移回。CPU 请求这些复制，通常由专用硬件移动数据。如果下一操作需要在 GPU 上使用结果，则结果可留在 GPU。
 
-**Objective**
+将**同步**理解为等待必要的工作完成，使存在依赖关系的 CPU 或 GPU 工作可以安全地继续。同步不会将结果复制回 CPU；这需要传输。对于小任务，启动、移动数据和等待可能比 GPU 计算本身更耗时。
 
-Explain which layer owns compilation, loading, compatibility, and execution.
+<a name="2-gpu-execution-software-layers"></a>
 
-**How it works**
+## 2. GPU 执行的软件层次
 
-The GPU software stack is the set of layers that turns an application into work the device can execute. A driver lets the operating system and programs communicate with the GPU. The CUDA runtime provides callable services—an application programming interface (API)—for allocating memory, submitting work and checking completion. The CUDA Toolkit supplies development tools, including the compiler that translates source code. PyTorch sits above these layers and selects implementations for tensor operations. A Python wheel is an installable package; it may bundle runtime libraries without including the full toolkit.
+**目标**
 
-Parallel Thread Execution (PTX) is an intermediate GPU instruction language; SASS is target-specific machine code. A cubin contains compiled device code, while a fat binary can carry code for multiple targets. Just-in-time (JIT) compilation translates code when needed at load or execution time. Compute capability names a GPU's hardware feature level, not its driver or toolkit version. These separate meanings explain why matching one version number does not establish compatibility.
+解释哪一层负责编译、加载、兼容性和执行。
 
-Lesson 1 distinguished host submission from GPU execution. This lesson names the software layers involved so a version string or error can be traced to the component it describes.
+**工作原理**
 
-Consider a PyTorch operation on a CUDA tensor. PyTorch first selects an implementation, often from a library shipped with the framework package. That implementation uses CUDA runtime or driver APIs to arrange memory and submit GPU work. The user-mode driver loads the device code, while the kernel-mode NVIDIA driver manages access to the GPU. The device then executes the loaded kernel.
+GPU 软件栈是将应用程序转化为设备可执行工作的多个层次的集合。驱动程序让操作系统与程序能够和 GPU 通信。CUDA 运行时提供可调用的服务，即应用程序编程接口（API），用于分配内存、提交工作和检查完成情况。CUDA Toolkit 提供开发工具，包括翻译源代码的编译器。PyTorch 位于这些层之上，选择张量操作的实现。Python wheel 是一种可安装的软件包；它可以捆绑运行时库，而不包含完整的工具包。
 
-The code may have been compiled long before this call. The CUDA compiler, `nvcc`, translates CUDA C++ into target-specific device code, an intermediate representation called PTX, or a fat binary containing several versions. A cubin contains compiled device code; SASS names the final machine instructions. If the package supplies suitable PTX instead of a ready machine-code version, a compatible driver can compile it just in time for the GPU.
+并行线程执行语言（Parallel Thread Execution，PTX）是 GPU 的中间指令语言；SASS 是特定目标的机器码。cubin 包含已编译的设备代码，而 fat binary 可以携带多个目标的代码。即时（JIT）编译是在加载或执行时按需翻译代码。计算能力（compute capability）表示 GPU 的硬件特性级别，而非驱动或工具包版本。这些不同含义解释了为何仅匹配一个版本号无法判断兼容性。
 
-This explains why running and building have different requirements. A prebuilt framework wheel may include the CUDA runtime, libraries and kernels it needs, so running it does not necessarily require a local `nvcc`. Building a CUDA extension does require suitable compiler tools and headers. A toolkit installation cannot replace a missing or insufficient driver, and a new driver cannot add kernels absent from the package.
+第 1 课区分了主机提交和 GPU 执行。本课说明涉及的软件层次，从而可以追溯版本字符串或错误所对应的组件。
 
-![Software compatibility stack](#diagram-1-software-compatibility-stack)
+考虑 CUDA 张量上的一个 PyTorch 操作。PyTorch 首先选择一种实现，通常来自随框架包分发的库。该实现使用 CUDA 运行时或驱动 API 安排内存和提交 GPU 工作。用户态驱动加载设备代码，内核态 NVIDIA 驱动管理 GPU 访问。随后设备执行加载的内核。
 
-The target also matters. H100 has compute capability 9.0. SM90 identifies ordinary code for that architecture; SM90a allows architecture-accelerated features with narrower compatibility. A driver must understand the supplied PTX version before it can translate it. These names describe compatibility requirements; they do not demonstrate that an application ran successfully.
+代码可能在此次调用前很久就已编译。CUDA 编译器 `nvcc` 将 CUDA C++ 翻译为特定目标的设备代码、一种名为 PTX 的中间表示形式，或者包含多个版本的 fat binary。cubin 包含已编译的设备代码；SASS 指最终机器指令。如果软件包提供合适的 PTX，而非已生成的机器码版本，兼容的驱动可以为 GPU 即时编译它。
 
-Data copies use a related hardware path. With direct memory access (DMA), a transfer engine moves the payload after software arranges the transfer, rather than requiring CPU instructions to copy every byte.
+这解释了运行和构建为何具有不同要求。预构建的框架 wheel 可以包含所需的 CUDA 运行时、库和内核，因此运行它不一定需要本地 `nvcc`。构建 CUDA 扩展确实需要合适的编译器工具和头文件。安装工具包不能代替缺失或版本不足的驱动，而新的驱动也无法添加软件包中不存在的内核。
 
-CUDA failures are often “repaired” at the wrong layer. Installing a local toolkit cannot fix an insufficient kernel-mode driver, and a new driver does not make a Python package contain missing CUDA libraries or kernels for the correct architecture.
+![软件兼容性栈](#diagram-1-software-compatibility-stack)
 
-**Practice**
+目标架构也很重要。H100 的计算能力是 9.0。SM90 标识面向该架构的普通代码；SM90a 支持特定架构的加速特性，具有更窄的兼容范围。驱动必须能理解所提供的 PTX 版本才能翻译它。这些术语描述兼容性要求，并不能证明应用已成功运行。
 
-Revisit Lab 10 to identify each software layer, then use Lab 08 to connect a PyTorch operation to its launches and kernels.
+数据复制使用相关的硬件路径。借助直接内存访问（DMA），软件安排传输后，传输引擎会移动有效数据，而不需要 CPU 指令复制每个字节。
 
-- [Lab 10: Identify the software layer behind GPU execution](reference/labs/10_compatibility_stack.md)
-- [Lab 08: Map PyTorch operations to GPU activity](reference/labs/08_operator_to_kernels.md)
+CUDA 故障经常在错误的层次被“修复”。安装本地工具包不能修复版本不足的内核态驱动，新的驱动也不会使 Python 包包含原本缺失的 CUDA 库或正确架构的内核。
 
-**Mental model**
+**实践**
 
-PyTorch calls CUDA libraries and runtime APIs; kernels are distributed as machine code or PTX; the driver loads and executes compatible code. The driver and toolkit are related but not interchangeable version numbers.
+重新查看实验 10 以识别各软件层，再利用实验 08 将 PyTorch 操作与它的启动和内核关联起来。
 
-## 3. GPU execution architecture
+- [实验 10：识别 GPU 执行背后的软件层](reference/labs/10_compatibility_stack.md)
+- [实验 08：将 PyTorch 操作映射到 GPU 活动](reference/labs/08_operator_to_kernels.md)
 
-**Objective**
+**心智模型**
 
-Trace a PyTorch operation down to blocks scheduled on H100 streaming multiprocessors.
+PyTorch 调用 CUDA 库与运行时 API；内核以机器码或 PTX 的形式分发；驱动加载并执行兼容代码。驱动与工具包彼此相关，但版本号不能互换。
 
-**How it works**
+<a name="3-gpu-execution-architecture"></a>
 
-A GPU has physical execution resources, while a CUDA program describes logical workers. A thread is one worker executing the kernel; a block is a group of threads that can cooperate; a grid is the collection of blocks in one launch. Threads are organized into warps of 32, and a lane is one thread's position within its warp. A streaming multiprocessor (SM) is a physical unit that hosts blocks and executes their warps. A graphics processing cluster (GPC) contains texture processing clusters (TPCs), each with two SMs on H100; an SM itself contains four SM subpartitions (SMSPs) with scheduling and execution resources. These are different levels, not interchangeable names for GPU quadrants.
+## 3. GPU 执行架构
 
-![H100 execution hierarchy](#diagram-2-h100-execution-hierarchy)
+**目标**
 
-Tensor Cores are specialized matrix-arithmetic units within an SM. Different launches need not assign corresponding blocks to the same SM; within an ordinary launch, each block remains on its assigned SM for its lifetime. The later Triton examples use a GPU-programming language and compiler whose program instances describe cooperating work, not a different physical GPU hierarchy.
+从 PyTorch 操作追踪至在 H100 流式多处理器上调度的线程块。
 
-The software stack loads a kernel, but the kernel still needs a physical execution model. Reuse the grid, block, and warp vocabulary whenever later lessons discuss occupancy, divergence, memory, or Tensor Cores.
+**工作原理**
 
-A kernel launch specifies a grid of blocks. The GPU assigns a block to an SM that has enough resources for it, and the block stays on that SM until it finishes. Other blocks can run alongside it if resources permit; blocks that do not yet fit wait. The grid describes all the work in the launch, not the amount executing at one instant.
+GPU 拥有物理执行资源，而 CUDA 程序描述逻辑工作单元。线程是执行内核的一个工作单元；线程块是一组可以协作的线程；网格是一次启动中所有块的集合。线程被组织成每组 32 个的线程束，通道是线程在线程束中的位置。流式多处理器（SM）是承载线程块并执行其线程束的物理单元。图形处理集群（GPC）包含纹理处理集群（TPC），H100 的每个 TPC 有两个 SM；SM 本身包含四个带调度和执行资源的 SM 子分区（SMSP）。这些是不同层次，而非 GPU 四分区的不同名称。
 
-![CUDA grid, blocks, SM assignment, and warps](reference/diagrams/cuda-grid-blocks-sm-assignment-and-warps.svg)
+![H100 执行层次](#diagram-2-h100-execution-hierarchy)
 
-Within the SM, each block's threads are grouped into warps of 32 lanes. Scheduling and execution resources are divided among the SM's four subpartitions, or SMSPs. Schedulers select ready warp instructions, which use the appropriate arithmetic, memory or matrix units. Tensor Cores execute supported matrix instructions issued by warps; they are not a separate place to assign an entire Python operation.
+Tensor Core 是 SM 内的专用矩阵算术单元。不同启动不一定将对应的块分配到同一个 SM；在普通启动中，各块在整个生命周期内始终位于被分配的 SM 上。后面的 Triton 示例使用一种 GPU 编程语言及编译器，其程序实例描述协作工作，而非一种不同的物理 GPU 层次。
 
-![Simplified Hopper SM resource model](reference/diagrams/simplified-hopper-sm-resource-model.svg)
+软件栈加载内核，但内核仍需要物理执行模型。在后续课程讨论占用率、分歧、内存或 Tensor Core 时，请继续使用网格、线程块和线程束这些术语。
 
-Threads keep working values in registers. Cooperating threads in a block can use shared memory, while global-memory requests use the cache and high-bandwidth memory (HBM) system. H100's configurable L1 (level-one cache)/shared-memory carveout divides a shared on-chip capacity between caching and explicitly managed storage. The GPC/TPC/SM hierarchy describes hardware containment; it is not a mandatory sequence through which each byte or instruction passes.
+一次内核启动指定一个由块组成的网格。GPU 将块分配给具有足够资源的 SM，块一直停留在该 SM 上直到完成。如果资源允许，其他块可以与之同时运行；尚无法容纳的块将等待。网格描述启动中的全部工作，而非某一时刻正在执行的工作量。
 
-![Logical H100 device hierarchy](reference/diagrams/logical-h100-device-hierarchy.svg)
+![CUDA 网格、线程块、SM 分配与线程束](reference/diagrams/cuda-grid-blocks-sm-assignment-and-warps.svg)
 
-Triton expresses work using logical blocks of array elements. A program instance handles one such block, and `num_warps` controls how many warps cooperate in it. `BLOCK_SIZE` describes logical elements, not a new hardware level or necessarily one element per thread. The instance index, `tl.program_id(0)`, selects its portion of the input.
+在 SM 内部，每个块的线程被分组为具有 32 个通道的线程束。调度和执行资源分布在 SM 的四个子分区（SMSP）中。调度器选择就绪的线程束指令，它们使用相应的算术、内存或矩阵单元。Tensor Core 执行线程束发出的受支持矩阵指令；它们不是分配整个 Python 操作的独立位置。
 
-For N elements and B elements per program, `ceil(N/B)` instances cover the input. Each forms indices `program_id*B + [0, ..., B-1]` and masks accesses where `index < N` is false. With N=1003 and B=256, four programs describe 1024 positions; the final 21 positions must not load or store data. The mask makes the final partial block safe.
+![简化的 Hopper SM 资源模型](reference/diagrams/simplified-hopper-sm-resource-model.svg)
 
-A high-level operator can be slow because it dispatches an unexpected kernel, launches too little parallel work, creates a partial final wave, or uses the wrong instruction path. None of those causes is visible from the Python name alone.
+线程将工作值保存在寄存器中。一个块内的协作线程可以使用共享内存，而全局内存请求使用缓存和高带宽内存（HBM）系统。H100 的可配置 L1（一级缓存）/共享内存划分将一块共享的片上容量分配给缓存和显式管理的存储。GPC/TPC/SM 层次描述硬件包含关系；而非每个字节或指令必须经过的顺序。
 
-**Practice**
+![H100 的逻辑设备层次](reference/diagrams/logical-h100-device-hierarchy.svg)
 
-Use Lab 09 to map logical work to launch geometry. Revisit Lab 08 for launch evidence; read Lab 11 as a preview, leaving its full resource and tail investigation until Lesson 6.
+Triton 使用数组元素的逻辑分块来表达工作。一个程序实例处理一个这样的块，`num_warps` 控制其中协作的线程束数量。`BLOCK_SIZE` 描述逻辑元素，而非新的硬件层次，也不一定表示每个线程一个元素。实例索引 `tl.program_id(0)` 选择其对应的输入部分。
 
-- [Lab 08: Map PyTorch operations to GPU activity](reference/labs/08_operator_to_kernels.md)
-- [Lab 09: Sweep logical work per Triton program](reference/labs/09_triton_launch_geometry.md)
-- [Lab 11: Separate lane utilization from grid-tail behavior](reference/labs/11_scheduler_tail.md)
+对于 N 个元素、每个程序处理 B 个元素，`ceil(N/B)` 个实例覆盖全部输入。每个实例生成索引 `program_id*B + [0, ..., B-1]`，并屏蔽 `index < N` 为假的访问。在 N=1003、B=256 时，四个程序描述 1024 个位置；最后 21 个位置不能加载或存储数据。掩码保证最后一个不完整块的安全。
 
-**Mental model**
+高级算子可能因为分派了意外的内核、启动的并行工作过少、形成不完整的最后一波工作，或者使用了错误的指令路径而变慢。仅凭 Python 名称无法看出这些原因。
 
-A kernel creates a grid of thread blocks. Blocks are assigned to SMs; each block contains warps of 32 threads; warp instructions use scalar, vector, memory, and matrix pipelines according to the instruction mix.
+**实践**
 
-## 4. GPU memory hierarchy
+使用实验 09 将逻辑工作映射到启动配置。重新查看实验 08 的启动证据；预习实验 11，但将完整的资源与尾部行为调查留到第 6 课。
 
-**Objective**
+- [实验 08：将 PyTorch 操作映射到 GPU 活动](reference/labs/08_operator_to_kernels.md)
+- [实验 09：扫描每个 Triton 程序的逻辑工作量](reference/labs/09_triton_launch_geometry.md)
+- [实验 11：区分通道利用率与网格尾部行为](reference/labs/11_scheduler_tail.md)
 
-Choose the nearest useful memory level and recognize when data movement dominates.
+**心智模型**
 
-**How it works**
+内核建立线程块网格。块被分配给多个 SM；每个块包含由 32 个线程组成的线程束；线程束指令根据指令组合使用标量、向量、内存和矩阵流水线。
 
-The memory hierarchy is a set of storage locations with different capacities, access costs and sharing rules. Registers hold a thread's working values. Shared memory is fast on-chip storage explicitly managed by cooperating threads in a block. A cache automatically retains copies of recently accessed data: L1 (level-one cache) is close to an SM and L2 (level-two cache) is shared more broadly across the GPU. Device allocations in the global address space normally live in high-bandwidth memory (HBM). An address space describes which addresses code can refer to, not necessarily a distinct physical memory chip.
+<a name="4-gpu-memory-hierarchy"></a>
 
-An allocation reserves storage for values. Temporal locality means reusing the same values soon; spatial locality means accessing nearby addresses. A spill places values that cannot stay in registers into thread-private local memory, which is backed by device memory despite its name. Understanding ownership and reuse comes before deciding where data should live.
+## 4. GPU 内存层次
 
-Threads use registers, local memory, shared memory and global memory with different visibility and lifetimes. L1 and L2 caches are hardware storage that services memory accesses; they are not additional CUDA address spaces that the program allocates like a shared-memory array.
+**目标**
 
-Trace a value used by a kernel. Its global-memory allocation normally lives in HBM. When a thread loads the value, caches may satisfy the request without another HBM access. The compiler keeps working values in registers where possible. If values spill into the thread's local-memory address space, they use device-backed storage and caching; the word “local” does not mean on-chip register storage.
+选择最近的有用内存层次，识别数据移动占主导地位的情况。
 
-![Copy path and kernel memory-demand path](reference/diagrams/copy-path-and-kernel-memory-demand-path.svg)
+**工作原理**
 
-A block can also load values into shared memory so its threads can reuse them. The program explicitly manages that storage and synchronizes cooperating threads before they consume each other's writes. Caches work differently: they retain data automatically and preserve the program's memory semantics. Shared memory is therefore an optional cooperation mechanism, not a compulsory stop between HBM and registers.
+内存层次是具有不同容量、访问成本与共享规则的一组存储位置。寄存器保存线程的工作值。共享内存是块内协作线程显式管理的快速片上存储。缓存自动保留近期访问数据的副本：L1（一级缓存）靠近 SM，L2（二级缓存）则在 GPU 上更广泛地共享。全局地址空间中的设备内存分配通常位于高带宽内存（HBM）。地址空间描述代码能够引用哪些地址，并不一定表示独立的物理内存芯片。
 
-![Memory hierarchy](#diagram-5-memory-hierarchy)
+内存分配为数值预留存储。时间局部性表示很快复用相同值；空间局部性表示访问邻近地址。寄存器溢出（spill）将无法保留于寄存器中的值放入线程私有的局部内存，尽管名字叫局部内存，但其底层是设备内存。在决定数据应该存放在哪里之前，首先需要理解其归属和复用。
 
-At the framework level, PyTorch's `memory_allocated` reports live tensor storage and `memory_reserved` includes segments held by its allocator. These quantities describe allocation ownership. They do not reveal which values a running kernel keeps in registers or shared memory.
+线程使用具有不同可见性和生命周期的寄存器、局部内存、共享内存与全局内存。L1 和 L2 缓存是服务于内存访问的硬件存储；而非程序能够像共享内存数组一样分配的额外 CUDA 地址空间。
 
-Indexing determines which stored value a load requests. A tensor view changes shape or indexing metadata while sharing storage. For a compact 2×3 matrix, strides `[3,1]` mean that moving one row advances three stored elements and moving one column advances one. A transpose produces a 3×2 view with strides `[1,3]`; the six values have not moved.
+追踪内核使用的某个值。其全局内存分配通常位于 HBM。当线程加载该值时，缓存可能满足请求，而无需再次访问 HBM。编译器尽可能将工作值保存在寄存器中。如果值溢出到线程的局部内存地址空间中，会使用设备内存支持的存储与缓存；“局部”一词并不意味着片上寄存器存储。
 
-When that layout is not contiguous, `contiguous()` can create a compact copy. The copy reads the old storage and writes new storage, so it adds data movement before later operations can benefit. Shape, strides and element size let you derive addresses and distinguish input, output and temporary bytes. Lesson 7 connects those addresses to the memory requests made by a warp.
+![复制路径与内核访存请求路径](reference/diagrams/copy-path-and-kernel-memory-demand-path.svg)
 
-Performance is often limited by repeated movement rather than arithmetic. Correctly naming where a byte lives reveals whether the next change should improve reuse, remove an intermediate, alter layout, or reduce the workload's memory footprint.
+线程块也可以将数据加载到共享内存，以使其线程能够复用数据。程序显式管理该存储，并在协作线程使用彼此的写入之前进行同步。缓存的工作方式不同：自动保留数据并维持程序的内存语义。因此，共享内存是一种可选协作机制，而不是 HBM 和寄存器间的必经站点。
 
-**Practice**
+![内存层次](#diagram-5-memory-hierarchy)
 
-Use Lab 04 to count reads and writes and trace where values live. Preview the byte-count reasoning in Lab 05; its full roofline experiment belongs to Lesson 10.
+在框架层，PyTorch 的 `memory_allocated` 报告活跃张量的存储量，`memory_reserved` 还包括内存分配器持有的内存段。这些数量描述分配的归属，却不会揭示正在运行的内核将哪些值保存在寄存器或共享内存中。
 
-- [Lab 04: Evaluate strided access and the cost of repacking](reference/labs/04_layout_and_coalescing.md)
-- [Lab 05: Contrast memory-oriented and compute-oriented work](reference/labs/05_roofline_microbench.md)
+索引决定加载请求访问哪个已保存的值。张量视图（view）改变形状或索引元数据，但共享存储。对于紧凑的 2×3 矩阵，步长（stride）为 `[3,1]`，表示移动一行前进 3 个存储元素，移动一列前进一个元素。转置产生步长为 `[1,3]` 的 3×2 视图；六个值没有发生移动。
 
-**Mental model**
+如果布局不连续，`contiguous()` 可创建紧凑副本。复制操作读取旧存储并写入新存储，因此它会在后续操作受益之前增加数据移动。形状、步长和元素大小允许推导地址，并区分输入、输出和临时字节量。第 7 课将这些地址与线程束发出的内存请求联系起来。
 
-Registers are thread-local, shared memory is explicitly managed per block, caches capture reuse, and HBM provides large capacity with much higher latency. Useful reuse should occur before data returns to HBM.
+性能经常受限于反复的数据移动而非算术运算。正确说出某个字节所处的位置，有助于判断下一项修改应该提高复用、消除中间结果、调整布局，还是减少工作负载的内存占用。
 
-## 5. Parallel control flow
+**实践**
 
-**Objective**
+使用实验 04 统计读写次数，追踪值的存放位置。预习实验 05 中有关字节量的推理；完整的 Roofline 模型实验属于第 10 课。
 
-Explain how one warp handles branches and why imbalanced lanes waste issue opportunities.
+- [实验 04：评估跨步访问与重新打包的成本](reference/labs/04_layout_and_coalescing.md)
+- [实验 05：对比内存导向和计算导向的工作](reference/labs/05_roofline_microbench.md)
 
-**How it works**
+**心智模型**
 
-Single instruction, multiple threads (SIMT) is CUDA's execution model: a warp issues an instruction for the threads participating in it. A branch chooses a path, such as the body of an if statement. Warp divergence occurs when threads in that warp choose different paths; the required paths run with different participating threads. An active mask records which lanes participate in an instruction. Predication similarly prevents selected lanes from committing an instruction's effect, while reconvergence brings paths back together.
+寄存器在线程局部使用，每个块显式管理共享内存，缓存利用复用机会，而 HBM 提供大容量，但其延迟高得多。有效的复用应发生在数据返回 HBM 之前。
 
-For example, if some lanes need a long calculation and others need a short one, finishing the short work does not make those lanes perform the long work for their neighbors. Divergence concerns cooperation within a warp. Unequal work between blocks and a partly filled final grid wave are different problems, even when all three leave some capacity unused.
+<a name="5-parallel-control-flow"></a>
 
-A block becomes warps of 32 lanes. This lesson focuses on what happens when those lanes do not request the same instruction, while later tail analysis focuses on different blocks or ranks finishing at different times.
+## 5. 并行控制流
 
-Imagine a warp reaching an `if` statement. Each thread evaluates the condition for its own data. If all participating threads choose the same branch, the warp can issue that branch's instructions with all those lanes active.
+**目标**
 
-If the threads choose different branches, each path must still perform its required work. For one path, an active-lane mask selects the lanes that need those instructions; the other lanes do not contribute results. The other path runs with its own mask. Reconvergence brings the participating threads back to a common continuation. Time spent executing one path does not perform useful work for lanes assigned to the other.
+解释线程束如何处理分支，以及通道不均衡为何浪费指令发射机会。
 
-![SIMT and divergence](#diagram-3-simt-and-divergence)
+**工作原理**
 
-For a short conditional, the compiler may use predication: it issues an instruction but prevents selected lanes from committing its effect. This can avoid an explicit branch, yet inactive lanes still do not produce useful results. The exact instruction sequence depends on compilation.
+单指令、多线程（SIMT）是 CUDA 的执行模型：一个线程束为参与的线程发射一条指令。分支选择一条路径，例如 if 语句的执行体。线程束分歧（warp divergence）发生在同一线程束的线程选择不同路径时；必要路径由不同的参与线程执行。活动掩码记录哪些通道参与某条指令。谓词执行（predication）同样阻止选定通道提交指令的效果，而重新收敛（reconvergence）将路径重新合并。
 
-Independent thread scheduling gives the hardware more flexibility in tracking and scheduling threads around divergence and synchronization. It does not turn divergent paths into free parallel work. Code that exchanges values between lanes must still use the required warp-level synchronization; it cannot assume that all lanes always advance together.
+例如，如果某些通道需要较长的计算，而其他通道只需较短的计算，那么后者完成较短的工作并不会让它们替邻居执行较长的工作。分歧涉及线程束内部的协作。块间工作量不同和最后一波网格工作未填满是不同问题，即使它们都会使部分容量未得到利用。
 
-Divergence is commonly blamed for any uneven timeline. That diagnosis produces ineffective fixes when the real cause is block-duration skew, insufficient grid waves, memory dependencies, or rank imbalance.
+一个线程块被划分为具有 32 个通道的线程束。本课关注这些通道没有请求相同指令时发生的情况；后续尾部分析则关注不同线程块或 rank（进程秩）在不同时间完成的情况。
 
-**Practice**
+想象一个线程束抵达 `if` 语句。每个线程根据自己的数据计算条件。如果所有参与的线程都选择相同分支，那么线程束可以在所有这些通道都活动的情况下发射该分支的指令。
 
-Inspect the active-lane model in Lab 11 and predict which lanes do useful work. Run its full launch comparison after Lesson 6 has introduced resource and residency limits.
+如果线程选择不同分支，每条路径仍必须完成必要工作。一条路径使用活动通道掩码选择需要这些指令的通道；其他通道不产生结果。另一条路径使用自己的掩码运行。重新收敛使参与的线程回到共同的后续执行路径。执行一条路径所花的时间并未给分配到另一条路径的通道带来有效工作。
 
-- [Lab 11: Separate lane utilization from grid-tail behavior](reference/labs/11_scheduler_tail.md)
+![SIMT 与分歧](#diagram-3-simt-and-divergence)
 
-**Mental model**
+对于短条件语句，编译器可能使用谓词执行：发射指令，但阻止选定的通道提交指令效果。这可避免显式分支，不过不活动的通道仍不产生有效结果。确切的指令序列取决于编译过程。
 
-SIMT executes one instruction over active lanes. Divergent branch paths are executed with different lane masks, and the warp reconverges after the paths complete.
+独立线程调度使硬件在跟踪和调度涉及分歧和同步的线程时更加灵活，但不会让分歧路径变成无需成本的并行工作。在线程通道间交换值的代码仍需要使用必要的线程束级同步；不能假设所有通道始终一起前进。
 
-## 6. Occupancy and latency hiding
+人们经常将不均匀的时间线归咎于分歧。当真实原因是块执行时长不均、网格波次不足、内存依赖关系或 rank 不均衡时，这种诊断会导致无效修复。
 
-**Objective**
+**实践**
 
-Relate registers, shared memory, block size, active warps, and latency hiding.
+检查实验 11 的活动通道模型，并预测哪些通道在做有效工作。待第 6 课介绍资源和驻留限制后，再运行完整的启动比较。
 
-**How it works**
+- [实验 11：区分通道利用率与网格尾部行为](reference/labs/11_scheduler_tail.md)
 
-Occupancy is the ratio of active warps on an SM to its maximum supported active warps. Here, active means resident: their execution state has resources assigned, even while they wait. Theoretical occupancy is the maximum permitted by a launch's resource requirements; achieved occupancy is measured during execution. An eligible warp is ready to issue its next instruction. Latency hiding means executing other eligible work while one warp waits, for example for a memory load to complete. More resident warps can provide more choices, but cannot remove a dependency within one calculation.
+**心智模型**
 
-Instruction-level parallelism (ILP) means independent instructions within a thread can make progress without waiting for one another's results. For example, updating two independent accumulators (variables holding separate running results) offers more scheduling freedom than repeatedly updating one accumulator. This supplies ready work within a warp, whereas scheduling another resident warp supplies ready work from other threads. Keeping more independent values live can require more registers.
+SIMT 在活动通道上执行一条指令。分歧的分支路径使用不同的通道掩码执行，路径完成后线程束重新收敛。
 
-Registers and shared memory limit how many blocks fit together. Register pressure is the demand for register storage; allocation granularity means resources are assigned in fixed-size units rather than arbitrary fractions. Spilling stores excess thread-private values in device-backed local memory. Occupancy is therefore a resource and scheduling measure, not the percentage of peak arithmetic achieved or a guarantee that increasing it makes the program faster.
+<a name="6-occupancy-and-latency-hiding"></a>
 
-The hierarchy, memory and single-instruction, multiple-thread (SIMT) lessons identified SMs, registers, shared storage and active lanes. Occupancy now asks how those finite resources limit resident blocks and warps, and whether that residency is enough to hide waiting.
+## 6. 占用率与延迟隐藏
 
-Before a block can become resident, the SM must have room for its threads and warps, a free block slot, enough registers and enough shared memory. All these limits apply together. The resource that runs out first determines how many such blocks can reside on that SM.
+**目标**
 
-![Occupancy and latency hiding](#diagram-4-occupancy-and-latency-hiding)
+建立寄存器、共享内存、线程块大小、活动线程束和延迟隐藏之间的关系。
 
-Registers are used by individual threads, so a block with many threads can consume substantial register capacity even when each thread uses a modest number. Hardware allocates registers in fixed-size units, which can make a small source change cross a residency threshold. Shared-memory demand is counted per block. Reducing either demand helps residency only if it allows another block to fit within every remaining limit.
+**工作原理**
 
-Once blocks are resident, the scheduler chooses among their warps. A warp waiting for a load is resident but cannot issue a dependent instruction. Another warp with ready work may issue while it waits. This is latency hiding: the wait still exists, but independent work uses time that would otherwise be idle. A resident warp may be ready, selected to issue, or stalled; residency alone says nothing about useful work in a particular cycle.
+占用率（occupancy）是 SM 上活动线程束数与其支持的最大活动线程束数之比。这里，活动指驻留：即使处于等待状态，执行状态也已获得资源分配。理论占用率是一次启动的资源需求所允许的最大占用率；实测占用率在执行过程中测量。就绪线程束（eligible warp）已准备好发射下一条指令。延迟隐藏指在某线程束等待时（例如等待内存加载完成），执行其他就绪工作。更多驻留线程束可以提供更多选择，但不能消除单个计算内部的依赖关系。
 
-![Warp scheduling hides latency](reference/diagrams/warp-scheduling-hides-latency.svg)
+指令级并行（ILP）表示线程中的独立指令无需等待彼此结果即可推进。例如，更新两个独立累加器（保存各自运行结果的变量）比反复更新同一个累加器具有更多调度自由度。它在线程束内部提供就绪工作，而调度另一个驻留线程束则从其他线程提供就绪工作。保持更多独立值的活跃状态可能需要更多寄存器。
 
-Forcing fewer registers can backfire. Values that no longer fit may spill to device-backed local memory, adding loads, stores and new waits. A kernel with more resident warps can therefore run slower than one with fewer warps and less data movement.
+寄存器和共享内存限制可以一起容纳多少块。寄存器压力是对寄存器存储空间的需求；分配粒度意味着资源按固定大小的单元分配，而非任意的份额。寄存器溢出将过量线程私有值保存在由设备内存支持的局部内存中。因此，占用率是衡量资源和调度的指标，并非达到峰值算术性能的百分比，也不保证提高它会加速程序。
 
-A kernel needs enough independent ready work to cover instruction and memory latency. Chasing the maximum occupancy percentage can instead force spills, shrink useful tiles, or increase synchronization.
+之前介绍层次、内存和单指令多线程（SIMT）的课程已识别 SM、寄存器、共享存储以及活动通道。现在占用率关注这些有限资源如何限制驻留块和线程束，以及这一驻留规模是否足以隐藏等待。
 
-For a simple resource example, suppose each 256-thread block needs 32 KiB of shared memory and an SM makes 64 KiB available to these blocks. Shared memory permits only two blocks, or 16 warps, even if the thread and register limits would allow more. Relative to a 64-warp ceiling, that is 16 / 64 = 25% theoretical occupancy. This hypothetical capacity calculation predicts what can fit, not which warps are ready or how fast the kernel runs.
+线程块成为驻留块之前，SM 必须有容纳其线程和线程束的空间、空闲的块槽位、足够的寄存器和共享内存。这些限制同时适用。最先耗尽的资源决定该 SM 能驻留多少这样的块。
 
-**Practice**
+![占用率和延迟隐藏](#diagram-4-occupancy-and-latency-hiding)
 
-Revisit Labs 09 and 11 to separate launch size, resident capacity and the final scheduling wave; explain why more launched work does not mean more simultaneous execution.
+寄存器由各个线程使用，因此线程很多的块，即使每个线程使用的寄存器数适中，也可能消耗大量寄存器容量。硬件按固定大小的单元分配寄存器，这可能使很小的源代码改动跨越驻留阈值。共享内存需求按线程块计。降低任一需求只有在同时满足其他所有限制并能容纳额外线程块时，才有利于驻留。
 
-- [Lab 09: Sweep logical work per Triton program](reference/labs/09_triton_launch_geometry.md)
-- [Lab 11: Separate lane utilization from grid-tail behavior](reference/labs/11_scheduler_tail.md)
+线程块驻留后，调度器在其线程束中选择。等待加载的线程束是驻留的，但无法发射依赖该加载的指令。另一个有就绪工作的线程束可能在它等待时发射指令。这就是延迟隐藏：等待仍然存在，但独立工作使用了本来会空闲的时间。驻留线程束可能处于就绪、选中发射或停顿状态；仅凭驻留并不能说明某个周期内的有效工作。
 
-**Mental model**
+![线程束调度隐藏延迟](reference/diagrams/warp-scheduling-hides-latency.svg)
 
-An SM keeps several warps resident and switches among ready warps. Registers, shared memory, threads, and block slots limit residency.
+强行减少寄存器可能适得其反。无法容纳的值可能溢出到设备内存支持的局部内存，增加加载、存储和新的等待。因此，有更多驻留线程束的内核可能比线程束较少且数据移动较少的内核更慢。
 
-## 7. Memory access efficiency
+内核需要足够多的独立就绪工作来覆盖指令和内存延迟。追求最高占用率反而可能迫使寄存器溢出、缩小有效 tile（分块），或增加同步。
 
-**Objective**
+举一个简单的资源例子，假设每个 256 线程的块需要 32 KiB 共享内存，SM 向这些块提供 64 KiB。即使线程和寄存器限制允许更多块，共享内存也只允许 2 个块，即 16 个线程束。相对于 64 个线程束的上限，理论占用率为 16 / 64 = 25%。这一假设容量计算预测可以容纳什么，而不是哪些线程束就绪或内核运行多快。
 
-Connect lane addresses to memory transactions and useful bandwidth.
+**实践**
 
-**How it works**
+重新查看实验 09 和 11，区分启动规模、驻留容量和最后一个调度波次；解释为何启动更多工作不代表同时执行更多工作。
 
-Coalescing is the memory system's combination of addresses requested by active lanes of a warp into as few transactions as the access pattern allows. A transaction transfers a chunk of memory, so fetching scattered values can move more data than the useful values alone require. A stride tells how far the storage address advances when a logical index increases. Alignment means starting at a useful address boundary; a sector is a fixed-size portion used in memory-traffic accounting.
+- [实验 09：扫描每个 Triton 程序的逻辑工作量](reference/labs/09_triton_launch_geometry.md)
+- [实验 11：区分通道利用率与网格尾部行为](reference/labs/11_scheduler_tail.md)
 
-A tensor view changes how indices refer to existing storage without copying its values. A copy creates new storage, possibly with a different layout. A contiguous tensor has a compact logical layout, but good coalescing still depends on which indices adjacent lanes actually access. This lesson connects those lane addresses to traffic, rather than treating contiguous storage as a universal performance switch.
+**心智模型**
 
-The memory hierarchy explains where data can live. Coalescing explains how one warp’s lane addresses are combined when those data must cross the global-memory interface.
+SM 让多个线程束保持驻留，并在就绪线程束之间切换。寄存器、共享内存、线程和块槽位限制驻留规模。
 
-Start with the addresses requested by one warp instruction. Suppose all 32 lanes read one 4-byte value, and lane `i` reads `base + 4*i`. The useful values occupy 128 consecutive bytes. If the base is suitably aligned, the memory system can cover them with a compact group of sectors and transactions. This does not imply a single 128-byte hardware transaction.
+<a name="7-memory-access-efficiency"></a>
 
-![Coalesced access](#diagram-6-coalesced-access)
+## 7. 内存访问效率
 
-Now separate adjacent lane addresses by a large stride. The warp still requests only 32 useful values, but those values lie in many different memory regions. More sectors must be fetched, including bytes no lane needs. An otherwise compact pattern can also require an extra sector when it starts across an alignment boundary. Coalescing concerns this grouping of lane requests, rather than only the total tensor size.
+**目标**
 
-![Adjacent and strided warp memory access](reference/diagrams/adjacent-and-strided-warp-memory-access.svg)
+将通道地址与内存事务和有效带宽联系起来。
 
-A PyTorch view can expose such a strided pattern without moving any values. The next kernel's mapping from lanes to tensor indices decides the addresses it actually requests, so a view is not automatically slow and contiguous storage is not automatically enough for good coalescing.
+**工作原理**
 
-Repacking with `contiguous()` creates a copy when needed. It pays for an extra read and write now in exchange for potentially cheaper later accesses. That trade is useful only when the time saved by later operations exceeds the packing cost.
+合并访问（coalescing）是指内存系统尽可能少地使用事务来合并线程束内活动通道所请求的地址。一次事务传输一块内存，因此获取分散的值可能比有效值本身需要传输更多数据。步长表示逻辑索引增加时，存储地址前进多远。对齐表示从合适的地址边界开始；扇区（sector）是用于统计内存流量的固定大小部分。
 
-A kernel can request the same logical number of elements while causing very different physical traffic. Effective bandwidth divides the counted read and write bytes by elapsed time. The lab calls its logical-byte estimate useful bandwidth. Profiler-observed traffic can differ because of cache reuse, intermediate operations and bytes transferred that no active lane uses.
+张量视图改变索引引用现有存储的方式，但不复制其值。复制创建新的存储，可能采用不同布局。连续张量具有紧凑的逻辑布局，但良好的合并访问仍取决于相邻通道实际访问哪些索引。本课将这些通道地址与流量联系起来，而不是将连续存储视作通用性能开关。
 
-**Practice**
+内存层次解释数据能够存放在哪里。合并访问解释这些数据需要经过全局内存接口时，如何合并同一线程束的各通道地址。
 
-Revisit Lab 04 to compare strided consumption with repacking, including the copy cost in the complete result.
+从一条线程束指令请求的地址开始。假设全部 32 个通道各读取一个 4 字节值，通道 `i` 读取 `base + 4*i`。有效值占据连续的 128 字节。如果基地址适当对齐，内存系统可以用一组紧凑的扇区和事务覆盖它们。这并不意味着单个 128 字节硬件事务。
 
-- [Lab 04: Evaluate strided access and the cost of repacking](reference/labs/04_layout_and_coalescing.md)
+![合并访问](#diagram-6-coalesced-access)
 
-**Mental model**
+现在将相邻通道的地址以较大步长隔开。线程束仍仅请求 32 个有效值，但这些值位于许多不同内存区域。必须读取更多扇区，包括任何通道都不需要的字节。原本紧凑的模式在起始位置跨越对齐边界时，也可能需要额外的扇区。合并访问关注这些通道请求如何分组，而不仅是张量总大小。
 
-Memory requests from a warp are combined into transactions. Adjacent, aligned lane addresses usually use fewer transactions than large strides or scattered access.
+![相邻与跨步线程束内存访问](reference/diagrams/adjacent-and-strided-warp-memory-access.svg)
 
-## 8. Asynchronous execution and timing
+PyTorch 视图能够在不移动任何值的情况下暴露这种跨步模式。下一个内核从通道到张量索引的映射决定其实际请求的地址，因此视图并不自动意味着缓慢，连续存储也不自动保证良好的合并访问。
 
-**Objective**
+使用 `contiguous()` 重新打包时，按需创建副本。它现在支付额外的一次读取和写入成本，以换取后续访问可能降低的成本。只有后续操作节省的时间超过打包成本时，这种权衡才有益。
 
-Measure asynchronous work and distinguish overlap from reordered timestamps.
+内核可以请求数量相同的逻辑元素，却引发截然不同的物理流量。有效带宽将统计的读写字节除以经过的时间。实验将其逻辑字节估算称作有效数据带宽。性能分析工具观察到的流量可能因缓存复用、中间操作以及活动通道不使用的传输字节而不同。
 
-**How it works**
+**实践**
 
-A CUDA stream is an ordered sequence of device work: operations in the same stream obey that order, while independent streams may overlap if resources permit. An event marks progress in a stream. The CPU can wait for an event, or another stream can wait for it to enforce a device-side dependency without blocking the CPU. Nonblocking submission means a host call can return before the requested operation finishes; it does not mean the operation is already complete.
+重新查看实验 04，对比跨步访问与重新打包，将复制成本计入完整结果。
 
-Host-to-device (H2D) and device-to-host (D2H) transfers move data between CPU and GPU memory. Pinned host memory is page-locked host memory: its pages cannot be paged out while locked. It supports asynchronous host/device transfers; ordinary pageable memory can require staging through a pinned buffer. Copy engines perform transfers separately from arithmetic execution where supported. Double buffering uses two buffers so a producer can fill the next one while a consumer processes the current one, with events protecting safe reuse.
+- [实验 04：评估跨步访问与重新打包的成本](reference/labs/04_layout_and_coalescing.md)
 
-Lesson 1 separated submission from completion. Streams and events provide the ordering tools needed to make that distinction correct in programs with copies and multiple device operations.
+**心智模型**
 
-Suppose a copy produces an input and a kernel consumes it. Putting both operations in one CUDA stream orders the kernel after the copy. The CPU may return from submitting them while the device is still working, but the stream preserves their required order.
+线程束的内存请求被合并到事务中。相邻且对齐的通道地址通常比大步长或分散访问使用的事务更少。
 
-If the producer and consumer use different streams, the program must connect them explicitly. Record an event in the producer's stream after its work. Make the consumer's stream wait for that event before using the result. Recording the event submits a marker; the event becomes complete only when the preceding work has reached it. A stream wait delays dependent device work, whereas a CPU wait delays the host until completion.
+<a name="8-asynchronous-execution-and-timing"></a>
 
-Independent work can overlap when the hardware has resources for both operations. To overlap a host-to-device copy with computation, the copy needs suitable pinned host memory and asynchronous submission, a usable copy-engine path, and compute that does not depend on that same unfinished copy. Unintended synchronization can serialize the operations even when these conditions hold.
+## 8. 异步执行和计时
 
-Double buffering uses this independence across successive batches. First fill one buffer. Then compute on it while filling the other. Continue alternating, and finally wait for the remaining work to drain. A buffer cannot be overwritten while a copy or kernel still uses it; tensors and staging storage must stay alive through their last asynchronous use.
+**目标**
 
-![Double-buffered copy and compute timeline](reference/diagrams/double-buffered-copy-and-compute-timeline.svg)
+测量异步工作，区分真实重叠和重新排序的时间戳。
 
-Timing follows the same dependencies. Record timing-enabled CUDA events before and after the operations being measured, wait for the end event, then read the elapsed time between them. In PyTorch, these steps use `torch.cuda.Event(enable_timing=True)`, `record()`, `synchronize()` and `elapsed_time()`. For multiple streams, make the stream containing the end event wait for all measured streams first. A CPU timer, such as Python's `time.perf_counter()`, measures host-observed elapsed time. It must stop after the required GPU work and any output transfer complete when measuring the full request. Stopping it after submission instead measures how quickly the CPU queued work.
+**工作原理**
 
-Apparent overlap can be a timestamp illusion, and accidental synchronization can erase real overlap. Incorrect stream dependencies can also expose partially produced tensors or surface an earlier asynchronous error at an unrelated later call.
+CUDA 流是设备工作的有序序列：同一流内的操作遵循此顺序，而相互独立的流在资源允许时可以重叠。事件（event）标记流内的进度。CPU 可以等待事件，另一个流也可以等待该事件，以在不阻塞 CPU 的情况下强制执行设备端依赖关系。非阻塞提交表示主机调用可以在所请求操作完成之前返回；并不意味着该操作已完成。
 
-**Practice**
+主机到设备（H2D）和设备到主机（D2H）传输在 CPU 与 GPU 内存之间移动数据。固定主机内存（pinned host memory）指页锁定的主机内存：锁定期间，其内存页不能被换出。它支持主机/设备异步传输；普通可分页内存可能需要经过固定缓冲区中转。在硬件支持时，复制引擎独立于算术执行来传输数据。双缓冲使用两个缓冲区，让生产者在消费者处理当前缓冲区的同时填充下一个缓冲区，并借助事件保护安全复用。
 
-Use Lab 03 for host-transfer costs and Lab 07 for submission versus completion; state the start, stop and synchronization boundary of each timer.
+第 1 课将提交与完成区别开来。流和事件提供在具有复制及多个设备操作的程序中正确区分二者所需的排序工具。
 
-- [Lab 03: Measure pageable and pinned host transfers](reference/labs/03_transfer_and_pinning.md)
-- [Lab 07: Separate submission time from device completion](reference/labs/07_async_streams.md)
+假设一次复制生成输入，内核使用该输入。将二者置于同一个 CUDA 流，使内核在复制之后执行。设备可能仍在工作时，CPU 已从提交操作返回，但流保留其必要顺序。
 
-**Mental model**
+如果生产者和消费者使用不同的流，程序必须显式连接它们。在生产者的流中，于其工作之后记录一个事件。使消费者的流在使用结果之前等待该事件。记录事件会提交一个标记；只有此前的工作到达该标记时，事件才完成。流等待推迟依赖的设备工作，而 CPU 等待将推迟主机到完成为止。
 
-CUDA streams order work within a stream while permitting independent work across streams. True copy/compute overlap also requires compatible hardware paths, pinned host memory, independent copy and compute work, and explicit producer–consumer dependencies.
+硬件具有足够的资源时，独立工作可以重叠。要实现主机到设备复制与计算的重叠，复制需要适当的固定主机内存和异步提交、可用的复制引擎路径，以及不依赖同一个未完成复制的计算。即便这些条件满足，意外同步也可能将操作串行化。
 
-## 9. Numerical precision and accelerated arithmetic
+双缓冲利用连续批次之间的这种独立性。先填充一个缓冲区。接着在其上进行计算，同时填充另一个缓冲区。持续交替，最后等待剩余工作全部完成。如果复制或内核仍在使用某缓冲区，就不能覆盖它；张量和中转存储必须存活至最后一次异步使用结束。
 
-**Objective**
+![双缓冲复制和计算时间线](reference/diagrams/double-buffered-copy-and-compute-timeline.svg)
 
-Relate dtype, shape, Tensor Core eligibility, throughput, memory, and numerical tolerance.
+计时遵循相同的依赖关系。在被测操作之前和之后记录启用计时的 CUDA 事件，等待结束事件，然后读取它们之间经过的时间。在 PyTorch 中，这些步骤使用 `torch.cuda.Event(enable_timing=True)`、`record()`、`synchronize()` 和 `elapsed_time()`。对于多个流，先使包含结束事件的流等待所有被测流。CPU 计时器（例如 Python 的 `time.perf_counter()`）测量主机观察到的经过时间。测量完整请求时，必须在必要的 GPU 工作和任何输出传输完成后停止。提交后立即停止计时，测量的其实是 CPU 将工作入队的速度。
 
-**How it works**
+看似重叠可能是时间戳造成的错觉，而意外同步可能消除真实重叠。错误的流依赖还可能暴露未完全产生的张量，或者使一个较早的异步错误出现在后来不相关的调用上。
 
-Floating-point formats represent numbers using a sign, an exponent and a fraction. The exponent controls range—how large or small a value can be—while the fraction controls precision, or the spacing between representable values. 32-bit floating point (FP32), 16-bit floating point (FP16) and 8-bit floating point (FP8) use 32, 16 and 8 bits; bfloat16 (BF16) means brain floating point 16 and distributes its bits differently from FP16. Rounding selects a representable approximation. Overflow exceeds the available range; underflow makes very small values lose precision or become zero.
+**实践**
 
-Accumulation is the running combination of partial arithmetic results, such as sums in a dot product, and can use a wider format than the inputs. Tensor Cores accelerate supported matrix operations; TensorFloat-32 (TF32) is an arithmetic mode for FP32 inputs, not a separate tensor storage dtype. Scaling changes magnitudes to fit a chosen representation. A format decision must consider both the stored values and the arithmetic actually performed.
+使用实验 03 了解主机传输成本，实验 07 区分提交与完成；指出每个计时器的开始、停止和同步边界。
 
-Arithmetic pipelines consume values fetched through the memory system. Precision changes both the representation of those values and which library or Tensor Core instruction can implement an operation.
+- [实验 03：测量可分页和固定主机内存的传输](reference/labs/03_transfer_and_pinning.md)
+- [实验 07：区分提交时间与设备完成时间](reference/labs/07_async_streams.md)
 
-### Separate stored values from the arithmetic used on them
+**心智模型**
 
-A precision choice affects two stages. First, storing or converting an input rounds its values to a representation. Then the selected kernel performs arithmetic, possibly using a wider format for intermediate sums. The output may be rounded again when it is stored. Input, multiplication, accumulation and output precision therefore need not match.
+CUDA 流保证同一流内的工作顺序，同时允许不同流上的独立工作。真正的复制与计算重叠还需要兼容的硬件路径、固定主机内存、独立的复制和计算工作，以及显式的生产者–消费者依赖关系。
 
-FP32 offers a broad range and relatively fine precision. FP16 uses fewer bytes but has a narrower range, so some computations need scaling to keep important values representable. BF16 keeps the FP32-sized exponent but fewer fraction bits: it preserves a similar range with coarser spacing. FP8 uses fewer bits again and needs a suitable scaling recipe and higher-precision accumulation or surrounding state.
+<a name="9-numerical-precision-and-accelerated-arithmetic"></a>
 
-TF32 is different: it is a Tensor Core compute mode for selected operations on FP32 inputs, not a storage dtype. Matrix dimensions, alignment, operation type, framework policy and library selection determine the actual kernel. Pointwise operations may still run on ordinary CUDA cores inside a mixed-precision program.
+## 9. 数值精度和加速算术
 
-### Fit values into the chosen representation
+**目标**
 
-An encoding determines which numbers can be represented. FP formats allocate bits to sign, exponent and fraction; 8-bit integer (INT8)/INT4 quantization instead represents values through integer codes and scale/zero-point conventions. Four-bit weights are not automatically FP4 training. Smaller formats trade range or spacing between values for fewer bytes. A scale maps values into the available range; large outliers can make small values hard to preserve. In integer quantization, a zero point is the integer code that represents real zero. Per-tensor scaling shares one scale across the whole tensor; per-channel scaling assigns scales along a selected feature dimension; block scaling assigns a scale to each bounded group of values. Sharing one scale is simple, while smaller groups can improve local fit at the cost of metadata and extra operations. Keep sensitive reductions and accumulations in suitable higher precision, and measure the complete conversion-plus-compute path.
+建立 dtype、形状、Tensor Core 使用条件、吞吐量、内存和数值容差之间的关系。
 
-### Follow the framework policy to the selected implementation
+**工作原理**
 
-A matmul precision policy chooses which internal arithmetic a framework may use for FP32 matrix products. `torch.set_float32_matmul_precision("highest")` requests FP32 internal computation; `"high"` permits supported faster reduced-precision internal algorithms. It does not convert the stored tensors to BF16 or guarantee one kernel. The policy affects eligible operations after it is set, but identifying the selected kernel requires separate dispatch evidence. Explicit BF16 or FP16 inputs are different cases because their values have already been rounded to those storage formats.
+浮点格式使用符号、指数和小数部分来表示数字。指数控制范围，即值可以有多大或多小；小数部分控制精度，即可表示值之间的间距。32 位浮点（FP32）、16 位浮点（FP16）和 8 位浮点（FP8）使用 32、16 和 8 位；bfloat16（BF16）表示 brain floating point 16，其位分配方式不同于 FP16。舍入选择可表示的近似值。上溢（overflow）超出可用范围；下溢（underflow）使非常小的值损失精度或变成零。
 
-![Conditions for a Tensor Core execution path](reference/diagrams/conditions-for-a-tensor-core-execution-path.svg)
+累加是对部分算术结果的连续组合，例如点积中的求和，可以使用比输入更宽的格式。Tensor Core 加速受支持的矩阵运算；TensorFloat-32（TF32）是针对 FP32 输入的算术模式，而非独立的张量存储 dtype。缩放改变数值的数量级以适应选定表示。格式决策必须同时考虑存储值和实际执行的算术运算。
 
-### Understand what the error measure captures
+算术流水线使用通过内存系统取得的值。精度既改变这些值的表示方式，也影响哪一种库或 Tensor Core 指令可以实现操作。
 
-The Euclidean (L2) norm is the square root of the sum of squared elements. Relative L2 error divides the norm of candidate-minus-reference by the reference norm, measuring aggregate discrepancy rather than the worst element. Reference `[3,4]` and candidate `[3,4.1]` give `0.1/5 = 0.02`. Choose the reference and near-zero denominator rule before testing; Lab 02 uses a random reference expected to have a nonzero norm. A zero-reference extension needs a declared absolute-error or guarded-denominator policy, as explained in its guide. Compare each candidate with the appropriate reference, keep finite checks, and report both timing and error. An aggregate threshold does not establish task quality or bound every individual element.
+<a name="separate-stored-values-from-the-arithmetic-used-on-them"></a>
 
-Lower precision can reduce bytes and accelerate matrix operations, but a dtype annotation does not guarantee Tensor Core dispatch or acceptable training/inference behavior. Storage, input, multiply, accumulation, and output precision can differ.
+### 区分存储值与其使用的算术精度
 
-**Practice**
+精度选择影响两个阶段。首先，存储或转换输入会将其值舍入到某种表示形式。接着，选定内核执行算术运算，中间求和可能采用更宽的格式。输出在存储时可能再次舍入。因此输入、乘法、累加和输出精度不一定相同。
 
-Run Lab 02 with its fixed operation and error checks, then relate numerical format to observed kernel execution and throughput.
+FP32 提供较宽的范围和相对较细的精度。FP16 使用更少的字节，但范围较窄，因此有些计算需要缩放以保持重要值的可表示性。BF16 保留与 FP32 同等大小的指数位，但减少小数部分位数：在维持相似范围的同时，可表示值的间距更粗。FP8 进一步减少位数，需要适当的缩放策略和更高精度的累加或外围状态。
 
-- [Lab 02: Compare matrix precision, error, and throughput](reference/labs/02_tensor_core_precision.md)
+TF32 不同：它是 FP32 输入上某些运算的 Tensor Core 计算模式，而非存储 dtype。矩阵维度、对齐、操作类型、框架策略和库选择决定实际内核。在混合精度程序中，逐元素操作可能仍在普通 CUDA 核心上执行。
 
-**Mental model**
+<a name="fit-values-into-the-chosen-representation"></a>
 
-H100 Tensor Cores accelerate supported matrix operations and dtypes, but dispatch depends on shapes, alignment, library selection, and framework policy. Accumulation precision and scaling still determine numerical behavior.
+### 将数值适配选定的表示形式
 
-## 10. Arithmetic intensity and performance limits
+编码决定哪些数字可被表示。浮点格式为符号、指数和小数部分分配位；8 位整数（INT8）/INT4 量化则通过整数编码及缩放因子/零点约定表示数值。四位权重并不自动意味着 FP4 训练。较小格式牺牲范围或值之间的间距以减少字节数。缩放因子将值映射到可用范围；较大的离群值可能使小值难以保留。在整数量化中，零点（zero point）是真实零所对应的整数编码。逐张量缩放对整个张量共享一个缩放因子；逐通道缩放沿指定的特征维度分配因子；分块缩放为各个有界数值组分配因子。共享一个缩放因子较简单，而较小分组可改善局部适配程度，代价是元数据与额外操作。将敏感的归约和累加保持在适当的较高精度，并测量包含转换与计算的完整路径。
 
-**Objective**
+<a name="follow-the-framework-policy-to-the-selected-implementation"></a>
 
-Decide whether another byte or another operation is the more valuable optimization target.
+### 从框架策略追踪至选定实现
 
-**How it works**
+矩阵乘法精度策略决定框架可为 FP32 矩阵乘积使用哪种内部算术。`torch.set_float32_matmul_precision("highest")` 请求 FP32 内部计算；`"high"` 允许使用受支持且更快的降低精度的内部算法。它不会将存储张量转换为 BF16，也不保证某个内核。策略设置后影响符合条件的运算，但识别所选内核需要独立的分派证据。显式 BF16 或 FP16 输入是不同的情况，因为它们的值已经舍入到这些存储格式。
 
-The roofline model relates a workload's arithmetic rate to how much data it must move. A FLOP is one floating-point operation; FLOP/s measures operations completed per second. Bandwidth measures bytes transferred per second. Arithmetic intensity is operations per byte at a stated memory boundary, such as high-bandwidth memory (HBM). A roofline plot puts intensity on the horizontal axis and achieved arithmetic rate on the vertical axis. Its sloped bandwidth ceiling and horizontal compute ceiling meet at the ridge point.
+![Tensor Core 执行路径的条件](reference/diagrams/conditions-for-a-tensor-core-execution-path.svg)
 
-A low-intensity calculation may have to wait for bytes even when arithmetic units are available; a high-intensity one can reuse enough data to approach a compute limit. The ceilings describe upper bounds under declared assumptions, not expected measurements. The chosen precision, operation type and byte-count boundary must match the plotted workload before the model can explain a result.
+<a name="understand-what-the-error-measure-captures"></a>
 
-![Roofline reasoning for two workloads](reference/diagrams/roofline-reasoning-for-two-workloads.svg)
+### 理解误差指标衡量什么
 
-The previous lessons explained how to count data reads and writes and identify the arithmetic performed. Roofline combines those counts into a performance bound that helps choose the next experiment without pretending to predict every kernel detail.
+欧几里得（L2）范数是元素平方和的平方根。相对 L2 误差将候选结果减去参考结果的范数除以参考范数，衡量整体差异而非最差的单个元素。参考值 `[3,4]` 和候选值 `[3,4.1]` 得到 `0.1/5 = 0.02`。测试前选择参考值和分母接近零时的规则；实验 02 使用预期范数非零的随机参考值。扩展到零参考值时，需要声明绝对误差或受保护分母的规则，如实验指南所述。将每个候选与合适的参考值比较，保留有限值检查，并报告计时和误差。整体阈值无法确定任务质量，也无法约束每个单独元素。
 
-Begin with a count of useful floating-point operations and the bytes needed to perform them. Choose one memory boundary, such as HBM, and include the reads, writes and intermediate traffic that cross it. Dividing operations by bytes gives arithmetic intensity: how much useful arithmetic is performed for each byte moved.
+较低精度可减少字节并加速矩阵运算，但 dtype 标注不保证 Tensor Core 分派或可接受的训练/推理行为。存储、输入、乘法、累加和输出精度可以不同。
 
-The bandwidth ceiling follows directly. If the memory system supplies a given number of bytes per second, and each byte supports a given number of operations, multiplying those quantities gives the maximum arithmetic rate that data supply can sustain. As intensity increases, this ceiling rises: more reuse lets each transferred byte support more work.
+**实践**
 
-The arithmetic units impose a second ceiling, the attainable compute rate for the relevant operation and precision. Performance cannot exceed either ceiling, so the roofline uses the lower of the two. Their intersection is the ridge point. Below that intensity, the bandwidth bound is lower; above it, the compute bound is lower. Independently measured sustainable rates are usually more informative than marketing peaks, which remain upper bounds.
+用固定运算与误差检查运行实验 02，然后将数值格式与观察到的内核执行及吞吐量联系起来。
 
-![Roofline classification](#diagram-7-roofline-classification)
+- [实验 02：对比矩阵精度、误差和吞吐量](reference/labs/02_tensor_core_precision.md)
 
-A measured point far below both ceilings needs another explanation. Launch gaps, dependent instructions, uneven work, an unsuitable instruction path or too little parallelism can all prevent a kernel from approaching either bound. The model narrows the possibilities; it does not diagnose the bottleneck by itself.
+**心智模型**
 
-![GPU performance bottleneck map](reference/diagrams/gpu-performance-bottleneck-map.svg)
+H100 Tensor Core 加速受支持的矩阵运算和 dtype，但分派取决于形状、对齐、库选择和框架策略。累加精度与缩放仍决定数值行为。
 
-Optimizing arithmetic in a bandwidth-limited kernel or compressing bytes in a compute-limited kernel may not move elapsed time. A roofline position turns a vague utilization observation into a falsifiable resource hypothesis.
+<a name="10-arithmetic-intensity-and-performance-limits"></a>
 
-For example, suppose a kernel performs 2 billion floating-point operations and transfers 1 billion bytes at the memory boundary being modeled. Its arithmetic intensity is 2 operations per byte. With an assumed sustainable bandwidth of 1 trillion bytes per second, the bandwidth bound is 2 trillion operations per second. If the assumed compute ceiling is 10 trillion operations per second, the lower bound on elapsed time is the larger of 1 millisecond for traffic and 0.2 milliseconds for arithmetic: 1 millisecond. These illustrative assumptions describe a bound; dependencies, launches and inefficient access can make the measured time longer.
+## 10. 算术强度和性能上限
 
-**Practice**
+**目标**
 
-Run the full Lab 05 experiment: calculate bytes and operations first, derive a bound, then explain the measured result against it.
+判断优化额外一个字节还是额外一次运算更有价值。
 
-- [Lab 05: Contrast memory-oriented and compute-oriented work](reference/labs/05_roofline_microbench.md)
+**工作原理**
 
-**Mental model**
+Roofline 模型联系工作负载的算术运算速率和必须移动的数据量。一个 FLOP 指一次浮点运算；FLOP/s 衡量每秒完成的运算数。带宽衡量每秒传输的字节数。算术强度指在指定内存边界（如高带宽内存 HBM）处，每字节的运算数。Roofline 图的横轴是算术强度，纵轴是达到的算术运算速率。倾斜的带宽上限和水平的计算上限相交于脊点（ridge point）。
 
-Arithmetic intensity is operations divided by bytes transferred. Roofline compares that intensity with attainable memory bandwidth and compute throughput to bound performance.
+低强度计算即使有可用的算术单元，也可能必须等待数据；高强度计算可以充分复用数据，从而接近计算上限。这些上限描述声明假设下的上界，而非预期测量值。选定的精度、操作类型和字节统计边界必须与图中的工作负载相匹配，模型才能解释结果。
 
-## 11. GPU sharing and operational health
+![两种工作负载的 Roofline 推理](reference/diagrams/roofline-reasoning-for-two-workloads.svg)
 
-**Objective**
+前面课程解释了如何统计数据读写和识别所执行的算术。Roofline 将这些计数结合成性能上界，帮助选择下一项实验，而不是假装可以预测每个内核的细节。
 
-Distinguish full GPU, MIG, MPS, and time-slicing and collect non-intervening health evidence.
+从统计有效浮点运算数和执行所需字节开始。选择一个内存边界，例如 HBM，纳入穿过该边界的读取、写入和中间流量。运算数除以字节数得到算术强度：每移动一字节执行多少有效算术运算。
 
-**How it works**
+可以直接由此推导出带宽上限。如果内存系统每秒供应一定数量的字节，且每字节支持一定数量的运算，二者相乘得到数据供应可维持的最大算术运算速率。随着强度增加，这一上限上升：更多复用使每个传输的字节支持更多工作。
 
-GPU sharing determines which applications can use physical resources at the same time. Multi-Instance GPU (MIG) partitions supported hardware into isolated GPU instances. Multi-Process Service (MPS) coordinates work from multiple CUDA processes so compatible work can share execution resources. Time-slicing alternates access over time. A CUDA context holds a process's device-execution state; it is not itself a hardware partition. These sharing modes differ from an application merely launching several streams.
+算术单元施加第二种上限，即相关操作与精度能达到的计算速率。性能无法超出任一上限，因此 Roofline 使用二者较低值。交点即脊点。低于此强度时，带宽上界更低；高于此强度时，计算上界更低。独立测出的可持续速率通常比宣传的峰值指标更有参考价值，但后者仍是上界。
 
-Health monitoring reports whether the device is operating normally. Error-correcting code (ECC) detects or corrects certain memory errors; Xid messages are driver-reported diagnostic events. Clock frequency is the rate at which hardware operates, and throttling reduces it in response to limits such as power or temperature. NVIDIA Data Center GPU Manager (DCGM) gathers operational metrics and health checks. A counter's scope identifies which device, instance or time interval it describes; an observation alone does not prove exclusive access.
+![Roofline 分类](#diagram-7-roofline-classification)
 
-The single-GPU lessons explain useful work and timing, while the initial preflight checks the allocated device before every run. Now interpret sharing and operational signals in more depth, before adding two-node communication. These observations never authorize changing the cluster.
+远低于两个上限的测量点需要另寻解释。启动间隙、具有依赖关系的指令、不均衡工作、不合适的指令路径或并行度过低，都可能让内核无法接近任一上界。模型缩小了可能性，却无法单独诊断瓶颈。
 
-First separate resource allocation from the way work is shared. A full-GPU allocation assigns a scheduler-visible device to a workload; that allocation alone does not prove that no other process can access it. MIG divides supported compute and memory resources into hardware-isolated instances. MPS instead coordinates concurrent work from CUDA processes. On H100 those clients retain separate CUDA contexts and GPU address spaces while sharing scheduling resources. Time-slicing gives workloads turns on shared resources without creating MIG-style hardware partitions.
+![GPU 性能瓶颈图谱](reference/diagrams/gpu-performance-bottleneck-map.svg)
 
-![Sharing modes](#diagram-8-sharing-modes)
+优化带宽受限内核的算术运算，或者压缩计算受限内核的字节量，可能不会改变经过时间。Roofline 位置将模糊的利用率观察转化为可证伪的资源假设。
 
-These arrangements affect how much work can run and which counters describe it. A reading for a physical GPU may cover a different scope from a reading for one instance. Before interpreting a change, identify the device or instance and the time interval represented by the observation.
+例如，假设内核执行 20 亿次浮点运算，并在建模的内存边界传输 10 亿字节。其算术强度为每字节 2 次运算。假设可持续带宽为每秒 1 万亿字节，则带宽上界为每秒 2 万亿次运算。如果假设计算上限为每秒 10 万亿次运算，那么经过时间的下界为流量所需的 1 毫秒和算术所需的 0.2 毫秒中的较大值：1 毫秒。这些示例假设描述的是边界；依赖关系、启动和低效访问可能使实测时间更长。
 
-Next distinguish the health signals. ECC counters describe corrected or uncorrectable memory errors; a change during a trial has a different meaning from a lifetime total. Xid events are driver error classifications that require further diagnosis. Retired-page and row-remapping information records memory-reliability handling; interpret only fields supported on the device, including H100's row-remapping information. Clocks, power, temperature and link state describe operating conditions. A nearby change can be relevant without proving what caused an application slowdown.
+**实践**
 
-![Health context](#diagram-9-health-context)
+运行完整的实验 05：首先计算字节数和运算数，推导上界，再依据上界解释测量结果。
 
-Activity and capacity counters also answer different questions. Sampled GPU activity reports whether work was active during a sampling window, not the fraction of peak arithmetic achieved. Memory-controller activity concerns time serving traffic, while allocated bytes describe occupied high-bandwidth memory (HBM) capacity. Neither capacity nor an activity percentage is a transfer rate. A one-second sample can hide repeated short busy and idle bursts.
+- [实验 05：对比内存导向和计算导向的工作](reference/labs/05_roofline_microbench.md)
 
-A useful interpretation connects signals from the same interval to the application's execution timeline. Passive DCGM health watches interpret collected fields; active diagnostics can alter execution and belong to a separate workflow. More detailed profiling counters require coordination with other collectors. These labs keep observations read-only and escalate concerning changes to an administrator rather than changing sharing or monitoring configuration.
+**心智模型**
 
-Sharing or clock/thermal events can change variance and throughput enough to invalidate a benchmark. They are context, not automatic root causes, and observing them must not silently reconfigure the node.
+算术强度是运算数除以传输字节数。Roofline 将这一强度与可达到的内存带宽及计算吞吐量进行比较，得出性能边界。
 
-**Practice**
+<a name="11-gpu-sharing-and-operational-health"></a>
 
-Use Lab 12 to collect read-only health and sharing evidence, keeping unavailable measurements distinct from zero activity.
+## 11. GPU 共享与运行健康状况
 
-- [Lab 12: Read GPU health and sharing signals safely](reference/labs/12_read_only_health.md)
+**目标**
 
-**Mental model**
+区分整卡 GPU、MIG、MPS 和时间片共享，并收集不干预运行的健康证据。
 
-MIG creates hardware-isolated instances, MPS coordinates CUDA processes, and scheduler time-slicing shares execution over time. ECC, Xid, retired-page, power, clock, thermal, and link signals provide system context but do not by themselves prove an application cause.
+**工作原理**
 
-## 12. GPU communication and distributed execution
+GPU 共享决定哪些应用可以同时使用物理资源。多实例 GPU（Multi-Instance GPU，MIG）将受支持的硬件划分为隔离的 GPU 实例。多进程服务（Multi-Process Service，MPS）协调多个 CUDA 进程的工作，使兼容工作可以共享执行资源。时间片共享（time-slicing）在时间维度交替获取访问权限。CUDA 上下文保存进程的设备执行状态；其本身不是硬件分区。这些共享模式不同于应用仅启动多个流。
 
-**Objective**
+健康监测报告设备是否正常运行。纠错码（ECC）检测或纠正某些内存错误；Xid 消息是驱动报告的诊断事件。时钟频率是硬件运行的速率，降频（throttling）则是因功率或温度等限制降低该速率。NVIDIA 数据中心 GPU 管理器（DCGM）收集运维指标及健康检查结果。计数器的作用范围确定其描述的设备、实例或时间间隔；仅靠一次观察不能证明独占访问。
 
-Explain the networking layers, trace GPU-to-GPU data movement, and select meaningful collective measurements on the separate advanced fabric cluster.
+单 GPU 课程解释了有效工作和计时，而初始预检在每次运行前检查分配的设备。现在，在加入双节点通信之前，更深入地解读共享和运维信号。这些观察绝不意味着授权修改集群。
 
-**How it works**
+首先，将资源分配与工作共享方式区分开。整卡 GPU 分配将调度器可见的设备分配给工作负载；仅凭这种分配不能证明其他进程无法访问 GPU。MIG 将受支持的计算和内存资源划分成硬件隔离的实例。MPS 则协调 CUDA 进程的并发工作。在 H100 上，这些客户端保留独立的 CUDA 上下文和 GPU 地址空间，同时共享调度资源。时间片让工作负载轮流使用共享资源，而不创建 MIG 风格的硬件分区。
 
-A node is a machine in the cluster; a rank identifies one participating process; topology describes how machines, GPUs and network interfaces connect. A collective is a communication operation performed by a group of ranks. NVIDIA Collective Communications Library (NCCL) supplies GPU-oriented collectives: all-reduce combines values and returns the combined result to every rank, all-gather assembles each rank's piece, and broadcast sends one rank's values to the group. A shard is one piece of a larger tensor; the payload is the data being communicated.
+![共享模式](#diagram-8-sharing-modes)
 
-GPU networking lets separate devices exchange the values needed to cooperate on one problem. The names in this lesson describe different layers, not competing products that all do the same job. NVLink is a GPU interconnect; NVSwitch connects NVLink endpoints; InfiniBand and Ethernet are network fabrics; RDMA over Converged Ethernet (RoCE) carries remote direct memory access (RDMA) over Ethernet; GPUDirect RDMA makes supported GPU memory accessible to a network adapter; NCCL is communication software that uses available paths. A fabric is the connected collection of links and switches carrying traffic between endpoints.
+这些机制影响可运行的工作量以及哪些计数器描述这些工作。物理 GPU 的读数可能与某个实例的读数具有不同范围。在解读变化之前，识别观察所代表的设备、实例和时间间隔。
 
-Single-GPU execution, timing, roofline and read-only health checks now provide a local baseline. Two-node work adds process placement and network collectives; verify both allocated devices before interpreting their shared critical path.
+接着区分健康信号。ECC 计数器描述已纠正或不可纠正的内存错误；实验期间的变化与生命周期内累计总量意义不同。Xid 事件是需要进一步诊断的驱动错误分类。退役页和行重映射信息记录内存可靠性处理；仅解读设备受支持的字段，包括 H100 的行重映射信息。时钟、功率、温度和链路状态描述运行条件。时间接近的变化可能有关，但不能证明它导致应用变慢。
 
-Follow a value from one GPU to another. First identify the local device connections, then the network between machines, and finally the software operation that uses that path. Each layer adds a different part of the explanation.
+![健康状况上下文](#diagram-9-health-context)
 
-### First locate the devices and their connections
+活动和容量计数器回答的也是不同问题。采样 GPU 活动报告采样窗口内工作是否活跃，而非达到峰值算术性能的比例。内存控制器活动关注服务流量的时间，已分配字节则描述占用的高带宽内存（HBM）容量。容量和活动百分比都不是传输速率。一秒的采样可能掩盖反复发生的短暂忙碌和空闲。
 
-A network interface controller (NIC) connects a machine to a network. In InfiniBand documentation, an endpoint adapter is also called a host channel adapter (HCA); NVIDIA ConnectX adapters provide supported networking capabilities. PCI Express (PCIe) connects devices through switches and host root complexes. Non-uniform memory access (NUMA) means that the access cost to host memory depends on the CPU/socket attached to that memory. A nearby GPU and NIC may have a different path from a pair whose traffic crosses CPU sockets. Placement therefore matters even when the endpoint GPUs have the same model name.
+有效的解读将同一时间间隔的信号与应用执行时间线联系起来。被动 DCGM 健康监视器解读采集字段；主动诊断可能改变执行行为，属于单独的工作流程。更详细的性能分析计数器需要与其他采集器协调。这些实验保持观察只读，并将值得关注的变化上报管理员，而非更改共享或监控配置。
 
-![Two-node topology](#diagram-10-two-node-topology)
+共享或时钟/温度事件可能使波动性和吞吐量改变到足以令基准测试失效的程度。这些是上下文信息，而非自动确定的根因；观察它们不能悄悄重新配置节点。
 
-NVLink carries communication between supported GPU endpoints at high bandwidth. NVSwitch is switching hardware for NVLink: it gives several GPUs paths to one another instead of requiring every pair to have a dedicated direct link. A supported multi-GPU DGX H100 system has this scale-up connectivity as well as network adapters for communication beyond the system. NVSwitch is not an InfiniBand switch, and NVLink is not a setting that creates a connection between arbitrary servers. Special NVLink Switch System deployments can extend supported NVLink domains; their dedicated hardware is not part of this course's two-node target.
+**实践**
 
-![Supported scale-up and the course scale-out target](reference/diagrams/scale-up-and-scale-out.svg)
+使用实验 12 收集只读健康和共享证据，将无法获得的测量值与活动量为零区分开。
 
-### Then identify the inter-node fabric
+- [实验 12：安全读取 GPU 健康与共享信号](reference/labs/12_read_only_health.md)
 
-InfiniBand is a switched networking architecture with its own link and transport mechanisms. Its subnet manager discovers and configures the fabric's forwarding paths; that service belongs to the cluster operator. NVIDIA Quantum switches and compatible ConnectX adapters are examples of components in an NVIDIA InfiniBand deployment. An H100 GPU alone does not supply an InfiniBand fabric.
+**心智模型**
 
-RoCE means RDMA over Converged Ethernet. It brings RDMA communication to compatible Ethernet adapters and networks. RoCEv2 uses UDP/IP encapsulation and can traverse a routed IP fabric. It is not ordinary application UDP socket I/O: the RDMA adapter executes the transfer protocol. Ethernet traffic does not automatically become RoCE traffic, and a TCP connection over an InfiniBand IP interface is not proof that an application used RDMA. NVIDIA Spectrum Ethernet and Quantum InfiniBand switches serve different fabric roles.
+MIG 创建硬件隔离实例，MPS 协调 CUDA 进程，调度器的时间片机制在时间维度共享执行。ECC、Xid、退役页、功率、时钟、温度和链路信号提供系统上下文，但本身无法证明应用层原因。
 
-Congestion is competition for a link or queue whose capacity is temporarily insufficient. On RoCE networks, operators may use ECN (explicit congestion notification) to mark congestion, CNPs (congestion notification packets) to notify senders, and PFC (priority flow control) to pause selected traffic classes. These mechanisms require a coordinated design; indiscriminate pausing or mismatched configuration can hurt latency. Learn what the counters mean, but do not change NIC or switch policies as a course exercise.
+<a name="12-gpu-communication-and-distributed-execution"></a>
 
-### Understand RDMA before adding GPU memory
+## 12. GPU 通信与分布式执行
 
-Remote direct memory access (RDMA) allows a network adapter to transfer data into or out of registered memory on a remote machine without the receiving CPU copying each payload through the ordinary socket path. Registration establishes which memory the adapter may access and how. A queue pair (QP) holds send and receive work queues; a completion queue reports completed work requests and their status. CPUs and drivers still create connections, register buffers and coordinate work. RDMA does not mean that the application has no CPU activity or synchronization requirements.
+**目标**
 
-RDMA can operate on host memory. GPUDirect RDMA adds a supported direct path between a network adapter and GPU memory, avoiding a host-memory staging copy for that transfer. Conceptually, the host-staged path is GPU memory → host buffer → NIC → network → NIC → host buffer → remote GPU memory. A qualified direct path is GPU memory → NIC → network → NIC → remote GPU memory. PCIe attachment and registration remain involved; the NIC is not magically connected to GPU high-bandwidth memory (HBM) without an interconnect. GPUDirect peer-to-peer concerns local device access, while GPUDirect Storage concerns supported storage I/O. Those names do not prove that a particular network transfer is GPU-direct.
+解释网络层次，追踪 GPU 到 GPU 的数据移动，并在独立的高级互联集群上选择有意义的集合通信测量。
 
-![Host staging versus qualified GPUDirect RDMA](reference/diagrams/host-staging-versus-gpudirect-rdma.svg)
+**工作原理**
 
-### Finally place NCCL above those paths
+节点（node）是集群中的一台机器；rank（进程秩）标识一个参与进程；拓扑描述机器、GPU 和网络接口的连接方式。集合通信（collective）是由一组 rank 执行的通信运算。NVIDIA 集合通信库（NCCL）提供面向 GPU 的集合通信：AllReduce 将值合并并向每个 rank 返回合并结果，AllGather 组装各 rank 所持有的部分，Broadcast 将某个 rank 的值发送给组内成员。分片（shard）是较大张量的一部分；有效载荷（payload）是正在通信的数据。
 
-NCCL supplies topology-aware communication operations; frameworks such as PyTorch invoke it instead of implementing the network protocol themselves. It can use supported local GPU links, PCIe, RDMA network transports or IP sockets. The physical path and collective algorithm are separate choices. A ring organizes communication in neighbor-to-neighbor steps, whereas a tree organizes hierarchical exchanges. Neither word identifies the installed fabric. Even an RDMA data path may use IP connectivity to exchange setup information.
+GPU 网络使不同设备能够交换协作解决问题所需的值。本课的名称描述不同层次，而非做同一件事的竞争产品。NVLink 是 GPU 互联；NVSwitch 连接 NVLink 端点；InfiniBand 和以太网是网络互联结构；融合以太网远程直接内存访问（RoCE）在以太网上承载远程直接内存访问（RDMA）；GPUDirect RDMA 使网络适配器能够访问受支持的 GPU 内存；NCCL 是使用可用路径的通信软件。互联结构（fabric）是端点间承载流量的互连链路和交换机集合。
 
-![GPU networking layers and their roles](reference/diagrams/gpu-networking-layers.svg)
+单 GPU 执行、计时、Roofline 和只读健康检查现在提供了本地基线。双节点工作增加了进程放置和网络集合通信；在解读共享的关键路径之前，验证两个已分配设备。
 
-All-reduce combines values and returns the result to every rank; reduce-scatter combines and shards; all-gather reconstructs shards; all-to-all exchanges distinct partitions. For example, rank 0 holds [1, 2] and rank 1 holds [3, 4]. Sum all-reduce gives both [4, 6]; it does not concatenate them into [1, 2, 3, 4]. Every participant must agree on the operation, datatype, count and collective ordering. A mismatch can hang or fail rather than produce a useful benchmark.
+追踪一个值从一个 GPU 到另一个 GPU。首先识别本地设备连接，其次识别机器之间的网络，最后确认使用该路径的软件操作。每层都为解释提供不同的部分。
 
-Small messages emphasize fixed latency and launch/synchronization overhead, while large messages emphasize sustained transfer. Algorithmic bandwidth divides the logical payload by elapsed time. NCCL Tests' bus bandwidth applies a collective-specific normalization; it is not a direct measurement of physical NIC traffic. Strong scaling holds total work fixed as ranks increase; weak scaling grows total work with rank count. Both require the slowest-rank step time and identical correctness semantics.
+<a name="first-locate-the-devices-and-their-connections"></a>
 
-### Coordinate the participating processes
+### 首先定位设备及其连接
 
-Slurm is the cluster workload manager: a job requests resources, and a job step starts processes inside that allocation. A launcher assigns each process a rank, a local device and the information needed to find its peers. PyTorch's `torchrun` supplies such process coordination; a process group is the set of ranks participating in its collectives. All ranks must call matching collectives in the same order. A barrier waits for the group to arrive, while an all-reduce combines payload values; they serve different purposes. Report the maximum elapsed rank time because the group result is not ready while one required rank is unfinished.
+网络接口控制器（NIC）将机器连接到网络。在 InfiniBand 文档中，端点适配器也称主机通道适配器（HCA）；NVIDIA ConnectX 适配器提供受支持的网络功能。PCI Express（PCIe）通过交换机和主机根复合体连接设备。非统一内存访问（NUMA）表示主机内存访问成本取决于连接该内存的 CPU/插槽。距离较近的 GPU 和 NIC 可能具有不同于流量跨 CPU 插槽的设备对的路径。因此即使端点 GPU 型号相同，放置也很重要。
 
-### Separate a possible path from the path actually used
+![双节点拓扑](#diagram-10-two-node-topology)
 
-Capability, transport selection and memory registration are distinct claims. An active RDMA port establishes capability; a runtime trace can identify the transport selected by NCCL. Direct GPU-memory registration is an additional requirement, provided only through a supported platform integration such as DMA-BUF (Linux’s framework for sharing buffers between device drivers) or a peer-memory driver path. A selected RDMA transport alone does not prove that payloads avoided host staging.
+NVLink 在受支持的 GPU 端点之间承载高带宽通信。NVSwitch 是 NVLink 的交换硬件：它为多张 GPU 提供相互连接的路径，而无需每对 GPU 都有专用直连链路。受支持的多 GPU DGX H100 系统拥有这种纵向扩展（scale-up）连接能力，以及用于系统外通信的网络适配器。NVSwitch 不是 InfiniBand 交换机，NVLink 也不是可以在任意服务器间建立连接的设置。特殊的 NVLink Switch System 部署可以扩展受支持的 NVLink 域；其专用硬件不属于本课程的双节点目标。
 
-![Discovered two-node communication path](reference/diagrams/discovered-two-node-communication-path.svg)
+![受支持的纵向扩展与本课程横向扩展目标](reference/diagrams/scale-up-and-scale-out.svg)
 
-A fast local kernel cannot improve a step dominated by synchronization or network transfer. Two ranks can teach collective mechanics and placement, but they cannot establish dense-node or large-cluster scaling.
+<a name="then-identify-the-inter-node-fabric"></a>
 
-**Practice**
+### 然后识别节点间互联结构
 
-After reading through this lesson, complete Advanced Lab 02 on the prepared sixteen-H100 fabric cluster. Check its placement and correctness results before running Advanced Lab 08. These two labs complete this lesson's distributed practice; GPU Performance Optimization, a training or inference specialization, and Advanced Labs 01 and 03–07 are not prerequisites for this assignment. Explain the placement and collective evidence without extrapolating from the base cluster, then return here to complete Fundamentals.
+InfiniBand 是一种具有自身链路和传输机制的交换式网络架构。其子网管理器发现并配置互联结构的转发路径；这项服务归集群运维者管理。NVIDIA Quantum 交换机和兼容的 ConnectX 适配器是 NVIDIA InfiniBand 部署中的组件实例。单独一张 H100 GPU 并不提供 InfiniBand 互联结构。
 
-- [Lab 02: Verify the two-node H100 platform](../advanced-gpu-communication/reference/labs/02_collective_readiness.md)
-- [Lab 08: Measure a two-node NCCL all-reduce](../advanced-gpu-communication/reference/labs/08_distributed_collectives.md)
+RoCE 指 RDMA over Converged Ethernet，即融合以太网上的 RDMA。它为兼容的以太网适配器和网络提供 RDMA 通信。RoCEv2 使用 UDP/IP 封装，并可穿越路由式 IP 网络。它不是普通的应用程序 UDP socket I/O：RDMA 适配器执行传输协议。以太网流量不会自动变成 RoCE 流量，基于 InfiniBand IP 接口的 TCP 连接也不能证明应用程序使用了 RDMA。NVIDIA Spectrum 以太网交换机和 Quantum InfiniBand 交换机承担不同的互联角色。
 
-**Mental model**
+拥塞是对容量暂时不足的链路或队列的竞争。在 RoCE 网络上，运维人员可能使用 ECN（显式拥塞通知）标记拥塞、CNP（拥塞通知包）通知发送端，以及 PFC（基于优先级的流量控制）暂停选定的流量类别。这些机制要求协同设计；不加区分地暂停或配置不一致可能损害延迟。学习这些计数器的含义，但不要将更改 NIC 或交换机策略作为课程练习。
 
-Collectives move and combine data across ranks. The bounded two-rank lab selects one GPU per node on the advanced cluster. Its path includes GPU, host interconnect, network and the remote node; use the eight-/sixteen-rank fabric labs to measure local NVLink/NVSwitch and full inter-node placement. GPUDirect RDMA and GPUDirect Storage can remove selected CPU-staging paths only when the NIC, storage, driver, topology, and software stack support them.
+<a name="understand-rdma-before-adding-gpu-memory"></a>
+
+### 在加入 GPU 内存之前理解 RDMA
+
+远程直接内存访问（RDMA）使网络适配器能够从远端机器已注册的内存传出数据或向其中传入数据，无需接收端 CPU 通过普通 socket 路径复制每个有效载荷。注册确定适配器可以访问哪些内存及访问方式。队列对（QP）包含发送和接收工作队列；完成队列报告已完成的工作请求及其状态。CPU 和驱动仍然负责建立连接、注册缓冲区和协调工作。RDMA 不意味着应用完全没有 CPU 活动或同步要求。
+
+RDMA 可以在主机内存上运行。GPUDirect RDMA 增加了网络适配器和 GPU 内存之间受支持的直接路径，为该传输避免主机内存中转复制。概念上，主机中转路径为 GPU 内存 → 主机缓冲区 → NIC → 网络 → NIC → 主机缓冲区 → 远端 GPU 内存。满足条件的直接路径为 GPU 内存 → NIC → 网络 → NIC → 远端 GPU 内存。PCIe 连接和注册仍发挥作用；NIC 并非无须互联就能神奇地连接至 GPU 高带宽内存（HBM）。GPUDirect peer-to-peer 涉及本地设备访问，而 GPUDirect Storage 涉及受支持的存储 I/O。这些名称不能证明某项特定网络传输是 GPU 直连的。
+
+![主机中转与满足条件的 GPUDirect RDMA](reference/diagrams/host-staging-versus-gpudirect-rdma.svg)
+
+<a name="finally-place-nccl-above-those-paths"></a>
+
+### 最后将 NCCL 放在这些路径之上
+
+NCCL 提供感知拓扑的通信操作；PyTorch 等框架调用它，而不是自行实现网络协议。它可以使用受支持的本地 GPU 链路、PCIe、RDMA 网络传输或 IP socket。物理路径与集合通信算法是独立选择。环形算法以相邻设备间的步骤组织通信，而树形算法组织分层交换。二者都不能识别已安装的互联结构。即使 RDMA 数据路径也可能使用 IP 连接交换初始化信息。
+
+![GPU 网络层次及其角色](reference/diagrams/gpu-networking-layers.svg)
+
+AllReduce 合并数值并把结果返回每个 rank；ReduceScatter 合并并分片；AllGather 重组分片；AllToAll 交换不同的分区。例如，rank 0 持有 [1, 2]，rank 1 持有 [3, 4]。求和 AllReduce 让二者都得到 [4, 6]；不会将它们拼接为 [1, 2, 3, 4]。每个参与者必须就操作、数据类型、数量和集合通信顺序达成一致。不匹配可能导致挂起或失败，而非产生有用的基准结果。
+
+小消息突出固定延迟以及启动/同步开销，而大消息注重持续传输。算法带宽用逻辑有效载荷除以经过时间。NCCL Tests 的总线带宽采用特定于集合通信的归一化方式；并非物理 NIC 流量的直接测量。强扩展（strong scaling）随 rank 数增加保持总工作量不变；弱扩展（weak scaling）随 rank 数增加扩大总工作量。二者都需要最慢 rank 的单步时间，并具有一致的正确性语义。
+
+<a name="coordinate-the-participating-processes"></a>
+
+### 协调参与进程
+
+Slurm 是集群工作负载管理器：作业请求资源，作业步骤（job step）在该资源分配中启动进程。启动器向每个进程分配 rank、本地设备以及找到其对端所需的信息。PyTorch 的 `torchrun` 提供这种进程协调；进程组（process group）是参与其集合通信的 rank 集合。所有 rank 都必须按相同顺序调用匹配的集合通信。Barrier 等待组内成员到达，而 AllReduce 合并有效载荷的值；二者用途不同。报告 rank 中经过时间的最大值，因为只要某个必需 rank 尚未完成，组结果就还没有就绪。
+
+<a name="separate-a-possible-path-from-the-path-actually-used"></a>
+
+### 区分可能的路径与实际使用的路径
+
+能力、传输选择和内存注册是不同的陈述。活动的 RDMA 端口证明能力；运行时跟踪可识别 NCCL 选定的传输方式。直接 GPU 内存注册是一项额外要求，只能通过受支持的平台集成提供，例如 DMA-BUF（Linux 中用于在设备驱动之间共享缓冲区的框架）或对等内存驱动路径。仅选择 RDMA 传输不能证明有效载荷避免了主机中转。
+
+![探测到的双节点通信路径](reference/diagrams/discovered-two-node-communication-path.svg)
+
+快速的本地内核无法改善由同步或网络传输主导的步骤。两个 rank 可以用来学习集合通信机制与放置，但无法确定密集节点或大型集群的扩展能力。
+
+**实践**
+
+阅读本课后，在已准备好的十六张 H100 互联集群上完成高级实验 02。检查其放置和正确性结果后，再运行高级实验 08。这两个实验完成本课的分布式实践；GPU 性能优化、训练或推理专项课程以及高级实验 01 和 03–07 并非本任务的前置条件。解释放置与集合通信的证据，而不要从基础集群结果进行外推，然后回到这里完成基础课程。
+
+- [实验 02：验证双节点 H100 平台](../advanced-gpu-communication/reference/labs/02_collective_readiness.md)
+- [实验 08：测量双节点 NCCL AllReduce](../advanced-gpu-communication/reference/labs/08_distributed_collectives.md)
+
+**心智模型**
+
+集合通信在 rank 之间移动并合并数据。这项限定为两个 rank 的实验在高级集群中每个节点选取一张 GPU。其路径包含 GPU、主机互联、网络和远端节点；利用八/十六 rank 的互联实验测量本地 NVLink/NVSwitch 和完整的节点间放置。只有当 NIC、存储、驱动、拓扑和软件栈均支持时，GPUDirect RDMA 和 GPUDirect Storage 才能消除指定的 CPU 中转路径。
+

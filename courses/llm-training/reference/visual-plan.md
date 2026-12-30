@@ -1,27 +1,27 @@
-# Visual plan
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-training/reference/visual-plan.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-The table defines this course's overview diagrams. The
-[visual manifest](visual-manifest.json) links additional detailed diagrams to
-their conceptual lessons. Each figure has an explicit Markdown image marker immediately after its topic-specific explanation inside the declared lesson or lab section,
-with accessible labels, captions, and fit-to-width sizing.
+<a name="visual-plan"></a>
 
-The training-lifecycle diagram is inside **How it works** in Lesson 1. It connects
-data preparation and tokenization to predictions/loss, gradients, parameter
-updates, evaluation and checkpointing before comparing training stages.
+# 图示规划
 
-| Title | First stage | Second stage | Third stage | Explanation | Lesson | After | Layout | Home |
+表格定义了本课程的概览图。[图示清单](visual-manifest.json) 将额外的详细图示连接至其概念课程。每幅图在声明的课程或实验部分中紧接相应主题说明后有显式 Markdown 图片标记，并配有无障碍标签、图注及适应页面宽度的尺寸。
+
+训练生命周期图位于第 1 课的**工作原理**内。它在比较训练阶段之前，将数据准备和分词与预测/损失、梯度、参数更新、评估和检查点联系起来。
+
+| 标题 | 第一阶段 | 第二阶段 | 第三阶段 | 说明 | 课程 | 位置之后 | 布局 | 所在位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Training lifecycle | Data and objective | Forward, loss, backward | Update, evaluate, checkpoint | Follow the loop from examples and an objective through predictions, gradients and a parameter update. Evaluation checks held-out behavior, and a complete checkpoint preserves the state needed to continue. These stages are not all required on every individual step. | 1 | How it works | cycle | lesson |
-| Causal batch | Tokenize each example | Assign labels and masks | Compute valid-token loss | Read downward from input construction to the objective. Labels select target tokens, the loss mask selects contributions, and the attention mask controls accessible context. Packed examples need real attention boundaries as well as correct labels. | 2 | How it works | flow | lesson |
-| Decoder training step | Embeddings and blocks | Logits and loss | Gradients and update | Read downward: model blocks transform embedded tokens into logits, the objective scores the known targets, and backward computes gradients for the optimizer. A residual path carries earlier representations inside each block. | 3 | How it works | flow | lesson |
-| Exact resume | Capture complete state | Restore the same boundary | Perform the next update | The arrows show a saved-state transition. Model weights, optimizer history, RNG, data position and any partial accumulation must agree before a restored run can reproduce the next update. | 5 | How it works | flow | lesson |
-| Training memory | Persistent model state | Activations and temporaries | Peak simultaneous storage | Compare state lifetimes, then count what coexists at the peak. Do not sum every allocation made during a step, or add total reserved memory on top of the live bytes it already includes. | 6 | How it works | comparison | lesson |
-| Precision ledger | Storage dtypes | Compute and accumulation | Loss and update gates | Read downward from representation to arithmetic to the resulting update. Stored dtype does not uniquely determine multiplication or accumulation precision. A smaller format needs finite, gradient and update checks as well as kernel evidence. | 7 | How it works | flow | lesson |
-| Parallelism map | Replicate or shard state | Partition operators or layers | Route context or experts | Compare ownership choices, not a chain of transformations. Replication/sharding assigns state, TP/PP partitions computation or layers, and CP/EP distributes context or experts. Each creates different communication dependencies. | 12 | How it works | comparison | lesson |
-| Communication overlap | Backward work | Ready bucket | Exposed wait | Time runs downward. Communication starts after its bucket is ready while other backward work continues; the part below compute completion is exposed. Resource contention may also slow the overlapped work. Heights are schematic. | 13 | How it works | overlap | lesson |
-| Input pipeline | Read and tokenize | Pack and transfer | GPU step | Arrows show the order for one batch: read/tokenize, assemble and transfer, then execute its GPU step. Preparing a later batch can overlap current computation only while sample ownership and copy dependencies remain correct. | 9 | How it works | flow | lesson |
-| Training decision | Profile an equivalent baseline | Change one causal factor | Check the complete update | Read downward through the acceptance process. Check correctness and complete-step performance under the same learning objective; keep, reject or report uncertainty. A larger utilization ratio alone cannot justify a change. | 16 | How it works | flow | lesson |
-| Two ways to save training memory | Small microbatches | Accumulated gradients | Recomputed activations | Compare complementary choices. Small microbatches reduce activation demand. Accumulation retains and combines gradients before one update. Checkpointing retains selected activations and recomputes missing ones during backward. They change different lifetimes and must preserve the declared global objective. | 8 | How it works | comparison | lesson |
-| Training execution strategies | Eager: submit operations | Compile: transform regions | Graph: replay dependencies | Compare execution strategies for the same parameter update. Eager execution submits operations individually, compilation may fuse eligible work, and a CUDA Graph replays a prepared dependency plan. Gradients and parameters still change; stable storage does not mean constant values. | 10 | How it works | comparison | lesson |
-| Replicated and sharded state | Replicas retain full state | Shards retain owned pieces | Gather needed values | Compare persistent ownership, then the computation boundary. Replication keeps full model state on every rank. Sharding distributes selected persistent state; each computation gathers missing parameter values when required and gradient reduction returns contributions to their owners. Temporary full values still consume memory. | 11 | How it works | comparison | lesson |
-| Scaling a fixed training workload | 8 ranks × 4 examples × 4 passes | 16 ranks × 4 examples × 2 passes | 128 examples per global update | Compare two accumulation plans with the same global work. Each rank processes four examples per microbatch; four or two passes per rank supply the same 128-example global update. Correct weighting and gradient synchronization must preserve that update before step times can be compared. | 17 | How it works | comparison | lesson |
+| 训练生命周期 | 数据与目标 | 前向、损失、反向 | 更新、评估、检查点 | 追踪从样本和目标，经预测、梯度到参数更新的循环。评估检查留出数据上的行为，完整检查点保存后续运行所需状态。并非每个单独训练步都需要这些全部阶段。 | 1 | 工作原理 | cycle | lesson |
+| 因果批次 | 对每个样本分词 | 分配标签和掩码 | 计算有效 token 损失 | 自上而下，从输入构造读取至目标。标签选择目标 token，损失掩码选择贡献，注意力掩码控制可访问上下文。打包样本既需要真实的注意力边界，也需要正确标签。 | 2 | 工作原理 | flow | lesson |
+| 解码器训练步 | 嵌入和各块 | Logits 和损失 | 梯度与更新 | 自上而下阅读：模型块将嵌入后的 token 变换为 logits，目标函数对已知目标评分，反向传播为优化器计算梯度。残差路径在各块内部传递较早的表示。 | 3 | 工作原理 | flow | lesson |
+| 精确恢复 | 捕获完整状态 | 还原同一边界 | 执行下一次更新 | 箭头显示已保存状态的转换。模型权重、优化器历史、RNG、数据位置及任何部分累积必须一致，恢复后的运行才能重现下一次更新。 | 5 | 工作原理 | flow | lesson |
+| 训练内存 | 持久模型状态 | 激活值和临时数据 | 峰值同时存储 | 比较状态生命周期，再统计峰值时同时存在的内容。不要将训练步中每次分配求和，或将总保留内存加到其已包含的存活字节数上。 | 6 | 工作原理 | comparison | lesson |
+| 精度账本 | 存储数据类型 | 计算与累积 | 损失与更新验收 | 自上而下，从表示到算术操作，再到最终更新。存储数据类型并不唯一决定乘法或累积精度。较小的格式除了内核证据外还需要有限值、梯度和更新检查。 | 7 | 工作原理 | flow | lesson |
+| 并行方式映射 | 复制或分片状态 | 划分算子或层 | 路由上下文或专家 | 比较归属选择，而不是变换链。复制/分片分配状态，TP/PP 划分计算或层，CP/EP 分配上下文或专家。各自产生不同通信依赖。 | 12 | 工作原理 | comparison | lesson |
+| 通信重叠 | 反向工作 | 就绪梯度桶 | 暴露等待 | 时间向下流动。梯度桶就绪后通信启动，同时其他反向工作继续；低于计算完成点的部分是暴露的。资源争用也可能使重叠工作变慢。高度为示意。 | 13 | 工作原理 | overlap | lesson |
+| 输入流水线 | 读取和分词 | 打包和传输 | GPU 训练步 | 箭头显示一次批次的顺序：读取/分词、组装和传输，然后执行 GPU 训练步。准备后一批次只有在样本归属及复制依赖保持正确时才能与当前计算重叠。 | 9 | 工作原理 | flow | lesson |
+| 训练决策 | 分析等价基线 | 改变一个因果因素 | 检查完整更新 | 自上而下阅读验收过程。在同一学习目标下检查正确性和完整步性能；保留、拒绝或报告不确定性。单凭更高利用率不能证明某项变更合理。 | 16 | 工作原理 | flow | lesson |
+| 节省训练内存的两种方式 | 小微批次 | 累积梯度 | 重计算激活值 | 比较互补选择。小微批次减少激活值需求。累积在一次更新前保留并合并梯度。检查点保留选定激活值，在反向传播期间重计算缺失值。它们改变不同生命周期，且必须保持声明的全局目标。 | 8 | 工作原理 | comparison | lesson |
+| 训练执行策略 | Eager：提交操作 | 编译：转换区域 | Graph：重放依赖 | 比较同一参数更新的执行策略。Eager 执行单独提交操作，编译可能融合符合条件的工作，CUDA Graph 重放预准备的依赖计划。梯度和参数仍发生改变；稳定存储不意味着恒定数值。 | 10 | 工作原理 | comparison | lesson |
+| 复制与分片状态 | 副本保留完整状态 | 分片保留所属部分 | 汇集所需数值 | 先比较持久归属，再比较计算边界。复制在各 rank 保留完整模型状态。分片分配选定持久状态；每次计算在需要时汇集缺失参数值，梯度归约将贡献返还其所有者。临时完整值仍消耗内存。 | 11 | 工作原理 | comparison | lesson |
+| 固定训练工作负载的扩展 | 8 rank × 4 样本 × 4 次传播 | 16 rank × 4 样本 × 2 次传播 | 每次全局更新 128 个样本 | 比较两个具有相同全局工作量的累积方案。每个 rank 在每个微批次处理四个样本；每个 rank 的四次或两次传播提供相同的 128 样本全局更新。正确的加权和梯度同步必须保持该更新不变，才能比较步时。 | 17 | 工作原理 | comparison | lesson |
+

@@ -1,19 +1,19 @@
-# Syllabus
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/soperator/SYLLABUS.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Read these six lessons in order. The practical outcome is the ability to explain
-and adapt job commands; all checks are reading questions with worked answers.
-There are no executable labs. Estimated guided hours: 2.
+<a name="syllabus"></a>
 
-| Lesson | Competency and reading check |
+# 课程大纲
+
+按顺序阅读这六课。实践成果是能够解释和调整作业命令。所有检查均为有答案的阅读题，不包含可执行实验。建议学习时长：2 小时。
+
+| 课程 | 能力与阅读检查 |
 | --- | --- |
-| 1. Slurm turns resource requests into running work | Identify the component that schedules a waiting job and the worker that executes it. |
-| 2. Soperator maintains Slurm inside Kubernetes | Distinguish Kubernetes Pod readiness, NodeSet membership and Slurm eligibility. |
-| 3. Describe the work before requesting resources | Calculate task, CPU and GPU counts and distinguish host memory from GPU memory. |
-| 4. Choose batch or interactive execution | Explain allocation versus execution and locate a batch job's output files. |
-| 5. Count Slurm tasks and PyTorch workers separately | Transfer a two-node process layout to four nodes without multiplying launchers incorrectly. |
-| 6. Follow a job from queue to completion | Diagnose contradictory batch/step status using exit codes and application logs. |
+| 1. Slurm 将资源请求转化为正在运行的工作 | 识别调度等待作业的组件和执行它的工作节点。 |
+| 2. Soperator 在 Kubernetes 中维护 Slurm | 区分 Kubernetes Pod 就绪状态、NodeSet 成员关系和 Slurm 调度资格。 |
+| 3. 在申请资源之前描述工作 | 计算任务、CPU、GPU 数量，区分主机内存与 GPU 显存。 |
+| 4. 选择批处理或交互式执行 | 解释资源分配与执行的区别，找到批处理作业输出文件。 |
+| 5. 分别计算 Slurm 任务与 PyTorch 工作进程 | 将双节点进程布局迁移到四个节点，避免错误地增加启动器数。 |
+| 6. 从排队到完成追踪作业 | 利用退出码与应用日志诊断相互矛盾的批处理/步骤状态。 |
 
-Before moving on, explain why an accepted batch job may not yet be running,
-why a login shell does not acquire a GPU merely through allocation, and why a
-successful exit alone does not establish application correctness. These are
-useful readiness checks before the GPU courses' practical work.
+继续学习前，解释为何已被受理的批处理作业可能仍未运行，为何仅申请资源不会使登录 shell 获得 GPU，以及为何单凭退出成功不能证明应用正确。这些检查有助于为 GPU 实践课程做好准备。
+

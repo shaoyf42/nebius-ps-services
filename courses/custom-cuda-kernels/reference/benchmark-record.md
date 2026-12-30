@@ -1,42 +1,39 @@
-# Kernel benchmark record
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/custom-cuda-kernels/reference/benchmark-record.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Record the operation contract, shapes, alignment, dtype, tolerance, grid and
-block, compiler/toolkit/image, architecture flags, library versions, warm-up,
-CUDA-event samples, effective bandwidth or operation rate, registers, shared
-memory, spills, sanitizer result, profiler evidence, end-to-end result,
-portability boundary, and keep/reject decision.
+<a name="kernel-benchmark-record"></a>
 
-Use FP32 `rtol=1e-5, atol=1e-6` and FP16/BF16 `rtol=1e-2, atol=1e-2` unless the
-operation documents a stricter criterion. Never report only the fastest sample.
+# 内核基准测试记录
 
-## Comparison worksheet
+记录操作契约、形状、对齐、数据类型、容差、网格及线程块、编译器/工具包/镜像、架构选项、库版本、预热、CUDA 事件采样值、有效带宽或运算速率、寄存器、共享内存、溢出、Sanitizer 结果、性能分析器证据、端到端结果、可移植性边界及保留/拒绝决策。
 
-Copy this worksheet into the private experiment record before changing one
-factor. Fill both columns for equivalent work; mark unavailable evidence
-explicitly. Retain raw artifacts privately and publish only separately reviewed
-aggregates following [evidence-security.md](evidence-security.md).
+除非操作文档规定了更严格的标准，否则 FP32 使用 `rtol=1e-5, atol=1e-6`，FP16/BF16 使用 `rtol=1e-2, atol=1e-2`。绝不要只报告最快样本。
 
-| Field | Baseline | Candidate / observation |
+<a name="comparison-worksheet"></a>
+
+## 比较工作表
+
+在改变一个因素前，将该工作表复制到私有实验记录中。针对等量工作填充两列；明确标记无法获取的证据。私下保留原始制品，遵照 [evidence-security.md](evidence-security.md) 仅发布经单独审核的汇总数据。
+
+| 字段 | 基线 | 候选方案/观察结果 |
 | --- | --- | --- |
-| Date and random course run ID (keep artifact location private) | To record | To record |
-| Lab, source/commit identity, exact arguments, single change | To record | To record |
-| H100 SKU, node/rank count, MIG state, topology class (no asset IDs) | To record | To record |
-| Approved environment lock or immutable image; driver/CUDA/framework/NCCL/Slurm versions | To record | To record |
-| Input shapes, layouts, dtype, seeds, batch/workload semantics | To record | To record |
-| Primary metric, timer, included operations, completion condition, correctness/quality tolerances | To record | To record |
-| Warm-up, measured iterations, three independent trial IDs and order | To record | To record |
-| Correctness result and maximum error; missing/non-finite data | To record | To record |
-| Raw timing distribution, minimum, median, p90/p95 and dispersion | To record | To record |
-| Baseline allocated memory, peak allocated/reserved memory, incremental peak | To record | To record |
-| Sanitized profiler observation, selected range/kernel, tool version | To record | To record |
-| Supporting observation and disconfirming control | To record | To record |
-| Decision: keep, reject, or investigate; limitation and next experiment | To record | To record |
-| Operation contract, boundary cases, aliasing, layouts and numerical tolerance | To record | To record |
-| CUDA/compiler/container/CUTLASS versions, SM90 or qualified SM90a target | To record | To record |
-| Reference/library result, memcheck/racecheck/initcheck/synccheck evidence | To record | To record |
-| Registers, spills, shared memory, occupancy, selected profiler evidence | To record | To record |
-| Kernel and full-application latency, launch/traffic calculation and maintenance decision | To record | To record |
+| 日期与随机课程运行 ID（制品位置保密） | 待记录 | 待记录 |
+| 实验、源码/提交标识、准确参数、单项改动 | 待记录 | 待记录 |
+| H100 SKU、节点/rank 数、MIG 状态、拓扑类别（不含资产 ID） | 待记录 | 待记录 |
+| 批准的环境锁定记录或不可变镜像；驱动/CUDA/框架/NCCL/Slurm 版本 | 待记录 | 待记录 |
+| 输入形状、布局、数据类型、随机种子、批次/工作负载语义 | 待记录 | 待记录 |
+| 主要指标、计时器、包含的操作、完成条件、正确性/质量容差 | 待记录 | 待记录 |
+| 预热、测量迭代、三次独立试验 ID 与顺序 | 待记录 | 待记录 |
+| 正确性结果和最大误差；缺失/非有限数据 | 待记录 | 待记录 |
+| 原始耗时分布、最小值、中位数、p90/p95 与离散程度 | 待记录 | 待记录 |
+| 基线已分配内存、峰值已分配/预留内存、峰值增量 | 待记录 | 待记录 |
+| 脱敏的性能分析器观察结果、所选范围/内核、工具版本 | 待记录 | 待记录 |
+| 支持性观察结果及证伪对照 | 待记录 | 待记录 |
+| 决策：保留、拒绝或调查；限制及下一次实验 | 待记录 | 待记录 |
+| 操作契约、边界情况、别名、布局和数值容差 | 待记录 | 待记录 |
+| CUDA/编译器/容器/CUTLASS 版本、SM90 或经验证的 SM90a 目标 | 待记录 | 待记录 |
+| 参考/库结果、memcheck/racecheck/initcheck/synccheck 证据 | 待记录 | 待记录 |
+| 寄存器、溢出、共享内存、占用率、所选性能分析器证据 | 待记录 | 待记录 |
+| 内核与完整应用延迟、启动次数/流量计算及维护决策 | 待记录 | 待记录 |
 
-A faster result is accepted only when its declared correctness, workload,
-timed operations, and environment constraints all hold. Record rejected
-hypotheses and slower candidates; they are useful evidence for the next choice.
+仅当声明的正确性、工作负载、计时操作及环境约束均成立时，才接受更快的结果。记录被否定的假设及较慢的候选方案；它们是下一次选择的有效证据。
+

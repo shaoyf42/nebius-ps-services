@@ -1,30 +1,29 @@
-# Visual plan
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-inference/reference/visual-plan.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-The table defines this course's overview diagrams. The
-[visual manifest](visual-manifest.json) links additional detailed diagrams to
-their conceptual lessons. Each figure has an explicit Markdown image marker immediately after its topic-specific explanation inside the declared lesson or lab section,
-with accessible labels, captions, and fit-to-width sizing.
+<a name="visual-plan"></a>
 
-The autoregressive lifecycle is inside **How it works** in Lesson 1 and remains
-linked from Lesson 2. Its first token comes from prefill; subsequent decode
-processes the selected token only when generation continues. Token choice,
-stopping, buffering and completion are explicit parts of the same workflow.
+# 可视化方案
 
-| Title | First stage | Second stage | Third stage | Explanation | Lesson | After | Layout | Home |
+下表定义本课程的概览图。[可视化清单](visual-manifest.json)将额外的详细图示链接到相应的概念课程。每张图均具有显式 Markdown 图像标记，紧随声明的课程或实验章节中主题特定的解释之后，且具有无障碍标签、图注和适应宽度的尺寸设置。
+
+自回归生命周期位于第 1 课的**工作原理**中，并保持从第 2 课链接。其首 token 来自 Prefill；仅在继续生成时，后续 Decode 才处理选出的 token。Token 选择、停止、缓冲和完成均为同一工作流程的明确组成部分。
+
+| 标题 | 第一阶段 | 第二阶段 | 第三阶段 | 解释 | 课程 | 位于其后 | 布局 | 归属 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Artifact loading | Identify the complete bundle | Load, check and warm it | Accept the intended requests | Read downward through preparation. The configuration, tokenizer, weights, adapters and quantization must agree. A live process is not sufficient readiness; startup and warm-up remain separate from steady serving. | 1 | How it works | flow | lesson |
-| Prefill and decode | Prefill builds prompt KV | First token from prefill logits | Decode subsequent tokens | Read downward in event order. Prefill supplies the first output distribution; only if generation continues does a forward process the sampled token and append its KV. The spacing shows order, not measured time. | 2 | How it works | timeline | lesson |
-| KV capacity | Layer and KV-head dimensions | Bytes for stored tokens | Remaining request capacity | The arrows show the calculation: first derive bytes per token, then multiply by stored tokens. Admission also needs room for weights, workspaces, pools and overhead; the ideal KV formula is not total peak memory. | 4 | How it works | flow | lesson |
-| ISL and OSL matrix | Short ISL | Long ISL | Fixed concurrency per panel; repeat the matrix at other loads | Rows vary prompt length (ISL), and columns vary generated length (OSL). Each cell is a different workload; repeat the matrix at other concurrency or arrival rates rather than treating load as another cell. | 5 | How it works | matrix | lesson |
-| Service metrics | Submission, queue and prefill | First output token arrives | Later output tokens arrive | Read downward through observable events. TTFT ends at the first token; AIPerf ITL averages later latency per output-token interval. Protocol completion may occur after the last content token, and transport chunks do not necessarily identify individual tokens. | 7 | How it works | timeline | lesson |
-| Paged KV | Free physical blocks | Request block mappings | Release ownership; recycle | Follow allocation and release around the loop. Completion releases a request's ownership; a block returns to the free pool only when no active user or retention policy needs it. Partial final blocks still waste capacity. | 8 | How it works | cycle | lesson |
-| Continuous batching | Admit requests | Mix prefill and decode | Retire and refill | Follow one scheduling round downward, then repeat. Admission needs token budget and KV capacity; finished requests leave, making room for new work. Chunked prefill changes how prompt work shares rounds with decode. | 9 | How it works | cycle | lesson |
-| Prefix reuse | Exact token prefix | Cached KV blocks | Remaining prefill | Read downward only for an exact compatible hit. Reuse skips the matched complete prefix and computes the remaining prompt. A missing, expired or incompatible entry needs recomputation; a slow-tier hit also needs a justified restore. | 10 | How it works | flow | lesson |
-| Speculative decoding | Draft proposals | Target verification | Accept or recover | The draft proposes a sequence, and the target verifies its conditional choices. Accept only a consecutive prefix; at the first rejection, emit the valid recovery token and discard later proposals. Draft, verify and recovery costs all affect the result. | 13 | How it works | flow | lesson |
-| Inference placement | Replicas or partitions | Communication path | Latency and capacity | The arrows connect a placement choice to its communication and service consequences. Replicas handle independent requests; partitions cooperate within a request. More workers can improve fit while adding latency to token generation. | 14 | How it works | flow | lesson |
-| Serving stack | Client and metrics | Engine scheduler | H100 kernels and KV | Read downward through a request's execution layers. The client observes the service boundary, the engine schedules work and KV state, and the device executes kernels. Client metrics do not by themselves identify the internal bottleneck. | 6 | How it works | flow | lesson |
-| Disaggregation | Prefill workers | KV handoff | Decode workers | Read downward in the direction of the KV handoff: prefill produces state, transfer/reconstruction makes it available, and decode continues the request. Coordination can travel separately in either direction. Added handoff and queueing costs can exceed specialization gains. | 15 | How it works | flow | lesson |
-| Decoding policy | Scores become probabilities | Filter and select token | Apply stopping rule | Arrows show policy order. Apply the declared temperature and filtering before selection; greedy selection chooses the highest eligible score, while sampling draws from the eligible distribution. Append the chosen token and evaluate stopping rules before continuing. The policy and random-state convention determine the output contract. | 3 | How it works | flow | lesson |
-| Quantized representation | Values and chosen scales | Low-bit codes and metadata | Supported computation path | Read downward from representation to use. A scale and optional offset map values to limited codes. Storage contains both those codes and required metadata. A supported kernel reconstructs values or computes directly with the representation; rounding and clipping must remain within the quality contract. | 12 | How it works | flow | lesson |
-| Inference decision evidence | Fixed baseline and workload | One controlled candidate | Keep, reject or inconclusive | Arrows show evaluation order, not guaranteed improvement. Compare a candidate against fixed workload and output semantics, then check quality, latency, throughput, capacity and failure evidence. Keep only a supported improvement; reject a harmful change or remain inconclusive when evidence is insufficient. | 16 | How it works | flow | lesson |
-| Parallel generation and serving placement | Replicas: independent requests | Tensor group: one shared request | Pipeline: sequential stage ownership | Compare three ownership patterns, not three timed stages. Replicas hold complete models and split requests; tensor ranks share each operation; pipeline stages pass intermediate values onward. Combined TP8/PP2 placement has eight ranks per stage and two stages, while useful outputs are counted once. | 17 | How it works | comparison | lesson |
+| 制品加载 | 确定完整的制品集合 | 加载、检查及预热 | 接受预期请求 | 自上而下阅读准备流程。配置、分词器、权重、适配器及量化必须一致。进程活跃不足以证明就绪；启动与预热保持与稳态服务分离。 | 1 | 工作原理 | flow | lesson |
+| Prefill 和 Decode | Prefill 构建提示词 KV | 首 token 来自 Prefill logits | Decode 后续 token | 按事件顺序自上而下阅读。Prefill 提供首个输出分布；仅在继续生成时，前向计算才处理采样 token 并追加其 KV。间距表示顺序，而非实测时间。 | 2 | 工作原理 | timeline | lesson |
+| KV 容量 | 层数及 KV 头维度 | 已存储 token 的字节数 | 剩余请求容量 | 箭头表示计算过程：先推导单 token 字节数，然后乘以所存储的 token 数。接纳还需要为权重、工作区、内存池和开销留出空间；理想 KV 公式不等于总峰值内存。 | 4 | 工作原理 | flow | lesson |
+| ISL 和 OSL 矩阵 | 短 ISL | 长 ISL | 每个面板固定并发度；对其他负载重复矩阵 | 各行变化提示词长度（ISL），各列变化生成长度（OSL）。每个单元是不同的工作负载；在其他并发度或到达率下重复矩阵，而不是将负载视为另一个单元。 | 5 | 工作原理 | matrix | lesson |
+| 服务指标 | 提交、排队及 Prefill | 首个输出 token 到达 | 后续输出 token 到达 | 按可观测事件自上而下阅读。TTFT 结束于首 token；AIPerf ITL 对之后每个输出 token 间隔的延迟取平均。协议完成可能发生在最后内容 token 之后，传输数据块不一定能标识独立 token。 | 7 | 工作原理 | timeline | lesson |
+| 分页 KV | 空闲物理块 | 请求块映射 | 释放所有权并循环利用 | 沿循环跟踪分配和释放。完成时释放请求所有权；只有没有活跃用户或保留策略仍需该块时，才返回空闲池。最后的部分填充块仍会浪费容量。 | 8 | 工作原理 | cycle | lesson |
+| 连续组批 | 接纳请求 | 混合 Prefill 与 Decode | 移除并填补 | 自上而下跟踪一个调度轮次，然后重复。接纳需要 token 预算及 KV 容量；已完成的请求离开，为新工作腾出空间。分块 Prefill 改变提示词工作与 Decode 共享轮次的方式。 | 9 | 工作原理 | cycle | lesson |
+| 前缀复用 | 完全匹配的 token 前缀 | 缓存 KV 块 | 剩余 Prefill | 仅针对完全匹配的兼容命中，自上而下阅读。复用跳过匹配的完整前缀，并计算剩余提示词。缺失、过期或不兼容条目需要重计算；慢速层级命中还需要有充分理由的恢复。 | 10 | 工作原理 | flow | lesson |
+| 推测解码 | 草稿提议 | 目标验证 | 接受或恢复 | 草稿提出序列，目标模型验证其条件选择。仅接受连续前缀；首次拒绝时输出有效恢复 token，并丢弃后续提议。草稿、验证及恢复成本均影响结果。 | 13 | 工作原理 | flow | lesson |
+| 推理部署 | 副本或划分 | 通信路径 | 延迟和容量 | 箭头将部署选择与通信及服务后果联系起来。副本处理独立请求；划分后的组件在请求内协作。增加工作进程可提升容纳能力，但增加 token 生成延迟。 | 14 | 工作原理 | flow | lesson |
+| 服务软件栈 | 客户端及指标 | 引擎调度器 | H100 算子内核及 KV | 从上到下阅读请求的执行层。客户端观测服务边界，引擎调度工作与 KV 状态，设备执行算子内核。客户端指标本身无法确定内部瓶颈。 | 6 | 工作原理 | flow | lesson |
+| 阶段分离 | Prefill 工作进程 | KV 交接 | Decode 工作进程 | 自上而下按照 KV 交接方向阅读：Prefill 产生状态，传输/重建使其可用，Decode 继续处理请求。协调可以分别沿任一方向进行。额外的交接及排队成本可能超过专业化收益。 | 15 | 工作原理 | flow | lesson |
+| 解码策略 | 分数转化为概率 | 过滤并选择 token | 应用停止规则 | 箭头表示策略顺序。选择前应用声明的温度及过滤规则；贪心选择最高的符合条件的分数，采样从符合条件的分布中抽取。追加选中的 token，并在继续前评估停止规则。策略与随机状态约定决定输出约定。 | 3 | 工作原理 | flow | lesson |
+| 量化表示 | 数值与所选缩放因子 | 低比特编码与元数据 | 受支持的计算路径 | 从表示到使用自上而下阅读。缩放因子和可选偏移将数值映射到有限编码。存储包含这些编码及所需元数据。受支持的算子内核重建数值或直接使用这种表示进行计算；舍入与截断必须保持在质量约定范围内。 | 12 | 工作原理 | flow | lesson |
+| 推理决策证据 | 固定基线与工作负载 | 单个受控候选 | 保留、拒绝或无法得出结论 | 箭头表示评估顺序，而不是保证改善。比较候选方案与固定工作负载及输出语义，然后检查质量、延迟、吞吐量、容量和失败证据。仅保留有证据支持的改善；拒绝有害改动，或在证据不足时保持无结论。 | 16 | 工作原理 | flow | lesson |
+| 并行生成与服务部署 | 副本：独立请求 | 张量组：共享同一请求 | 流水线：顺序阶段所有权 | 比较三种所有权模式，而非三个计时阶段。副本持有完整模型并拆分请求；张量 rank 共享每项运算；流水线阶段将中间值向后传送。组合 TP8/PP2 部署每阶段有 8 个 rank，共两个阶段，而有用输出仅统计一次。 | 17 | 工作原理 | comparison | lesson |
+

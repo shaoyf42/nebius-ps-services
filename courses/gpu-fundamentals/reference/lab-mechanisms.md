@@ -1,72 +1,47 @@
-# Lab mechanisms and evidence
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-fundamentals/reference/lab-mechanisms.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-## Lab 11: distinguish inactive lanes from idle block slots
+<a name="lab-mechanisms-and-evidence"></a>
 
-Objective: explain two different reasons why a GPU can have unused capacity.
-The [scheduler lab](../labs/11_scheduler_tail.py) contains an executable
-Python lane-work model and a separate measured H100 grid-tail experiment.
-They answer different questions; neither substitutes for the other.
+# 实验机制与证据
 
-### Predict the lane-work model
+<a name="lab-11-distinguish-inactive-lanes-from-idle-block-slots"></a>
 
-Imagine 64 tasks. Half repeat the same loop body 20 times; half repeat it four
-times. The useful work is `32 × 20 + 32 × 4 = 768` lane-iterations in either
-ordering. A warp can stop issuing this common loop only after the lane with the
-most iterations exits. With alternating long/short lanes, both warps issue 20 iterations.
-That provides `2 × 20 × 32 = 1280` lane-opportunities, of which 768 are useful:
-60 percent modeled utilization. With one all-long warp and one all-short warp,
-the warp issue counts are 20 and four: 768 opportunities, all useful.
+## 实验 11：区分不活动的通道与空闲的线程块槽位
 
-| Ordering | Useful lane-iterations | Warp loop iterations | Modeled utilization |
+目标：解释 GPU 可能存在未使用容量的两种不同原因。[调度器实验](../labs/11_scheduler_tail.py)包含可执行的 Python 通道工作模型，以及独立的 H100 网格尾部实测实验。二者回答不同问题，互相不能替代。
+
+<a name="predict-the-lane-work-model"></a>
+
+### 预测通道工作模型
+
+想象 64 个任务。其中一半重复相同循环体 20 次；另一半重复 4 次。在两种排列中，有效工作量均为 `32 × 20 + 32 × 4 = 768` 次通道迭代。只有当迭代次数最多的通道退出时，线程束才能停止发射这个公共循环。长短通道交替排列时，两组线程束均发射 20 次迭代。这样提供 `2 × 20 × 32 = 1280` 次通道机会，其中 768 次有效：模型利用率为 60%。若一个线程束全部为长循环，另一个全部为短循环，线程束发射次数分别是 20 次和 4 次：768 次机会全部有效。
+
+| 排列 | 有效通道迭代数 | 线程束循环迭代数 | 模型利用率 |
 | --- | --- | --- | --- |
-| Alternating 20,4 across two warps | 768 | 40 | 60% |
-| One 20-iteration warp, one 4-iteration warp | 768 | 24 | 100% |
+| 20,4 在两个线程束间交替 | 768 | 40 | 60% |
+| 一个迭代 20 次的线程束，一个迭代 4 次的线程束 | 768 | 24 | 100% |
 
-These are exact answers under the stated model, not measured H100 speedups.
-This model applies to a common loop with per-lane exits. Two different branch
-bodies generally require issuing each path under its own mask: their costs
-cannot simply be replaced by the maximum loop length. Compilers can also
-predicate short branches. Independent thread scheduling does not eliminate
-these instruction and active-mask effects. See the official
-[control-flow discussion](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/#control-flow).
+这是声明模型下的精确答案，并非 H100 实测速比。该模型适用于各通道可单独退出的公共循环。两个不同分支体通常需要在各自掩码下发射每条路径：其成本不能简单地用最大循环长度代替。编译器也可以对短分支使用谓词执行。独立线程调度并不会消除这些指令与活动掩码效应。请参阅官方[控制流讨论](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/#control-flow)。
 
-### Run and interpret the GPU experiment
+<a name="run-and-interpret-the-gpu-experiment"></a>
 
-1. Predict the values above. After completing Lesson 6's occupancy explanation,
-   run Lab 11 through the course single-GPU launcher as shown in the
-   [smoke runbook](cluster-smoke-test.md).
-2. Read `lane_work_model.mixed` and `lane_work_model.grouped`. They must have
-   equal useful work; only modeled issue cost changes.
-3. Separately inspect `cases`. The Triton GPU kernel performs uniform work
-   per program while grid size crosses one and two estimated resident-slot
-   boundaries. CUDA events measure these kernels, not the lane-work model.
-4. Compare a full wave with one additional block. A nearly empty final wave
-   can increase duration even though the work inside every block is uniform.
-   Check all-program reference correctness before interpreting timing.
-5. Confirm residency with compiler resource output and Nsight. The simple
-   resource calculation is a planning estimate: register allocation granularity,
-   achieved residency and scheduling can differ from the estimate.
+### 运行并解读 GPU 实验
 
-Retain the modeled utilization, estimated resident slots, grid sizes, correct
-output checks, and timing distributions in separate columns. Do not label the
-model as branch efficiency or use the timing ratio as a measured divergence
-penalty. In the Custom CUDA course, Lab 06 supplies real divergent and grouped
-kernels, independent references, grouping-only timing, and end-to-end timing
-including pack/scatter; it is an optional later follow-on, not a Fundamentals
-prerequisite or a copied runtime dependency.
+1. 预测上述数值。学完第 6 课的占用率解释之后，按照[冒烟测试手册](cluster-smoke-test.md)使用课程单 GPU 启动器运行实验 11。
+2. 读取 `lane_work_model.mixed` 和 `lane_work_model.grouped`。二者必须具有相同的有效工作量；只有模型发射成本改变。
+3. 单独检查 `cases`。Triton GPU 内核对每个程序执行一致的工作，而网格规模跨过估算的一倍和两倍驻留槽位边界。CUDA 事件测量这些内核，而不是通道工作模型。
+4. 将满波次与额外添加一个块的情况比较。即使每块内部工作均匀，几乎为空的最后一波也可能增加持续时间。在解读计时之前检查所有程序的参考正确性。
+5. 使用编译器资源输出和 Nsight 确认驻留。简单资源计算是规划估计：寄存器分配粒度、实测驻留和调度可能不同于估计。
 
-### Review and failure analysis
+在不同列中保存模型利用率、估算驻留槽位、网格大小、正确输出检查和计时分布。不要将该模型标记为分支效率，或将计时比视作实测分歧惩罚。自定义 CUDA 课程中的实验 06 提供真实分歧和分组内核、独立参考、仅分组的计时，以及含打包/分散（pack/scatter）的端到端计时；它是后续选修内容，而非基础课的前置条件或复制的运行时依赖。
 
-In a later experiment that actually groups GPU work, improved modeled
-utilization can coexist with worse end-to-end time if grouping adds memory
-traffic or leaves a few expensive blocks at the end. Fundamentals Lab 11 does
-not measure grouping cost.
-The model intentionally excludes grouping cost, memory stalls, compiler choices
-and block scheduling. It supports a hypothesis, not an optimization decision.
-If a tiny grid-tail difference disappears inside measurement variance, report
-that result rather than manufacturing a cliff.
+<a name="review-and-failure-analysis"></a>
 
-Review answer: improve lane similarity for the modeled loop; improve work
-distribution or grid coverage for a tail wave. Raising occupancy alone proves
-neither remedy. Use the diagram of SIMT masks for the first question and the
-execution/tail diagram for the second.
+### 复查和故障分析
+
+在之后实际对 GPU 工作分组的实验中，如果分组增加内存流量或给末尾留下少数昂贵的块，模型利用率改善可与端到端耗时变差同时存在。基础实验 11 不测量分组成本。
+该模型故意排除分组成本、内存停顿、编译器选择和线程块调度。它支持假设，而非优化决策。
+如果微小的网格尾部差异淹没在测量波动中，则应报告这个结果，而非人为制造性能断崖。
+
+复习答案：对模型循环提高通道相似性；对尾部波次改善工作分布或网格覆盖率。仅提高占用率无法证明任一方法有效。第一个问题使用 SIMT 掩码图，第二个问题使用执行/尾部图。
+

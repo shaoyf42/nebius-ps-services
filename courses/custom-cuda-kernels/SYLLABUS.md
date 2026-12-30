@@ -1,65 +1,77 @@
-# Syllabus
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/custom-cuda-kernels/SYLLABUS.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-For a tensor-reading refresher, use [PyTorch for GPU Performance Engineering](../pytorch-gpu-performance-engineering/index.html), a concise visual course with commented examples and no labs.
+<a name="syllabus"></a>
 
-## Hardware routes
+# 教学大纲
 
-The **base route** uses two workers with one H100 each. Its TCP/IP inter-node path is not representative of GPU-fabric optimization; run single-GPU exercises there.
+需要复习张量时，请阅读 [面向 GPU 性能工程的 PyTorch](../pytorch-gpu-performance-engineering/COURSE.md)，这是一门含注释示例、无实验的简明可视化课程。
 
-This course has no multi-node executable labs. Hopper thread-block clusters in Lab 10 operate inside one GPU and remain in the base route. Use [Advanced Labs: Multi-GPUs Multi-Nodes communication optimization](../advanced-gpu-communication/index.html) for cross-GPU practice.
+<a name="hardware-routes"></a>
 
-Lab preparation creates private log directories before any `sbatch` submission; Slurm writes `results/<lab>/logs/<job>.out` and `.err`. Result JSON remains the authoritative experiment record. `small` and `large` select workload presets, independently of the baseline/candidate choice. Qualification, modeling and fixed server experiments can use identical effective parameters in both profiles; read the lab guide and result configuration before comparing them.
+## 硬件路线
 
-Before the first experiment, read the [GPU Performance Tools](../gpu-performance-tools/index.html) course. Existing lesson and executable lab IDs remain stable. Each lab applies measure → inspect → predict → change one variable → measure again → explain.
+**基础路线**使用两个 worker，各有一张 H100。节点间 TCP/IP 路径不能代表 GPU 互连网络优化；请在此运行单 GPU 练习。
 
-Estimated guided time: **36 hours**.
+本课程没有多节点可执行实验。实验 10 的 Hopper 线程块集群在同一 GPU 内运行，仍属于基础路线。跨 GPU 实践使用 [进阶实验：多 GPU 多节点通信优化](../advanced-gpu-communication/COURSE.md)。
 
-## Learning progression
+实验准备在提交任何 `sbatch` 之前创建私有日志目录；Slurm 写入 `results/<lab>/logs/<job>.out` 和 `.err`。结果 JSON 仍为权威实验记录。`small` 和 `large` 选择工作负载预设，与基线/候选选择独立。验证、建模和固定服务器实验可能在两个配置中使用相同有效参数；比较前请阅读实验指南及结果配置。
 
-Begin with the first lesson's **Objective**, then read **How it works** and its workflow diagram. It defines the subject, explains why it matters and how it works, and walks through a small example before introducing detailed engineering requirements. No prior CUDA or model-training expertise is assumed in that introduction. The specialized courses still use Fundamentals and Optimizations as their practical prerequisites.
+在首次实验前阅读 [GPU 性能工具](../gpu-performance-tools/COURSE.md) 课程。现有课程与可执行实验 ID 保持稳定。每个实验遵循：测量 → 检查 → 预测 → 改变一个变量 → 重新测量 → 解释。
 
-Every lesson follows **Objective → How it works → Practice → Mental model**. Before practical work, follow [Lab Preparation](../lab-guide.html#lab-preparation), read the single setup command's completion summary, then follow the lesson route. Each lesson’s Practice section identifies the activity and links to its lab. The lab introduces its purpose, presents its source, and provides Run and Check your results commands. Use the syllabus to distinguish a reading preview from full execution.
+预计指导学习时间：**36 小时**。
 
-Begin with the library-first decision and a reproducible SM90 build. Write one correct vector kernel, learn validation/profiling, then build fusion, memory and reduction skills. Establish resource limits before diagnosing tails, combine mechanisms in pipelines and RMSNorm, and complete acceptance before optional Hopper and Tile branches.
+<a name="learning-progression"></a>
 
-Follow the base lesson group first, then the separate advanced group below. Lab numbers are identifiers, not the execution order;
-use each lesson's assigned activity and the lab guide's prerequisites. A preview
-means inspecting the explanation or code without running an advanced experiment.
-Return to a repeated lab when the later lesson adds a new interpretation or check.
+## 学习进度
 
-| Part | Lessons | Practical outcome |
+从第一课的**目标**开始，再读**工作原理**及其流程图。它定义主题、解释重要性与工作原理，并在介绍详细工程要求前讲解一个小示例。入门介绍不要求已有 CUDA 或模型训练经验。专项课程仍以 GPU 基础和 GPU 性能优化作为实践先决条件。
+
+每课遵循 **目标 → 工作原理 → 实践 → 心智模型**。实践前，依照 [实验准备](../README.md#lab-preparation)，阅读单条安装命令的完成摘要，再按课程路线进行。每课的实践部分指明活动并链接相应实验。实验介绍目的、展示源码并给出运行和检查结果的命令。使用教学大纲区分阅读预习和完整执行。
+
+从库优先决策和可复现 SM90 构建开始。编写一个正确的向量内核，学习验证与性能分析，再积累融合、内存和归约技能。诊断尾部之前先确定资源限制，在流水线和 RMSNorm 中组合多种机制，并在可选 Hopper 与 Tile 分支之前完成验收。
+
+先完成基础课组，再完成下方独立进阶组。实验编号是标识符，并非执行顺序；按每课分配的活动与实验指南的先决条件执行。预习表示检查说明或代码，不运行进阶实验。后续课程增加新的解释或检查时，重新使用相应实验。
+
+| 部分 | 课程 | 实践成果 |
 | --- | --- | --- |
-| Decision, build and safety | 1–4 | Define the operation, build, validate indexing and learn the tool sequence |
-| Data movement and cooperation | 5–8 | Fuse, coalesce, reduce and reuse shared-memory tiles |
-| Resources and composition | 9–13 | Reason about residency/tails and compose pipelines, libraries and RMSNorm |
-| Core acceptance | 14 | Make a correctness/safety/performance/maintenance decision |
-| Optional advanced branches | 15–16 | Evaluate Hopper mechanisms and CUDA Tile without gating core completion |
+| 决策、构建与安全 | 1–4 | 定义操作、构建、验证索引并学习工具顺序 |
+| 数据搬运与协作 | 5–8 | 融合、合并访问、归约并复用共享内存分块 |
+| 资源与组合 | 9–13 | 推理驻留与尾部，并组合流水线、库及 RMSNorm |
+| 核心验收 | 14 | 做出正确性/安全性/性能/维护决策 |
+| 可选进阶分支 | 15–16 | 评估 Hopper 机制和 CUDA Tile，不影响核心课程完成 |
 
-## Lesson-by-lesson route
+<a name="lesson-by-lesson-route"></a>
 
-| Lesson | Topic | Competency to build | Practice at this stage |
+## 逐课路线
+
+| 课程 | 主题 | 培养的能力 | 本阶段实践 |
 | --- | --- | --- | --- |
-| 1 | Custom kernel decision making | Reject custom ownership unless maintained paths leave an important gap | Library-first worksheet; run Lab 01 in Lesson 3 |
-| 2 | CUDA compilation and execution targets | Build a reproducible SM90 program and verify the allocated device | Lab 13 |
-| 3 | Kernel indexing and execution safety | Map elements to threads with complete bounds and error checks | Lab 01 |
-| 4 | Kernel correctness and performance evidence | Validate outputs and safety before collecting focused profiler evidence | Revisit Lab 01 with the lab launcher’s sanitizer and profiler selections |
-| 5 | Elementwise kernel fusion | Remove intermediate traffic while preserving the elementwise operation | Lab 02 |
-| 6 | Memory layout and tiled transposition | Use shared tiles to coalesce both sides of a transpose | Lab 03 |
-| 7 | Parallel reductions | Compare aggregation and synchronization against a maintained reduction baseline | Lab 04 |
-| 8 | Neighborhood reuse and boundary handling | Load shared interiors and halos without violating boundary semantics | Lab 05 |
-| 9 | Kernel resource use and occupancy | Connect block size and compiler resources to residency and spills | Lab 07 |
-| 10 | Parallel workload balance | Separate divergence, unequal block work and partial scheduling waves | Lab 06 |
-| 11 | Asynchronous memory pipelines | Protect producer/consumer dependencies in a double-buffered copy pipeline | Lab 08 |
-| 12 | Matrix multiplication and output fusion | Reuse maintained GEMM machinery while evaluating an epilogue composition | Lab 09 |
-| 13 | Residual connections and normalization | Compose residual fusion and row reduction with explicit numerical limits | Lab 11 |
-| 14 | Kernel acceptance and integration | Accept or reject a candidate using kernel and end-to-end evidence | Lab 12 three-trial acceptance |
-| 15 | Advanced GPU data movement and cooperation | Qualify optional cluster/TMA concepts beyond the portable core | Optional Lab 10; extensions separately qualified |
-| 16 | Tile-level kernel programming | Evaluate an optional tile abstraction without changing the core toolchain | Optional isolated CUDA Tile design experiment |
+| 1 | 自定义内核决策 | 除非有维护保障的路径留下重要缺口，否则不承担自定义责任 | 库优先工作表；第 3 课运行实验 01 |
+| 2 | CUDA 编译与执行目标 | 构建可复现的 SM90 程序并验证分配的设备 | 实验 13 |
+| 3 | 内核索引与执行安全 | 通过完整边界与错误检查将元素映射到线程 | 实验 01 |
+| 4 | 内核正确性与性能证据 | 收集针对性的性能分析证据前，验证输出和安全性 | 使用实验启动器的 Sanitizer 与性能分析器选项重新运行实验 01 |
+| 5 | 逐元素内核融合 | 保持逐元素操作的同时消除中间流量 | 实验 02 |
+| 6 | 内存布局与分块转置 | 使用共享分块合并转置两侧的访存 | 实验 03 |
+| 7 | 并行归约 | 与有维护保障的归约基线比较聚合与同步 | 实验 04 |
+| 8 | 邻域复用与边界处理 | 在不违反边界语义的情况下加载共享内部区域及 halo | 实验 05 |
+| 9 | 内核资源使用与占用率 | 联系线程块大小及编译器资源与驻留和溢出 | 实验 07 |
+| 10 | 并行工作负载均衡 | 区分分歧、不均等的块工作量和非满调度波次 | 实验 06 |
+| 11 | 异步内存流水线 | 保护双缓冲复制流水线中的生产者/消费者依赖 | 实验 08 |
+| 12 | 矩阵乘法与输出融合 | 复用有维护保障的 GEMM 实现并评估尾处理组合 | 实验 09 |
+| 13 | 残差连接和归一化 | 在明确数值限制下组合残差融合与行归约 | 实验 11 |
+| 14 | 内核验收和集成 | 用内核和端到端证据接受或拒绝候选方案 | 实验 12 三次试验验收 |
+| 15 | 进阶 GPU 数据搬运与协作 | 验证可移植核心范围之外的可选集群/TMA 概念 | 可选实验 10；拓展单独验证 |
+| 16 | 分块级内核编程 | 在不改变核心工具链的情况下评估可选分块抽象 | 可选的隔离 CUDA Tile 设计实验 |
 
-## Readiness checkpoints
+<a name="readiness-checkpoints"></a>
 
-After Lesson 4, demonstrate a correct edge case, understand what memcheck establishes and choose one profiling question. Revisit racecheck/synccheck when shared-memory cooperation appears. After Lesson 10, distinguish resource capacity from uneven work. Lesson 14 completes the required single-H100 path; Lessons 15–16 are optional and are not prerequisites for RMSNorm or the capstone.
+## 就绪检查点
 
-## Completion
+完成第 4 课后，演示一个正确的边缘情况，理解 memcheck 能证明什么，并选择一个性能分析问题。出现共享内存协作时重新使用 racecheck/synccheck。第 10 课后，区分资源容量与不均匀工作量。第 14 课完成必需的单 H100 路径；第 15–16 课是可选的，并非 RMSNorm 或综合实验的先决条件。
 
-Required acceptance is single-GPU CUDA C++20. Preserve reference tests, relevant sanitizer results, focused profiler evidence and independent uninstrumented trials. Distributed CUDA/NCCL remains outside this course.
+<a name="completion"></a>
+
+## 完成
+
+必需验收为单 GPU CUDA C++20。保留参考测试、相关 Sanitizer 结果、有针对性的性能分析证据和独立未插桩试验。分布式 CUDA/NCCL 仍不在本课程范围内。
+

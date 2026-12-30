@@ -1,92 +1,97 @@
-# Glossary
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-optimizations/GLOSSARY.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-- **Algorithmic bandwidth** — Logical collective payload divided by operation time, using a declared unit convention.
-- **Aliasing** — Two pointers or tensor views referring to overlapping storage; it changes safe read/write ordering.
-- **Amdahl bound** — The maximum end-to-end gain possible when only one fraction of the critical path is accelerated.
-- **Arithmetic intensity (AI)** — Work divided by data movement for the same boundary, expressed in FLOP/byte. An algorithmic estimate and a profiler's measured traffic are different quantities and must be labeled.
-- **Backpressure** — A producer wait imposed when bounded slots are still owned by transfers or consumers.
-- **Baseline** — The frozen, correct workload and environment against which one controlled change is compared.
-- **Benchmark configuration** — The workload, correctness tolerance, timed operations and success metric held fixed during a comparison.
-- **BF16** — Bfloat16, a 16-bit floating-point format with FP32-like exponent range and fewer significand bits.
-- **Collation** — Combining individual examples into the batch structure consumed by the model.
-- **Compiler guard** — A runtime check of assumptions used by compiled code, such as tensor shape or dtype; a failed guard can cause recompilation.
-- **Copy engine** — Dedicated transfer hardware that moves bytes without executing the copy as a kernel on streaming multiprocessors.
-- **CPU timer** — A host-side clock used to measure elapsed time; GPU completion must be established before stopping it when timing a complete GPU request.
-- **CPU/GPU pipeline** — Dependent host preparation, transfer, device computation and output stages; optimizing only a kernel may leave the end-to-end bottleneck unchanged.
-- **Critical path** — The dependency chain that determines completion time.
-- **CUDA event** — A stream-ordered marker used to track completion or enforce dependencies; timing-enabled events can measure elapsed intervals.
-- **CUDA Graph** — A reusable graph of operations and dependencies, created explicitly or through stream capture and instantiated for launch. This course's PyTorch capture retains compatible shapes and referenced storage.
-- **CUDA stream** — An ordered sequence of device operations; callers must respect dependencies across streams and buffer lifetimes until completion.
-- **D2H** — Device-to-host transfer; copying GPU results to CPU-accessible memory.
-- **DCGM** — NVIDIA Data Center GPU Manager, which provides health, job, and interval telemetry; its averages do not identify a source operator or kernel.
-- **DCGM Exporter** — An operator-owned service that exposes selected DCGM fields for Prometheus; it provides time-series telemetry, not source-level attribution.
-- **Distribution** — Multiple measurements summarized with median and tail or dispersion information rather than a single sample.
-- **DMA-BUF** — A Linux kernel mechanism for sharing buffers between device drivers; support must be established for the intended GPU and network path.
-- **Drain** — Completion of all required asynchronous work and consumers before a loop is declared complete.
-- **Eager execution** — Running PyTorch operations as the program reaches them, without first compiling a larger sequence.
-- **Effective workload TFLOP/s** — Declared useful floating-point operations divided by elapsed time. It is an application estimate, not hardware peak throughput or a count of all issued instructions.
-- **Egress stream** — A CUDA stream dedicated here to copying completed GPU outputs toward the CPU.
-- **Epilogue** — Work applied to matrix-accumulation results before final storage.
-- **Exposed communication** — Collective time that remains on the critical path after any useful overlap.
-- **Fabric** — The connected links and switches carrying traffic among endpoints.
-- **FP32** — 32-bit floating point; storage dtype and the arithmetic used by an operation must be distinguished.
-- **FP64** — 64-bit floating point, offering greater precision and range at a higher storage cost than FP32.
-- **Fusion** — Combining operations so intermediate traffic or launch overhead is reduced.
-- **GEMM** — General matrix multiplication, often expressed as C = alpha × A × B + beta × C.
-- **GID** — Global identifier used in RDMA addressing; modern NCCL selects RoCE GIDs dynamically.
-- **Good benchmark** — Equivalent work measured with explicit correctness checks and specified timed operations.
-- **GPUDirect RDMA** — Qualified NIC access to GPU memory without a host staging copy for the payload.
-- **Graph break** — A point where PyTorch cannot represent code in one compiler graph and resumes Python execution. This is distinct from CUDA stream capture, although it can reduce optimization opportunities.
-- **Graph-private pool** — Memory retained at stable virtual addresses for CUDA Graph capture and replay.
-- **HCA** — Host channel adapter; an RDMA-capable network adapter, whose device name differs from an IP-interface name.
-- **Host-to-device transfer** — Copying input bytes from CPU-accessible memory into GPU memory; distinct from submitting the command that starts a kernel.
-- **In-place / out-of-place** — Whether the collective result reuses input storage or uses distinct output storage.
-- **Inactive split bytes** — Allocator-reserved bytes in split blocks that are not currently serving a live allocation; useful fragmentation evidence only in context.
-- **Inductor** — PyTorch's default compiler backend for many `torch.compile` workflows.
-- **InfiniBand** — A switched network architecture supporting RDMA with compatible adapters, links and a subnet manager.
-- **Kernel launch-bound** — Dominated by dispatch overhead rather than device execution.
-- **Layout** — The mapping from logical tensor indices to storage addresses.
-- **Limiter** — The resource or dependency most constraining the declared workload boundary under the measured conditions.
-- **Maintained library** — A supported implementation such as cuBLAS, cuDNN, CUB/CCCL or CUTLASS that should be evaluated before owning a custom implementation.
-- **Materialization** — Writing an intermediate result into storage rather than keeping it within an executing kernel.
-- **MLPerf** — MLCommons benchmark suites with defined scenarios, quality targets, rules, and result checks; an informal course run is not an MLPerf result.
-- **MPI / PMIx** — Message Passing Interface and Process Management Interface for Exascale, respectively; MPI supports communication between processes, while PMIx supports process-management integration. The site must qualify MPI launch compatibility with Slurm.
-- **NCCL** — NVIDIA Collective Communications Library, software implementing GPU collectives and point-to-point communication using available topology-aware paths.
-- **NCCL Tests** — NVIDIA collective microbenchmarks used to sweep operations and message sizes independently of framework scheduling.
-- **NCCL transport** — The selected communication path, such as Socket or the IB transport that can use InfiniBand or RoCE.
-- **NIC** — Network interface controller connecting a host to a network.
-- **Normalized bus bandwidth** — NCCL Tests' collective-specific scaling of algorithmic bandwidth, not measured NIC wire traffic.
-- **Nsight Compute** — A kernel profiler used for selected-kernel metrics, including roofline, traffic, instruction, scheduler, stall, and occupancy evidence.
-- **Nsight Systems** — A system profiler used to inspect the temporal relationship among CPU work, CUDA APIs, kernels, copies, synchronization, NVTX ranges, and communication.
-- **Numerical tolerance** — The allowed difference between a result and its reference, usually stated with absolute and relative error bounds.
-- **`nvbandwidth`** — NVIDIA's copy-path utility for measuring declared host/device and device/device bandwidth or latency cases.
-- **NVLink** — A high-bandwidth interconnect between supported GPU endpoints; not a generic server-network configuration switch.
-- **NVSwitch** — Switching hardware connecting endpoints within a supported NVLink fabric; different from an InfiniBand switch.
-- **NVTX** — NVIDIA Tools Extension Library, an annotation API for semantic markers and ranges that connect profiler timelines to application phases such as input, forward, backward, prefill, or decode. It does not synchronize or time GPU work by itself.
-- **Occupancy** — Active warps relative to the SM limit; one diagnostic dimension, not an optimization target by itself.
-- **Padding** — Adding unused or neutral values to reach a selected shape while preserving the intended result.
-- **Pinned buffer** — Page-locked host memory used for asynchronous host/device transfers; pinning and allocation have costs.
-- **Prefetch** — Preparing future batches before the consumer requests them.
-- **PyTorch Profiler** — The framework profiler that attributes CPU and CUDA activity, calls, shapes, memory, and stacks to PyTorch operators.
-- **Queue depth** — The amount of queued or outstanding work: prepared batches in an input pipeline, or submitted transfers awaiting completion in an RDMA queue.
-- **Queue pair (QP)** — Adapter send/receive work queues; changing their count can affect flow distribution and overhead.
-- **Rank** — The index identifying one process in a distributed application.
-- **Rank skew** — Different participants arriving at a collective at different times, exposing waiting that is not cable-transfer time.
-- **RDMA** — Remote direct memory access using supported network hardware and registered memory; not assumed by this course.
-- **Registration** — Establishing the memory region, permissions and mapping that an adapter may use for data transfer.
-- **Reserved bytes** — CUDA memory held by the framework allocator, including both live allocations and eligible cached space retained for reuse.
-- **RoCE** — RDMA over Converged Ethernet; an RDMA transport over a suitably configured Ethernet fabric.
-- **Roofline model** — A plot of achieved FLOP/s against arithmetic intensity with memory-bandwidth and compute ceilings. It classifies a measured kernel or boundary; it does not prove the end-to-end bottleneck.
-- **SM** — Streaming multiprocessor, the GPU unit that schedules warps and contains registers, shared memory, and execution resources.
-- **Speedup** — Baseline time divided by candidate time for an equivalent declared boundary.
-- **Starvation** — A wait caused by the next required input batch not being ready.
-- **Strong scaling** — Adding ranks while total useful work remains fixed.
-- **Synchronization** — A dependency or wait that ensures required work has completed before dependent work proceeds.
-- **Tail wave** — A final scheduling wave with fewer blocks than available execution slots.
-- **Tensor Core** — Specialized matrix-multiply-accumulate hardware used only when an eligible operation, dtype, shape, and software kernel select it.
-- **Throughput** — Completed useful work per unit time, defined only after the unit and boundary are declared.
-- **Tile** — A smaller region of data handled cooperatively by an implementation.
-- **`torch.compile()`** — A PyTorch entry point that captures supported operations and generates optimized execution; compilation costs, graph breaks and recompilation can affect the outcome.
-- **Unnecessary synchronization** — A wait that delays submission or prevents useful overlap without being required at that point.
-- **Warm-up** — Untimed execution used to exclude initialization, compilation, allocation, and cache setup according to a declared policy.
-- **Weak scaling** — Adding ranks while useful work per rank remains fixed, increasing total work.
+<a name="glossary"></a>
+
+# 术语表
+
+- **算法带宽（Algorithmic bandwidth）** — 按声明的单位约定，用逻辑集合通信有效载荷除以操作时间。
+- **别名（Aliasing）** — 两个指针或张量视图引用重叠存储；它改变安全读写顺序。
+- **阿姆达尔上界（Amdahl bound）** — 仅加速关键路径中的某一部分时可能获得的最大端到端收益。
+- **算术强度（AI）** — 同一边界内的工作量除以数据移动量，以 FLOP/byte 表示。算法估算和性能分析器测量的流量是不同量，必须加以标注。
+- **反压（Backpressure）** — 有界槽位仍被传输或消费者占用时，对生产者施加的等待。
+- **基线（Baseline）** — 固定且正确的工作负载与环境，用于比较单一受控改动。
+- **基准测试配置（Benchmark configuration）** — 比较期间固定的工作负载、正确性容差、计时操作和成功指标。
+- **BF16** — Bfloat16，16 位浮点格式，指数范围类似 FP32，但有效数位更少。
+- **整理（Collation）** — 将单独样本组合为模型消费的批次结构。
+- **编译器守卫（Compiler guard）** — 对编译代码所用假设（如张量形状或 dtype）的运行时检查；守卫失败可能导致重新编译。
+- **拷贝引擎（Copy engine）** — 无需将拷贝作为内核在流式多处理器上执行即可移动字节的专用传输硬件。
+- **CPU 计时器（CPU timer）** — 用于测量经过时间的主机侧时钟；计时完整 GPU 请求时，停止前必须确定 GPU 已完成。
+- **CPU/GPU 流水线** — 相互依赖的主机准备、传输、设备计算和输出阶段；仅优化内核可能无法改变端到端瓶颈。
+- **关键路径（Critical path）** — 决定完成时间的依赖链。
+- **CUDA 事件（CUDA event）** — 按流排序的标记，用于跟踪完成或强制依赖；启用计时的事件可测量经过时间间隔。
+- **CUDA Graph** — 可复用的操作与依赖图，通过显式创建或流捕获构建并实例化以供启动。本课程中的 PyTorch 捕获保持兼容形状与引用存储。
+- **CUDA 流（CUDA stream）** — 有序设备操作序列；调用者必须遵守跨流依赖及直至完成的缓冲区生命周期。
+- **D2H** — 设备到主机传输；将 GPU 结果拷贝到 CPU 可访问内存。
+- **DCGM** — NVIDIA Data Center GPU Manager，提供健康、作业和区间遥测；其平均值无法识别源算子或内核。
+- **DCGM Exporter** — 由运营者管理的服务，向 Prometheus 暴露选定 DCGM 字段；提供时间序列遥测而非源码级归因。
+- **分布（Distribution）** — 使用中位数和尾部或离散程度信息汇总多个测量，而非单一样本。
+- **DMA-BUF** — 在设备驱动之间共享缓冲区的 Linux 内核机制；必须证实支持目标 GPU 和网络路径。
+- **排空（Drain）** — 在声明循环完成前完成全部必要异步工作与消费者操作。
+- **即时执行（Eager execution）** — 程序执行到 PyTorch 操作时运行它们，而不先编译更大序列。
+- **有效工作负载 TFLOP/s** — 声明的有用浮点运算数量除以经过时间。是应用估算值，而非硬件峰值吞吐量或全部发出指令的计数。
+- **输出流（Egress stream）** — 此处专用于向 CPU 拷贝已完成 GPU 输出的 CUDA 流。
+- **尾处理（Epilogue）** — 对矩阵累加结果应用的、最终存储前的工作。
+- **暴露通信（Exposed communication）** — 经过有用重叠之后仍处于关键路径上的集合通信时间。
+- **互连网络（Fabric）** — 在端点间承载流量的相互连接的链路与交换机。
+- **FP32** — 32 位浮点；必须区分存储 dtype 与操作所使用的算术。
+- **FP64** — 64 位浮点，比 FP32 提供更高精度与范围，但存储成本更高。
+- **融合（Fusion）** — 组合操作以减少中间流量或启动开销。
+- **GEMM** — 通用矩阵乘法，常表示为 C = alpha × A × B + beta × C。
+- **GID** — 用于 RDMA 寻址的全局标识符；现代 NCCL 动态选择 RoCE GID。
+- **良好基准测试（Good benchmark）** — 具有显式正确性检查、明确计时操作的等价工作测量。
+- **GPUDirect RDMA** — 经验证的 NIC 访问 GPU 内存方式，有效载荷无需主机暂存拷贝。
+- **图断裂（Graph break）** — PyTorch 无法在单个编译器图中表示代码并恢复 Python 执行的位置。它不同于 CUDA 流捕获，尽管可能减少优化机会。
+- **图私有内存池（Graph-private pool）** — 为 CUDA Graph 捕获和重放保留于稳定虚拟地址的内存。
+- **HCA** — 主机通道适配器；支持 RDMA 的网络适配器，其设备名不同于 IP 接口名。
+- **主机到设备传输（Host-to-device transfer）** — 将输入字节从 CPU 可访问内存拷贝到 GPU 内存；不同于提交启动内核的命令。
+- **原地 / 非原地（In-place / out-of-place）** — 集合通信结果是否复用输入存储，或使用独立输出存储。
+- **非活跃分割字节（Inactive split bytes）** — 分配器保留的分割块中目前不服务于存活分配的字节；仅在结合上下文时是有用的碎片化证据。
+- **Inductor** — 许多 `torch.compile` 工作流程的 PyTorch 默认编译器后端。
+- **InfiniBand** — 支持 RDMA 的交换式网络架构，具有兼容适配器、链路与子网管理器。
+- **内核启动受限（Kernel launch-bound）** — 由分派开销而非设备执行主导。
+- **布局（Layout）** — 从逻辑张量索引到存储地址的映射。
+- **限制因素（Limiter）** — 在测量条件下最限制所声明工作负载边界的资源或依赖。
+- **维护中的库（Maintained library）** — cuBLAS、cuDNN、CUB/CCCL 或 CUTLASS 等有支持的实现，应在承担自定义实现之前评估。
+- **物化（Materialization）** — 将中间结果写入存储，而非保持在正在执行的内核内部。
+- **MLPerf** — MLCommons 的基准测试套件，具有定义的场景、质量目标、规则和结果检查；非正式课程运行不是 MLPerf 结果。
+- **MPI / PMIx** — 分别是消息传递接口和面向百亿亿级计算的进程管理接口；MPI 支持进程间通信，PMIx 支持进程管理集成。站点必须验证 MPI 与 Slurm 启动兼容性。
+- **NCCL** — NVIDIA Collective Communications Library，使用可用的拓扑感知路径实现 GPU 集合通信及点对点通信的软件。
+- **NCCL Tests** — NVIDIA 集合通信微基准，用于独立于框架调度扫描操作和消息大小。
+- **NCCL 传输机制（NCCL transport）** — 选定通信路径，如 Socket 或可使用 InfiniBand 或 RoCE 的 IB 传输。
+- **NIC** — 将主机连接到网络的网络接口控制器。
+- **归一化总线带宽（Normalized bus bandwidth）** — NCCL Tests 针对特定集合通信的算法带宽缩放，而不是测量到的 NIC 线路流量。
+- **Nsight Compute** — 用于选定内核指标的内核性能分析器，包括 Roofline、流量、指令、调度器、停顿及占用率证据。
+- **Nsight Systems** — 用于检查 CPU 工作、CUDA API、内核、拷贝、同步、NVTX 范围及通信的时间关系的系统性能分析器。
+- **数值容差（Numerical tolerance）** — 结果与参考之间允许的差异，通常使用绝对及相对误差界限表示。
+- **`nvbandwidth`** — NVIDIA 的拷贝路径工具，用于测量声明的主机/设备及设备/设备带宽或延迟案例。
+- **NVLink** — 受支持 GPU 端点之间的高带宽互连，不是通用的服务器网络配置开关。
+- **NVSwitch** — 在受支持的 NVLink 互连中连接端点的交换硬件；不同于 InfiniBand 交换机。
+- **NVTX** — NVIDIA Tools Extension Library，是语义标记及范围的注解 API，将性能分析器时间线连接至输入、前向、反向、预填充（Prefill）或解码等应用阶段。它本身不进行 GPU 工作的同步或计时。
+- **占用率（Occupancy）** — 活跃线程束（warp）相对于 SM 上限的比例；是一个诊断维度，而非本身就是优化目标。
+- **填充（Padding）** — 添加未使用或中性值以达到选定形状，同时保持预期结果。
+- **页锁定缓冲区（Pinned buffer）** — 用于异步主机/设备传输的页锁定主机内存；锁页和分配有成本。
+- **预取（Prefetch）** — 在消费者请求前准备未来批次。
+- **PyTorch Profiler** — 将 CPU 和 CUDA 活动、调用、形状、内存及调用栈归因于 PyTorch 算子的框架性能分析器。
+- **队列深度（Queue depth）** — 排队或未完成的工作量：输入流水线中已准备的批次，或 RDMA 队列中等待完成的已提交传输。
+- **队列对（QP）** — 适配器的发送/接收工作队列；改变数量可能影响流量分布及开销。
+- **Rank** — 标识分布式应用中一个进程的索引。
+- **Rank 时间偏斜（Rank skew）** — 不同参与者在不同时间到达集合通信，导致不是链路传输时间的暴露等待。
+- **RDMA** — 使用受支持网络硬件和已注册内存的远程直接内存访问；本课程不假定具备它。
+- **注册（Registration）** — 建立适配器可用于数据传输的内存区域、权限和映射。
+- **已保留字节（Reserved bytes）** — 框架分配器持有的 CUDA 内存，包括存活分配和为复用保留的符合条件的缓存空间。
+- **RoCE** — 融合以太网远程直接内存访问；在适当配置的以太网互连上运行的 RDMA 传输机制。
+- **Roofline 模型** — 用达到的 FLOP/s 对算术强度作图，并包含内存带宽和计算上限。它对实测内核或边界分类；不能证明端到端瓶颈。
+- **SM** — 流式多处理器，调度线程束并包含寄存器、共享内存和执行资源的 GPU 单元。
+- **加速比（Speedup）** — 等价声明边界内的基线时间除以候选方案时间。
+- **供给不足（Starvation）** — 下一个所需输入批次未就绪导致的等待。
+- **强扩展（Strong scaling）** — 增加 rank，同时总有用工作量保持固定。
+- **同步（Synchronization）** — 确保必要工作在依赖工作推进前已完成的依赖或等待。
+- **尾部波次（Tail wave）** — 线程块数少于可用执行槽位的最终调度波次。
+- **Tensor Core** — 专用矩阵乘加硬件，仅在符合条件的操作、dtype、形状和软件内核选中时使用。
+- **吞吐量（Throughput）** — 单位时间内完成的有用工作量，只有声明单位和边界后才有定义。
+- **分块（Tile）** — 由实现协同处理的较小数据区域。
+- **`torch.compile()`** — 捕获受支持操作并生成优化执行的 PyTorch 入口；编译成本、图断裂及重新编译可影响结果。
+- **不必要同步（Unnecessary synchronization）** — 在该点并非必要，却延迟提交或阻止有用重叠的等待。
+- **预热（Warm-up）** — 根据声明策略排除初始化、编译、分配和缓存设置的非计时执行。
+- **弱扩展（Weak scaling）** — 增加 rank，同时每个 rank 的有用工作量保持固定，使总工作量增加。
+

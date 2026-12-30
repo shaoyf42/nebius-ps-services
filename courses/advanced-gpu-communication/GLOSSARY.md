@@ -1,44 +1,48 @@
-# Glossary
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/advanced-gpu-communication/GLOSSARY.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-- **AIPerf** — The workload and measurement client used here to report request latency, throughput and service-objective results.
-- **All-gather** — A collective that collects each rank’s contribution and gives the complete set to every participating rank.
-- **All-reduce** — A collective that combines corresponding values across ranks with an operation such as sum and returns the combined result to every rank.
-- **All-to-all (a2a)** — An exchange in which each participating rank sends a portion of its data to every rank, used here for token or state redistribution.
-- **BF16** — Bfloat16; a 16-bit floating-point format with FP32-like exponent range and fewer significand bits.
-- **Collective** — A coordinated operation such as all-reduce, all-gather or all-to-all across a process group.
-- **CP** — Context parallelism; partitioning sequence context or attention work across ranks with communication of the needed state.
-- **DDP** — DistributedDataParallel; replicated model training with gradient synchronization across processes.
-- **DMA** — Direct memory access; transfer hardware moves bytes without CPU instructions copying each byte.
-- **EP** — Expert parallelism; assigning mixture-of-experts networks to ranks and routing tokens to their owning experts.
-- **Exposed communication** — Communication that remains on the critical path after useful overlap.
-- **FP16** — 16-bit floating point; its narrower exponent range can require gradient scaling during training.
-- **FP32** — 32-bit floating point; used for reference calculations and selected model, gradient or optimizer state.
-- **FSDP2** — Fully sharded data parallelism, second-generation PyTorch interface; shards training state and materializes parameters for computation.
-- **GEMM** — General matrix multiplication; a major compute operation in model layers and local expert processing.
-- **Goodput** — Completed requests per second that meet every declared latency objective.
-- **GPUDirect RDMA** — A device path allowing the network adapter to access registered GPU memory without staging each transfer through host memory.
-- **HCA** — Host channel adapter connecting a worker to the InfiniBand fabric.
-- **InfiniBand** — The inter-node fabric used by the eight-GPU platform; link state and selected transport need separate evidence.
-- **ITL** — Inter-token latency; AIPerf reports a per-request average under its declared token-count and timestamp conventions, rather than the distribution of individual token gaps.
-- **KV cache** — Attention keys and values retained for previously processed tokens.
-- **MoE** — Mixture of experts; a layer routes each token to a selected subset of expert networks.
-- **MPI** — Message Passing Interface; a standard for communication between participating processes, used by the NCCL Tests launch path.
-- **MSE** — Mean squared error; the average squared difference between predictions and targets in a training objective.
-- **NCCL** — NVIDIA Collective Communications Library; provides GPU collective and point-to-point communication operations.
-- **NIC** — Network interface controller; the adapter connecting a worker to the network fabric.
-- **NIXL** — NVIDIA Inference Xfer Library, used to transfer cache and other data between memory regions.
-- **NVLink / NVSwitch** — GPU links and switching that connect GPUs within the selected H100 node. A topology label alone does not prove switch health.
-- **NVSHMEM** — NVIDIA’s GPU-oriented shared-memory programming library, providing communication and synchronization over a partitioned global address space.
-- **NVTX** — NVIDIA Tools Extension Library; annotations that name diagnostic markers and ranges without synchronizing or timing GPU execution by themselves.
-- **PMIx** — Process Management Interface for Exascale; an interface for process-management services whose integration with MPI and Slurm must be qualified.
-- **Point-to-point (p2p)** — Communication between a source and destination rank; unlike a collective, it does not by itself prescribe a whole-group exchange.
-- **PowerSGD** — Low-rank gradient compression for stochastic gradient descent (SGD), with approximation error and configurable feedback state.
-- **PP** — Pipeline parallelism; placing layer ranges on different ranks and scheduling microbatches through the stages.
-- **Rank** — One process participating in a distributed group; global rank identifies the process across workers.
-- **RDMA** — Remote direct memory access between registered memory regions.
-- **Reduce-scatter** — A collective that combines corresponding values across ranks, then distributes distinct portions of the reduced result among the ranks.
-- **SGD** — Stochastic gradient descent; parameter updates driven by gradients estimated from sampled data.
-- **SLO** — Service-level objective; a declared threshold, such as a latency bound, used to determine whether completed work counts toward goodput.
-- **TP** — Tensor parallelism; partitioning tensor operations within model layers across ranks, with communication of intermediate results.
-- **TTFT** — Time to first token, from a declared request boundary to the first observed output token. Labs 32 and 33 time the first nonempty content chunk as a proxy; a chunk can contain more than one token.
-- **UCX** — Unified Communication X; a communication framework used by supported transfer backends to access available network and memory transports.
+<a name="glossary"></a>
+
+# 术语表
+
+- **AIPerf**：本课程用于报告请求延迟、吞吐量及服务目标结果的工作负载与测量客户端。
+- **AllGather**：一种集合通信，收集每个 rank 的贡献，并向所有参与 rank 提供完整结果集。
+- **AllReduce**：一种集合通信，用求和等操作对各 rank 的对应值进行规约，并将合并结果返回每个 rank。
+- **All-to-all (a2a)**：每个参与 rank 都向所有 rank 发送其部分数据的交换操作，此处用于 token 或状态的重新分配。
+- **BF16**：Bfloat16；16 位浮点格式，指数范围与 FP32 类似，但有效数字位数更少。
+- **Collective（集合通信）**：跨进程组协调执行的操作，例如 AllReduce、AllGather 或 All-to-all。
+- **CP**：上下文并行；将序列上下文或注意力计算划分到不同 rank，并通信所需状态。
+- **DDP**：DistributedDataParallel（分布式数据并行）；跨进程同步梯度的模型副本训练。
+- **DMA**：直接内存访问；由传输硬件移动字节，无需 CPU 指令逐字节复制。
+- **Exposed communication（暴露通信）**：有效重叠之后仍然位于关键路径上的通信。
+- **FP16**：16 位浮点格式；指数范围较窄，因此训练期间可能需要梯度缩放。
+- **FP32**：32 位浮点格式；用于参考计算以及选定的模型、梯度或优化器状态。
+- **FSDP2**：全分片数据并行的第二代 PyTorch 接口；对训练状态进行分片，并实例化计算所需参数。
+- **GEMM**：通用矩阵乘法；模型层和本地专家计算中的主要计算操作。
+- **Goodput（有效吞吐量）**：每秒完成且满足所有声明延迟目标的请求数。
+- **GPUDirect RDMA**：一种设备传输路径，允许网络适配器访问已注册的 GPU 内存，无需将每次传输经由主机内存暂存。
+- **HCA**：将工作节点连接到 InfiniBand 互连的主机通道适配器。
+- **InfiniBand**：八 GPU 平台所用的节点间互连；链路状态与所选传输方式需要分别提供证据。
+- **ITL**：token 间延迟；AIPerf 根据其声明的 token 计数和时间戳约定，报告每个请求的平均值，而非各 token 间隔的分布。
+- **KV Cache**：为先前处理过的 token 保留的注意力键和值。
+- **MoE**：混合专家模型；该层将每个 token 路由至选定的部分专家网络。
+- **MPI**：消息传递接口；参与进程间的通信标准，用于 NCCL Tests 的启动路径。
+- **MSE**：均方误差；训练目标中预测值与目标值差的平方的平均值。
+- **NCCL**：NVIDIA 集合通信库；提供 GPU 集合通信与点对点通信操作。
+- **NIC**：网络接口控制器；将工作节点连接到网络互连的适配器。
+- **NIXL**：NVIDIA 推理传输库，用于在内存区域之间传输缓存及其他数据。
+- **NVLink / NVSwitch**：连接所选 H100 节点内 GPU 的链路与交换结构。单凭拓扑标签无法证明交换结构健康。
+- **NVSHMEM**：NVIDIA 面向 GPU 的共享内存编程库，通过分区全局地址空间提供通信和同步。
+- **NVTX**：NVIDIA 工具扩展库；为诊断标记和范围命名的注解，其本身不会同步 GPU 执行或进行 GPU 计时。
+- **PMIx**：面向百亿亿级计算的进程管理接口；一种进程管理服务接口，必须验证其与 MPI 和 Slurm 的集成。
+- **Point-to-point (p2p)**：源 rank 与目标 rank 间的点对点通信；不同于集合通信，它本身不规定整个组的交换方式。
+- **PowerSGD**：用于随机梯度下降（SGD）的低秩梯度压缩方法，存在近似误差并具有可配置的反馈状态。
+- **PP**：流水线并行；将不同层范围布置在各 rank 上，并调度微批依次经过各阶段。
+- **Rank**：参与分布式组的单个进程；全局 rank 标识跨工作节点的进程。
+- **RDMA**：已注册内存区域间的远程直接内存访问。
+- **ReduceScatter**：一种集合通信，规约各 rank 对应的值，然后将规约结果的不同部分分发给各 rank。
+- **SGD**：随机梯度下降；由采样数据估计的梯度驱动参数更新。
+- **SLO**：服务级别目标；声明的阈值，例如延迟上限，用于判断已完成工作是否计入有效吞吐量。
+- **TP**：张量并行；将模型层内的张量运算切分到多个 rank，并通信中间结果。
+- **TTFT**：首 token 延迟，从声明的请求计时边界到观察到首个输出 token。实验 32 和 33 计量首个非空内容块作为代理指标；一个块可能包含多个 token。
+- **UCX**：Unified Communication X；一种通信框架，受支持的传输后端利用其访问可用的网络及内存传输方式。
+

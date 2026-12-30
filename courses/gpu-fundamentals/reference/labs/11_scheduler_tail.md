@@ -1,8 +1,14 @@
-# Lab 11: Separate lane utilization from grid-tail behavior
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-fundamentals/reference/labs/11_scheduler_tail.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Uneven work can waste execution capacity at more than one level. This lab deliberately separates a Python model of loop work within warps from an H100 probe of partial grid waves.
+<a name="lab-11-separate-lane-utilization-from-grid-tail-behavior"></a>
 
-## Run
+# 实验 11：区分通道利用率与网格尾部行为
+
+不均衡的工作可在多个层面浪费执行容量。本实验有意将线程束内循环工作的 Python 模型，与不完整网格波次的 H100 探针实验分开。
+
+<a name="run"></a>
+
+## 运行
 
 ```bash
 # Normal execution
@@ -12,11 +18,14 @@ sbatch slurm/11_scheduler_tail.sbatch --workload small
 sbatch slurm/11_scheduler_tail.sbatch --workload small --profiler all
 ```
 
-## Check your results
+<a name="check-your-results"></a>
+
+## 检查结果
 
 ```bash
 sacct -j <JOB_ID> --format=JobID,State,ExitCode
 cat results/11_scheduler_tail/jobs/<JOB_ID>/result.json
 ```
 
-Treat the simulated makespan as an optimistic estimate when interpreting the measured scheduler tail.
+解读测量到的调度尾部时，将模拟的总完成时间视为乐观估算。
+

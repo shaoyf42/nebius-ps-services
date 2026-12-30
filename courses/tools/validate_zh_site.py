@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Validate Chinese site path/anchor closure, inventory and complete source text."""
+from collections import Counter
+from html.parser import HTMLParser
+from pathlib import Path
+import re,subprocess
+from urllib.parse import unquote,urlsplit
+from course_builder.config import ROOT,COURSES
+
+class Page(HTMLParser):
+    def __init__(self,path):
+        super().__init__(convert_charrefs=True)
+        self.path=path;self.ids=Counter();self.links=[];self.lessons=0
+        self.sources=[];self.src=None;self.data=[]
+        self.feed(path.read_text(encoding="utf-8"))
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if a.get("id"):self.ids[a["id"]]+=1
+        if tag=="a" and "href" in a:self.links.append(a["href"])
+        if "data-lesson-number" in a:self.lessons+=1
+        if tag=="code" and "data-source" in a:self.src=a["data-source"];self.data=[]
+    def handle_data(self,d):
+        if self.src is not None:self.data.append(d)
+    def handle_endtag(self,tag):
+        if tag=="code" and self.src is not None:
+            self.sources.append((self.src,"".join(self.data)));self.src=None
+
+def main():
+    repo=ROOT.parent
+    paths=[ROOT/"index.html",ROOT/"lab-guide.html"]+[ROOT/n/"index.html" for n in COURSES]
+    pages={p:Page(p) for p in paths}
+    files=set(subprocess.check_output(["git","-C",str(repo),"ls-files"],text=True).splitlines())
+    issues=[];links=0;labs=0;lessons=0
+    for p,page in pages.items():
+        lessons+=page.lessons
+        for k,n in page.ids.items():
+            if n!=1:issues.append(f"duplicate id: {p} #{k}")
+        for link in page.links:
+            u=urlsplit(link)
+            if u.scheme or link.startswith("//"):continue
+            links+=1
+            target=(p.parent/unquote(u.path)).resolve() if u.path else p
+            if not target.is_relative_to(repo) or (not target.is_file() and target.relative_to(repo).as_posix() not in files):
+                issues.append(f"missing path: {p} {link}");continue
+            if u.fragment and target in pages and unquote(u.fragment) not in pages[target].ids:
+                issues.append(f"missing anchor: {p} {link}")
+        for source,actual in page.sources:
+            f=p.parent/source
+            if actual!=f.read_text(encoding="utf-8"):issues.append(f"code mismatch: {f}")
+            if re.match(r"labs/\d+_",source):labs+=1
+    if (lessons,labs)!=(105,110):issues.append(f"unexpected inventory: {lessons} lessons, {labs} labs")
+    if issues:raise SystemExit("\n".join(issues))
+    print(f"Verified {len(pages)} pages, {links} local links, {lessons} lessons, {labs} identical numbered lab source listings; no duplicate IDs or unresolved links.")
+if __name__=="__main__":main()

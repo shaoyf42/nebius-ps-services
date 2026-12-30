@@ -1,0 +1,2 @@
+# Only the static website builder needs this; lab runtime is unchanged.
+markdown-it-py>=3.0,<5

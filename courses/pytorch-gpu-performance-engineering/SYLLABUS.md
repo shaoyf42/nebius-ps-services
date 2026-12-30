@@ -1,67 +1,40 @@
-# Syllabus
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/pytorch-gpu-performance-engineering/SYLLABUS.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-1. A tensor is data with a description
-2. Dimensions are indexed axes with sizes
-3. Broadcasting reuses values across axes
-4. Element-wise work and matrix multiplication differ
-5. Reductions remove information and axes
-6. Views change interpretation; copies move values
-7. Dtype changes storage and numerical behavior
-8. Device placement selects where work happens
-9. A model is a sequence of tensor operations
-10. Training saves information for a backward pass
-11. Switching from training to validation and inference
-12. Transfers are part of the input pipeline
-13. Live tensors and reserved memory are different
-14. Batching groups samples; vectorization processes the batch
-15. Measure GPU time with CUDA events
-16. torch.compile can combine GPU operations
+<a name="syllabus"></a>
 
-Estimated guided hours: 3. Basic Python is the entry requirement; no PyTorch,
-machine-learning, GPU or cluster experience is required. Lessons 1–7 own tensor
-representation and operations; 8–11 connect them to execution and models; 12–16
-develop performance-reading and optimization habits.
+# 教学大纲
 
-Read before GPU Fundamentals. GPU Performance Tools supplies optional command
-reference context, not required tensor knowledge. Every lesson has an observable
-objective, definition-first teaching, contextual diagrams, short examples that
-each teach one relationship and a brief Performance connection. Exact PyTorch
-API names use bold monospace; example variables and values use ordinary code;
-application meanings stay plain. Headings and callout labels may remain bold.
+1. 张量是带描述的数据
+2. 维度是有大小、可索引的轴
+3. 广播跨轴复用数值
+4. 逐元素运算与矩阵乘法不同
+5. 规约减少信息和维度
+6. 视图改变解释方式，复制搬运数值
+7. 数据类型改变存储与数值行为
+8. 设备放置决定工作在哪里发生
+9. 模型是一系列张量运算
+10. 训练保存用于反向传播的信息
+11. 从训练切换到验证与推理
+12. 传输是输入流水线的一部分
+13. 活跃张量与预留内存不同
+14. 批处理组合样本，向量化处理整个批次
+15. 使用 CUDA event 测量 GPU 时间
+16. torch.compile 可以合并 GPU 运算
 
-Define concepts affirmatively and explain terminology before notation. Lesson 2
-uses one grid example for indexing, slicing and reshaping. Lesson 6 adds
-inferred sizes, axis reordering and a compact layout/copy comparison; lesson 9
-connects input features, hidden neurons and output neurons to the linear layer's
-feature-axis rule using a 4 → 2 → 1 network. Pair the neuron graph with a
-linear-layer matrix view; explain per-layer weights/biases, row-batch notation
-and how the task determines the output size. Lesson 1 distinguishes memory
-capacity from bandwidth; lesson 4 defines memory-bound and compute-bound work.
-Later performance connections apply these ideas alongside launch, transfer and
-waiting costs, without treating an API name as proof of a bottleneck.
-Lesson 7 compares seven floating-point encodings through their sign, exponent,
-fraction and storage bits; retain the short FP32/BF16 example while explaining
-FP8 variant limits, packed FP4 and scaling overhead.
-Lesson 8 traces input copies and scalar readback in CPU/GPU memory columns,
-then connects CPU waits and stream dependencies to useful concurrent work.
+预计引导学习时间：3 小时。基本 Python 是入门要求；无需 PyTorch、机器学习、GPU 或集群经验。第 1–7 课负责张量表示与运算；第 8–11 课将它们与执行及模型联系起来；第 12–16 课培养性能阅读及优化习惯。
 
-Lesson 11 separates training with per-epoch validation from inference, with a
-diagram and commented code for each. Define targets and explain the independent
-layer-behavior and gradient-recording settings before the examples.
-Lesson 13 separates automatic block management from tensor lifetimes controlled
-by the program. Explain cached storage, matmul batch handling, training state,
-peak memory and OOM before presenting cache clearing as an occasional handoff.
+在 GPU 基础前阅读。GPU 性能工具提供可选命令参考背景，不是必需的张量知识。每课具有可观察的目标、定义优先的教学、情境示意图、各自教授一种关系的简短示例，以及简短性能联系。确切 PyTorch API 名称采用粗体等宽字体；示例变量及值使用普通代码字体；应用含义保持普通文本。标题和提示标签可保持粗体。
 
-Lesson 14 separates batch formation with torch.stack() from vectorized
-computation, using side-by-side loop and batch diagrams with matching code.
-Connect DataLoader batch_size to the earlier training loop. Lesson 15 uses a
-function table, CPU/GPU timeline and one commented timer to explain asynchronous
-submission, event timestamps, synchronization and warm-up. Lesson 16 finishes with a standalone torch.compile example: multiply by two,
-then add three. Compare separate kernels with possible fusion, check eager
-and compiled outputs, and explain compilation cost before repeated timing. Keep the conditions needed for each example, without unrelated
-API catalogues or advanced setup. Broadcasting teaches one matrix-plus-bias
-addition; reductions teach row means; transfers show prepare, copy and compute.
+通过正面说明定义概念，先解释术语再引入记号。第 2 课使用一个网格示例讲解索引、切片与重塑。第 6 课增加推断大小、轴重排序以及简洁的布局/复制比较；第 9 课用一个 4 → 2 → 1 网络，将输入特征、隐藏神经元与输出神经元对应到线性层特征轴规则。将神经元图与线性层矩阵视图配对；解释各层权重/偏置、按行排列批次的记法，以及任务如何决定输出大小。第 1 课区分内存容量与带宽；第 4 课定义内存受限与计算受限工作。
+后续性能联系将这些概念与启动、传输及等待成本一并应用，不把 API 名称视为瓶颈的证明。
+第 7 课通过符号位、指数位、尾数位及存储位数比较七种浮点编码；保留简短 FP32/BF16 示例，同时解释 FP8 变体限制、打包 FP4 及缩放开销。
+第 8 课在 CPU/GPU 内存列中跟踪输入复制及标量读回，再将 CPU 等待与流依赖同有效并发工作联系起来。
 
-There are no labs, Practice sections, assessments, runtime setup or required
-execution. Profiling commands, hardware details, distributed execution and
-measured optimization experiments belong to the subsequent courses.
+第 11 课将每 epoch 验证的训练与推理区分开，为两者分别提供示意图与带注释代码。在示例前定义目标值，并解释相互独立的层行为设置与梯度记录设置。
+第 13 课将自动内存块管理与由程序控制的张量生命周期分开。在介绍偶尔释放缓存供其他应用使用之前，先解释缓存存储、矩阵乘法批处理、训练状态、峰值内存和 OOM。
+
+第 14 课区分使用 torch.stack() 形成批次与向量化计算，使用并列的循环、批处理示意图和匹配代码。
+将 DataLoader batch_size 与前面训练循环联系起来。第 15 课使用函数表、CPU/GPU 时间线及一个带注释的计时器，解释异步提交、event 时间戳、同步与预热。第 16 课以独立的 torch.compile 示例收尾：乘以 2，再加 3。比较独立内核与可能的融合，检查即时执行和编译输出，并在重复计时之前解释编译成本。保留每个示例所需条件，不加入无关 API 目录或高级环境设置。广播教授一个矩阵加偏置的加法；规约教授行平均值；传输展示准备、复制及计算。
+
+没有实验、实践部分、评估、运行时设置或必需执行。性能分析命令、硬件细节、分布式执行及实测优化实验属于后续课程。
+

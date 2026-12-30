@@ -1,44 +1,41 @@
-# Inference benchmark record
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-inference/reference/benchmark-record.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Record model, tokenizer, immutable revisions, engine/image, generation settings,
-ISL/OSL distribution, concurrency, arrival model, warm-up, completions/failures,
-TTFT, ITL/TPOT formula, timestamp endpoints, token denominator, percentile
-population, request and token throughput, goodput objective,
-weight/KV memory, cache behavior, output/quality checks, profiler evidence, and
-keep/reject decision. Keep prompts, outputs, raw logs, and host details private.
+<a name="inference-benchmark-record"></a>
 
-## Comparison worksheet
+# 推理基准测试记录
 
-Copy this worksheet into the private experiment record before changing one
-factor. Fill both columns for equivalent work; mark unavailable evidence
-explicitly. Retain raw artifacts privately and publish only separately reviewed
-aggregates following [evidence-security.md](evidence-security.md).
+记录模型、分词器、不可变修订版本、引擎/镜像、生成设置、ISL/OSL 分布、并发度、到达模型、预热、完成/失败情况、TTFT、ITL/TPOT 公式、时间戳端点、token 分母、百分位数总体、请求及 token 吞吐量、有效吞吐量目标、权重/KV 内存、缓存行为、输出/质量检查、性能剖析证据，以及保留/拒绝决策。私下保留提示词、输出、原始日志及主机详细信息。
 
-| Field | Baseline | Candidate / observation |
+<a name="comparison-worksheet"></a>
+
+## 比较工作表
+
+改变一个因素之前，将此工作表复制到私有实验记录中。在等效工作量条件下填写两列；明确标记缺失的证据。私下保留原始制品，并依据[证据安全](evidence-security.md)仅发布单独审查过的汇总结果。
+
+| 字段 | 基线 | 候选方案/观测 |
 | --- | --- | --- |
-| Date and random course run ID (keep artifact location private) | To record | To record |
-| Lab, source/commit identity, exact arguments, single change | To record | To record |
-| H100 SKU, node/rank count, MIG state, topology class (no asset IDs) | To record | To record |
-| Approved environment lock or immutable image; driver/CUDA/framework/NCCL/Slurm versions | To record | To record |
-| Input shapes, layouts, dtype, seeds, batch/workload semantics | To record | To record |
-| Primary metric, timer, included operations, completion condition, correctness/quality tolerances | To record | To record |
-| Warm-up, measured iterations, three independent trial IDs and order | To record | To record |
-| Correctness result and maximum error; missing/non-finite data | To record | To record |
-| Raw timing distribution, minimum, median, p90/p95 and dispersion | To record | To record |
-| Baseline allocated memory, peak allocated/reserved memory, incremental peak | To record | To record |
-| Sanitized profiler observation, selected range/kernel, tool version | To record | To record |
-| Supporting observation and disconfirming control | To record | To record |
-| Decision: keep, reject, or investigate; limitation and next experiment | To record | To record |
-| Artifact/tokenizer/template immutable revisions, engine/container and quantization metadata | To record | To record |
-| ISL/OSL distribution, workload/license, arrival pattern, concurrency, sampling and stops | To record | To record |
-| TTFT, request-average ITL/TPOT, ICL, end-to-end p50/p90/p99, request and output-token throughput | To record | To record |
-| Output token totals, finish reasons, errors, quality/correctness and SLO goodput | To record | To record |
-| Weights/KV/workspace/graph-pool memory; queue, cache hits and preemptions | To record | To record |
-| Lab 27 physical block IDs, growth, rejected-reservation state, release and exact reuse | To record | To record |
-| Lab 28 modeled service quanta, arrival-relative first token, conserved work, full/chunked dispatch trace; not engine milliseconds | To record | To record |
-| Cold startup versus readiness/steady state; replication/TP/PP/EP placement | To record | To record |
-| Lab 36 tier capacities, TTL/LRU, namespace/restart, hit source, modeled foreground/write costs and assumed bandwidth; no engine timing | To record | To record |
+| 日期与随机课程运行 ID（制品位置保持私有） | 待记录 | 待记录 |
+| 实验、源码/提交身份、准确参数、单项改动 | 待记录 | 待记录 |
+| H100 SKU、节点/rank 数、MIG 状态、拓扑类别（不含资产 ID） | 待记录 | 待记录 |
+| 获准的环境锁定文件或不可变镜像；驱动/CUDA/框架/NCCL/Slurm 版本 | 待记录 | 待记录 |
+| 输入形状、布局、dtype、种子、批次/工作负载语义 | 待记录 | 待记录 |
+| 主要指标、计时器、纳入的运算、完成条件、正确性/质量容差 | 待记录 | 待记录 |
+| 预热、实测迭代、三次独立试验的 ID 和顺序 | 待记录 | 待记录 |
+| 正确性结果及最大误差；缺失/非有限数据 | 待记录 | 待记录 |
+| 原始计时分布、最小值、中位数、p90/p95 及离散程度 | 待记录 | 待记录 |
+| 基线已分配内存、峰值已分配/预留内存、增量峰值 | 待记录 | 待记录 |
+| 脱敏后的性能剖析观测、选定范围/算子内核、工具版本 | 待记录 | 待记录 |
+| 支持性观测及证伪对照 | 待记录 | 待记录 |
+| 决策：保留、拒绝或调查；限制及下一项实验 | 待记录 | 待记录 |
+| 制品/分词器/模板不可变修订版本、引擎/容器及量化元数据 | 待记录 | 待记录 |
+| ISL/OSL 分布、工作负载/许可证、到达模式、并发度、采样及停止 | 待记录 | 待记录 |
+| TTFT、请求平均 ITL/TPOT、ICL、端到端 p50/p90/p99、请求及输出 token 吞吐量 | 待记录 | 待记录 |
+| 输出 token 总数、结束原因、错误、质量/正确性及 SLO 有效吞吐量 | 待记录 | 待记录 |
+| 权重/KV/工作区/计算图内存池内存；队列、缓存命中及抢占 | 待记录 | 待记录 |
+| 实验 27 物理块 ID、增长、预留被拒绝时的状态、释放及精确复用 | 待记录 | 待记录 |
+| 实验 28 建模服务时间量子、相对到达时间的首 token、守恒工作量、完整/分块分派跟踪；不是引擎毫秒数 | 待记录 | 待记录 |
+| 冷启动与就绪/稳态的对比；复制/TP/PP/EP 部署 | 待记录 | 待记录 |
+| 实验 36 层级容量、TTL/LRU、命名空间/重启、命中来源、建模前台/写入成本及假设带宽；无引擎计时 | 待记录 | 待记录 |
 
-A faster result is accepted only when its declared correctness, workload,
-timed operations, and environment constraints all hold. Record rejected
-hypotheses and slower candidates; they are useful evidence for the next choice.
+只有在声明的正确性、工作负载、计时运算及环境约束全部成立的情况下，才接受更快的结果。记录被拒绝的假设和更慢的候选方案；它们是下一步选择的有用证据。
+

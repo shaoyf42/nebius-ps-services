@@ -1,88 +1,93 @@
-# Glossary
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-inference/GLOSSARY.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-- **AIPerf** — NVIDIA's current client workflow for measuring generative-AI endpoint latency and throughput under a declared request distribution.
-- **API** — Application programming interface; the request and response contract exposed by a service or software component.
-- **Autoregressive generation** — Selecting a next token conditioned on preceding tokens, appending it and repeating until a stopping condition is met.
-- **AWQ** — Activation-aware Weight Quantization; uses calibration activation statistics to choose weight scaling that protects important channels.
-- **Cache restoration** — Making compatible retained KV state available again before attention uses it; this has transfer and reconstruction costs.
-- **Calibration** — Using representative data to choose quantization ranges or scales.
-- **Chunked prefill** — Processing a long prompt in smaller token segments so a scheduler can interleave that work with other requests.
-- **Closed-loop load** — Each client waits for completion before sending again, which can hide overload behind client pacing.
-- **Continuous batching** — Admitting and retiring requests between model iterations instead of waiting for a fixed batch to finish together; TensorRT-LLM also calls this in-flight batching or iteration-level batching.
-- **Copy-on-write** — Creating a private copy before modifying state that is shared with another owner.
-- **CUDA Graph** — A graph of operations and dependencies that can be instantiated and launched repeatedly. CUDA supports explicit construction and stream capture; these labs use PyTorch capture with its storage and operation constraints.
-- **DCGM** — NVIDIA Data Center GPU Manager; provides GPU health and telemetry facilities.
-- **Decode** — Autoregressive processing after prefill, usually producing one new token per sequence per iteration; also called the generation phase in TensorRT-LLM.
-- **Dequantization** — Reconstructing approximate numerical values from quantized codes and their scale metadata.
-- **Detokenization** — Converting generated token IDs back into text using the tokenizer’s decoding rules.
-- **Disaggregated serving** — Separate prefill and decode worker pools connected by request and KV-state handoff.
-- **DMA** — Direct memory access; transfer hardware moves bytes without CPU instructions copying each byte.
-- **DP** — Data parallel serving: independent model replicas process different requests; a request does not require gradient synchronization across replicas.
-- **DRAM** — Dynamic random-access memory; in the host-offload examples, CPU-side memory that trades GPU capacity relief for transfer and reconstruction costs.
-- **E2E latency** — End-to-end latency from the declared request or workload start to completion at the declared observation boundary.
-- **EOS** — End-of-sequence token; one possible stopping signal, distinct from an output-length limit or service cancellation.
-- **EP** — Expert parallelism; distributing the experts in a mixture-of-experts model across ranks and routing tokens to their owners.
-- **Execution engine** — The component that performs model computation and manages execution resources.
-- **FP8** — Eight-bit floating-point formats requiring a supported format, scaling recipe and execution path; the name alone does not establish accuracy or speed.
-- **Fragmentation** — Storage wasted by an allocation layout, including unused slots in a partially filled block.
-- **Free list** — A collection of reusable cache blocks available for allocation.
-- **GDS** — GPUDirect Storage; supported direct DMA paths between storage and GPU memory, with CPU-coordinated control work.
-- **Goodput** — Completed work that meets declared service objectives.
-- **GPTQ** — A post-training weight-quantization method that uses calibration-derived sensitivity information to compensate rounding error by adjusting weights not yet quantized.
-- **GQA/MQA** — Grouped-query attention / multi-query attention; layouts with fewer key/value heads than query heads.
-- **Greedy decoding** — Choosing the highest-scoring allowed token at each step, rather than randomly sampling from the distribution.
-- **HBM** — High-bandwidth memory attached to the GPU and used for model state, activations, workspaces, and caches.
-- **HTTP** — Hypertext Transfer Protocol; carries service requests and responses, with protocol completion distinct from the first generated content.
-- **ICL** — Inter-chunk latency; gaps between streaming content chunks, which can contain multiple tokens.
-- **Idle TTL** — Idle time-to-live; an expiry interval renewed on access in the supplied cache model, with capacity eviction able to remove an entry sooner.
-- **Inference** — Using a model's learned parameters to compute outputs for inputs, normally without updating those parameters.
-- **INT8** — Eight-bit integer representation used by supported quantization schemes together with scale and, where applicable, zero-point metadata.
-- **ISL/OSL** — Input and output sequence lengths used to describe request work.
-- **ITL** — Inter-token latency; AIPerf reports a per-request average, with the formula and timestamp convention explained in Lesson 7. Individual token gaps are a different distribution.
-- **JSON** — JavaScript Object Notation; the structured text format used for request bodies and result artifacts.
-- **KV cache** — Cached attention keys and values from earlier positions, avoiding repeated projection work while consuming memory that grows with active sequence state.
-- **KV-aware routing** — Worker selection that combines reusable-prefix state with projected active load.
-- **Length bucketing** — Grouping examples or requests with similar token lengths to reduce padding while balancing extra batches and launches.
-- **LLM** — Large language model; a model trained to process and generate language tokens.
-- **Logit** — An unnormalized model score; softmax converts logits to probabilities.
-- **LoRA** — Low-rank adaptation; a task-specific weight update represented by two small matrix factors and added to a fixed base transformation.
-- **LRU eviction** — Least recently used eviction; discarding or demoting the eligible cache entry with the oldest access under capacity pressure.
-- **MHA** — Multi-head attention; each query head has corresponding key/value heads, unlike the sharing used in GQA or MQA.
-- **Model artifact bundle** — The pinned config, tokenizer, generation defaults, weight shards/indexes, model card/license metadata, and optional adapters or quantization data required to reproduce loading and serving.
-- **MoE** — Mixture of experts; a model layer that routes tokens to a subset of specialized expert networks.
-- **MTP** — Multi-token prediction; a model capability that predicts multiple future positions and may supply proposals for target-verified speculative generation.
-- **Nsight Compute** — A kernel profiler used for selected-kernel metrics, including roofline, traffic, instruction, scheduler, stall, and occupancy evidence.
-- **Nsight Systems** — A system profiler used to inspect the temporal relationship among CPU work, CUDA APIs, kernels, copies, synchronization, NVTX ranges, and communication.
-- **NVTX** — NVIDIA Tools Extension Library, an annotation API for named markers and ranges; it does not synchronize or time GPU work by itself.
-- **Open-loop load** — Arrivals generated independently of response completion, exposing queue growth beyond service capacity.
-- **Paged KV cache** — Managing KV storage in blocks/pages to reduce fragmentation and support dynamic request scheduling.
-- **PP** — Pipeline parallelism; placing different layer ranges on different ranks and scheduling microbatches through the stages.
-- **Preemption** — Temporarily suspending a running request to free resources; resumption may require restoring or recomputing KV state. Rejecting a new request is a separate admission decision.
-- **Prefill** — Processing prompt tokens to form KV state and the logits for the first output token; also called the context phase in TensorRT-LLM.
-- **Prefix caching** — Reusing KV state for an exactly matching reusable prefix under the serving engine's cache rules.
-- **PyTorch Profiler** — The framework profiler that attributes CPU and CUDA activity, calls, shapes, memory, and stacks to PyTorch operators.
-- **Quantization** — Representing values using a smaller set of numerical levels, with metadata that maps stored codes to approximate original values.
-- **Radix tree** — A compressed prefix tree whose edges can represent token sequences, allowing an engine to find reusable shared-prefix state.
-- **RDMA** — Remote direct memory access; supported network hardware transfers data between registered memory regions.
-- **Readiness** — The ability of a service to accept the intended requests, beyond merely having a running process.
-- **Reference count** — A count of owners that still require a shared block or object.
-- **Remote model code** — Python supplied by a model repository and executed when an operator explicitly enables a trust option; it requires an exact-revision review and is disabled in these labs.
-- **Response completion** — The final protocol event, which can occur after the last generated content token.
-- **RNG** — Random number generator; supplies the random draws used by sampling, with state that matters for reproducibility.
-- **SDPA** — Scaled dot-product attention, the query/key/value attention operation. PyTorch's SDPA API selects among supported implementations for the actual inputs and configuration.
-- **Service correctness** — Correct tokenization, sampling, stopping, streaming, errors, and protocol behavior around a valid model computation.
-- **SLO** — Service-level objective; a declared target such as a latency percentile, throughput, error rate, or goodput threshold.
-- **Softmax** — A function that converts scores into nonnegative probabilities summing to one by normalizing their exponentials.
-- **Speculative decoding** — Proposing several tokens with a cheaper source and verifying them with the target model, accepting only a target-valid prefix under the declared sampling contract.
-- **SSE** — Server-Sent Events; an HTTP event-stream format that can carry generated content in chunks, which need not correspond one-to-one to tokens.
-- **Temperature** — Positive divisor applied to logits before softmax; lower values sharpen the distribution.
-- **Throughput** — Completed requests or tokens per second for a declared workload and boundary.
-- **Token** — A model's unit of text representation, mapped to an integer by its tokenizer; a token need not be a whole word.
-- **Tokenization** — Converting input text into token IDs using the selected vocabulary and tokenization rules.
-- **Top-k** — Sampling filter retaining the k highest-scoring candidates, followed by renormalization.
-- **Top-p** — Sampling filter retaining the smallest ranked prefix reaching a declared cumulative probability threshold.
-- **TP (tensor parallelism)** — Splitting selected tensor operations within model layers across ranks, requiring communication during inference or training.
-- **TPOT** — Time per output token; an average generation interval per subsequent token. Tool conventions vary, so compare its formula and endpoints with ITL rather than assuming the names imply different aggregations.
-- **TTFT** — Time to first token, measured from the declared request boundary to the first observed output token. First-nonempty-content timing is a proxy unless its correspondence to token arrival is established. TTFT is distinct from steady-state inter-token latency and end-to-end latency.
-- **Warm-up** — Untimed execution used to exclude initialization, compilation, allocation, and cache setup according to a declared policy.
-- **Zero point** — A stored offset that maps real zero into a quantized representation.
+<a name="glossary"></a>
+
+# 术语表
+
+- **AIPerf** — NVIDIA 当前用于在声明的请求分布下度量生成式 AI 端点延迟及吞吐量的客户端工作流程。
+- **API** — 应用程序编程接口；服务或软件组件暴露的请求与响应约定。
+- **自回归生成（Autoregressive generation）** — 根据先前 token 选择下一个 token，将其追加到序列中并重复，直到满足停止条件。
+- **AWQ** — 激活感知权重量化；利用校准激活统计选择保护重要通道的权重缩放因子。
+- **缓存恢复（Cache restoration）** — 在注意力使用兼容的保留 KV 状态之前使其重新可用；具有传输及重建成本。
+- **校准（Calibration）** — 使用有代表性的数据选择量化范围或缩放因子。
+- **分块 Prefill（Chunked prefill）** — 将长提示词划分为较小 token 片段，使调度器能够将这些工作与其他请求交错执行。
+- **闭环负载（Closed-loop load）** — 各客户端等到请求完成后才再次发送，可能因客户端节奏而掩盖过载。
+- **连续组批（Continuous batching）** — 在模型迭代之间接纳和移除请求，而不是等待固定批次一起完成；TensorRT-LLM 也称为 in-flight batching 或 iteration-level batching。
+- **写时复制（Copy-on-write）** — 修改与其他所有者共享的状态之前创建私有副本。
+- **CUDA Graph** — 能够实例化并重复启动的运算与依赖关系图。CUDA 支持显式构建及流捕获；这些实验使用 PyTorch 捕获及其存储和运算约束。
+- **DCGM** — NVIDIA 数据中心 GPU 管理器；提供 GPU 健康与遥测功能。
+- **Decode（解码）** — Prefill 后的自回归处理，通常每个序列在每次迭代中生成一个新 token；TensorRT-LLM 也称为生成阶段。
+- **反量化（Dequantization）** — 从量化编码和缩放元数据重建近似数值。
+- **反分词（Detokenization）** — 使用分词器的解码规则将生成的 token ID 转换回文本。
+- **分离式服务（Disaggregated serving）** — 独立的 Prefill 与 Decode 工作进程池，通过请求及 KV 状态交接连接。
+- **DMA** — 直接内存访问；传输硬件移动字节，无需 CPU 指令逐字节复制。
+- **DP** — 数据并行服务：独立的模型副本处理不同请求；请求无需在副本之间同步梯度。
+- **DRAM** — 动态随机存取内存；在主机卸载示例中，指利用传输和重建成本换取 GPU 容量释放的 CPU 侧内存。
+- **E2E latency（端到端延迟）** — 从明确规定的请求或工作负载开始，到声明的观测边界完成为止的端到端延迟。
+- **EOS** — 序列结束 token；一种可能的停止信号，不同于输出长度限制或服务取消。
+- **EP** — 专家并行；将混合专家模型中的专家分布到各 rank，并将 token 路由到对应所有者。
+- **执行引擎（Execution engine）** — 执行模型计算并管理执行资源的组件。
+- **FP8** — 八位浮点格式，需要受支持的格式、缩放方案及执行路径；仅凭名称无法确定准确性或速度。
+- **碎片（Fragmentation）** — 分配布局浪费的存储，包括部分填充块中未用的槽位。
+- **空闲列表（Free list）** — 可供分配的可复用缓存块集合。
+- **GDS** — GPUDirect Storage；存储设备与 GPU 内存之间受支持的直接 DMA 路径，由 CPU 协调控制工作。
+- **有效吞吐量（Goodput）** — 满足声明的服务目标的已完成工作。
+- **GPTQ** — 一种训练后权重量化方法，利用校准得到的敏感度信息，通过调整尚未量化的权重补偿舍入误差。
+- **GQA/MQA** — 分组查询注意力/多查询注意力；KV 头少于查询头的布局。
+- **贪心解码（Greedy decoding）** — 每个步骤选择得分最高的允许 token，而不是从分布中随机采样。
+- **HBM** — 与 GPU 相连的高带宽内存，用于模型状态、激活值、工作区及缓存。
+- **HTTP** — 超文本传输协议；承载服务请求与响应，协议完成不同于第一个生成内容。
+- **ICL** — 数据块间延迟；流式内容数据块的间隔，单个数据块可以包含多个 token。
+- **空闲 TTL（Idle TTL）** — 空闲生存期；在提供的缓存模型中是访问时更新的过期间隔，容量驱逐可以更早地移除条目。
+- **推理（Inference）** — 使用模型已学习的参数计算输入所对应的输出，通常不更新这些参数。
+- **INT8** — 八位整数表示，在支持的量化方案中与缩放及适用的零点元数据一起使用。
+- **ISL/OSL** — 输入与输出序列长度，用于描述请求工作量。
+- **ITL** — Token 间延迟；AIPerf 报告每个请求的平均值，公式和时间戳约定见第 7 课。单独的 token 间隔是不同的分布。
+- **JSON** — JavaScript 对象表示法；请求正文和结果制品使用的结构化文本格式。
+- **KV Cache** — 缓存先前位置的注意力键和值，避免重复投影工作，同时消耗随活跃序列状态增长的内存。
+- **KV 感知路由（KV-aware routing）** — 将可复用前缀状态与预计活跃负载结合起来选择工作进程。
+- **长度分桶（Length bucketing）** — 将 token 长度相近的示例或请求分组，以减少填充，同时平衡额外批次与启动开销。
+- **LLM** — 大语言模型；经训练用于处理和生成语言 token 的模型。
+- **Logit** — 未归一化的模型分数；softmax 将 logits 转换为概率。
+- **LoRA** — 低秩适配；由两个小矩阵因子表示面向特定任务的权重更新，并加到固定的基础变换中。
+- **LRU 驱逐（LRU eviction）** — 最近最少使用驱逐；在容量压力下，丢弃或降级最久未访问的符合条件的缓存条目。
+- **MHA** — 多头注意力；每个查询头有对应的 KV 头，而非 GQA 或 MQA 使用的共享形式。
+- **模型制品集合（Model artifact bundle）** — 固定版本的配置、分词器、生成默认值、权重分片/索引、模型卡/许可证元数据及可选适配器或量化数据，用于复现加载与服务。
+- **MoE** — 混合专家；将 token 路由到一部分专用专家网络的模型层。
+- **MTP** — 多 token 预测；预测多个未来位置的模型能力，可用于为目标模型验证的推测生成提供提议。
+- **Nsight Compute** — 内核性能剖析器，用于获得所选内核的指标，包括 roofline、流量、指令、调度器、停顿及占用率证据。
+- **Nsight Systems** — 系统性能剖析器，用于检查 CPU 工作、CUDA API、内核、复制、同步、NVTX 范围及通信之间的时间关系。
+- **NVTX** — NVIDIA 工具扩展库（NVIDIA Tools Extension Library），用于命名标记与范围的注释 API，本身不会同步或计时 GPU 工作。
+- **开环负载（Open-loop load）** — 独立于响应完成生成到达请求，从而揭示服务容量不足时的队列增长。
+- **分页 KV Cache（Paged KV cache）** — 以块/页管理 KV 存储，以减少碎片并支持动态请求调度。
+- **PP** — 流水线并行；将不同层范围放到不同 rank，并调度微批次通过各阶段。
+- **抢占（Preemption）** — 暂停运行中的请求以释放资源；恢复执行可能需要恢复或重计算 KV 状态。拒绝新请求是独立的接纳决策。
+- **Prefill（预填充）** — 处理提示词 token，形成 KV 状态以及首个输出 token 的 logits；TensorRT-LLM 也称为上下文阶段。
+- **前缀缓存（Prefix caching）** — 根据服务引擎的缓存规则，复用完全匹配且可复用的前缀的 KV 状态。
+- **PyTorch Profiler** — 框架性能剖析器，将 CPU 和 CUDA 活动、调用、形状、内存及调用栈归因于 PyTorch 算子。
+- **量化（Quantization）** — 使用较小的数值等级集合表示数值，并通过元数据将存储编码映射到近似原始值。
+- **基数树（Radix tree）** — 压缩前缀树，其边可表示 token 序列，使引擎能够查找可复用的共享前缀状态。
+- **RDMA** — 远程直接内存访问；受支持的网络硬件在已注册内存区域之间传输数据。
+- **就绪（Readiness）** — 服务能够接收预期请求，而不只是存在运行中的进程。
+- **引用计数（Reference count）** — 仍需要共享块或对象的所有者数量。
+- **远程模型代码（Remote model code）** — 由模型仓库提供、在操作者明确启用信任选项时执行的 Python 代码；要求审查准确的修订版本，本课程实验中禁用。
+- **响应完成（Response completion）** — 最终协议事件，可发生在最后一个生成的内容 token 之后。
+- **RNG** — 随机数生成器；提供采样中使用的随机抽取，其状态影响可复现性。
+- **SDPA** — 缩放点积注意力，即查询/键/值注意力运算。PyTorch SDPA API 对实际输入及配置选择受支持的实现。
+- **服务正确性（Service correctness）** — 围绕有效模型计算的正确分词、采样、停止、流式传输、错误及协议行为。
+- **SLO** — 服务级别目标；声明的目标，例如延迟百分位数、吞吐量、错误率或有效吞吐量阈值。
+- **Softmax** — 通过对分数的指数归一化，将分数转换为总和为 1 的非负概率的函数。
+- **推测解码（Speculative decoding）** — 通过成本较低的来源提出几个 token，并使用目标模型进行验证，在声明的采样约定下仅接受目标模型有效的前缀。
+- **SSE** — 服务器发送事件；HTTP 事件流格式，可以分块携带生成内容，数据块与 token 不必一一对应。
+- **温度（Temperature）** — 在 softmax 之前应用到 logits 的正除数；值越低，分布越尖锐。
+- **吞吐量（Throughput）** — 在声明的工作负载与边界下，每秒完成的请求数或 token 数。
+- **Token** — 模型的文本表示单位，由分词器映射到整数；token 不一定是完整的词。
+- **分词（Tokenization）** — 使用选定词表及分词规则将输入文本转换为 token ID。
+- **Top-k** — 采样过滤器，保留 k 个得分最高的候选，再执行重新归一化。
+- **Top-p** — 采样过滤器，保留累计概率达到声明阈值的最小排序前缀。
+- **TP（张量并行）** — 将模型层中选定的张量运算拆分到各 rank，需要在推理或训练期间进行通信。
+- **TPOT** — 每输出 token 时间，表示后续 token 的平均生成间隔。工具约定不同，因此应比较与 ITL 的公式及端点，而不是假定术语名称意味着不同的汇总方式。
+- **TTFT** — 首 token 延迟，从声明的请求边界到首次观察到输出 token 的时间。首个非空内容的计时是代理度量，除非已确定其与 token 到达的对应关系。TTFT 不同于稳态 token 间延迟和端到端延迟。
+- **预热（Warm-up）** — 不计时的执行，用于根据声明的策略排除初始化、编译、分配及缓存设置。
+- **零点（Zero point）** — 存储的偏移量，将真实零值映射到量化表示中。
+

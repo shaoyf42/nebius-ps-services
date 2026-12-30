@@ -1,67 +1,79 @@
-# Syllabus
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-inference/SYLLABUS.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-For a tensor-reading refresher, use [PyTorch for GPU Performance Engineering](../pytorch-gpu-performance-engineering/index.html), a concise visual course with commented examples and no labs.
+<a name="syllabus"></a>
 
-## Hardware routes
+# 课程大纲
 
-The **base route** uses two workers with one H100 each. Its TCP/IP inter-node path is not representative of GPU-fabric optimization; run single-GPU exercises there.
+如需复习张量阅读，可以学习[面向 GPU 性能工程的 PyTorch](../pytorch-gpu-performance-engineering/COURSE.md)，这是一门简洁的可视化课程，包含注释示例，无实验。
 
-Distributed practical work now belongs to [Advanced Labs: Multi-GPUs Multi-Nodes communication optimization](../advanced-gpu-communication/index.html). That course requires a qualified two-worker, sixteen-H100 cluster, which can also run the local labs with one-GPU allocations. The conceptual lessons here remain useful prerequisites.
+<a name="hardware-routes"></a>
 
-Lab preparation creates private log directories before any `sbatch` submission; Slurm writes `results/<lab>/logs/<job>.out` and `.err`. Result JSON remains the authoritative experiment record. `small` and `large` select workload presets, independently of the baseline/candidate choice. Qualification, modeling and fixed server experiments can use identical effective parameters in both profiles; read the lab guide and result configuration before comparing them.
+## 硬件路线
 
-Before the first experiment, read the [GPU Performance Tools](../gpu-performance-tools/index.html) course. Existing lesson IDs remain stable; distributed lab links use their new advanced-course identities. Each lab applies measure → inspect → predict → change one variable → measure again → explain.
+**基础路线**使用两个各有一张 H100 的工作节点。其节点间 TCP/IP 路径不具有 GPU 互连优化的代表性；请在其上运行单 GPU 练习。
 
-Estimated guided time: **52 hours**, for the conceptual and local practical route; provisioning and queue time are excluded.
+分布式实践现在属于[高级实验：多 GPU 多节点通信优化](../advanced-gpu-communication/COURSE.md)。该课程要求经过验证的双工作节点、16 张 H100 的集群，也可通过单 GPU 分配运行本地实验。这里的概念课程仍是有用的先修知识。
 
-## Learning progression
+实验准备在任何 `sbatch` 提交之前创建私有日志目录；Slurm 写入 `results/<lab>/logs/<job>.out` 和 `.err`。结果 JSON 仍是权威实验记录。`small` 和 `large` 选择工作负载预设，与基线/候选方案选择相互独立。验证、建模和固定服务器实验可能在两个配置中采用相同的实际参数；比较之前阅读实验指南与结果配置。
 
-Begin with the first lesson's **Objective**, then read **How it works** and its workflow diagram. It defines the subject, explains why it matters and how it works, and walks through a small example before introducing detailed engineering requirements. No prior CUDA or model-training expertise is assumed in that introduction. The specialized courses still use Fundamentals and Optimizations as their practical prerequisites.
+首次实验之前，请阅读 [GPU 性能工具](../gpu-performance-tools/COURSE.md)课程。现有课程序号保持稳定；分布式实验链接使用其新的高级课程身份。每个实验都采用测量 → 检查 → 预测 → 改变一个变量 → 再次测量 → 解释。
 
-Every lesson follows **Objective → How it works → Practice → Mental model**. Before practical work, follow [Lab Preparation](../lab-guide.html#lab-preparation), read the single setup command's completion summary, then follow the lesson route. Each lesson’s Practice section identifies the activity and links to its lab. The lab introduces its purpose, presents its source, and provides Run and Check your results commands. Use the syllabus to distinguish a reading preview from full execution.
+概念与本地实践路线的预计指导学习时间：**52 小时**，不包括资源供应与排队时间。
 
-First understand fixed-parameter prediction and the token-generation loop in Lab 35. Audit artifacts before loading them, follow generation and fix sampling semantics, then calculate cache capacity and define the workload. Learn basic engine lifecycle before client metrics or live policy experiments. Establish scheduling and an uncompressed attention baseline before quantization, speculation, parallelism and advanced serving.
+<a name="learning-progression"></a>
 
-Follow the numbered conceptual route; distributed practice links open the dedicated advanced course. Lab numbers are identifiers, not the execution order;
-use each lesson's assigned activity and the lab guide's prerequisites. A preview
-means inspecting the explanation or code without running an advanced experiment.
-Return to a repeated lab when the later lesson adds a new interpretation or check.
+## 学习进阶
 
-| Part | Lessons | Practical outcome |
+从第一课的**目标**开始，随后阅读**工作原理**及其流程图。课程定义主题、解释其重要性和工作原理，并在引入详细工程要求之前演示小示例。入门介绍不假设已有 CUDA 或模型训练专业知识。专项课程仍以基础与优化课程作为实践先修要求。
+
+每课遵循**目标 → 工作原理 → 实践 → 心智模型**。实践之前，遵循[实验准备](../README.md#lab-preparation)，阅读单一安装命令的完成摘要，再按照课程路线学习。每课的实践部分标明活动并链接到实验。实验介绍其目的，提供源码，以及运行与检查结果的命令。使用大纲区分阅读预览与完整执行。
+
+先了解实验 35 中的固定参数预测与 token 生成循环。加载制品之前进行审计，跟踪生成流程并固定采样语义，然后计算缓存容量并定义工作负载。先学习基本引擎生命周期，再学习客户端指标或实时策略实验。在量化、推测解码、并行和高级服务之前，建立调度基线和未压缩的注意力基线。
+
+遵循编号的概念路线；分布式实践链接打开专门的高级课程。实验编号是标识符，并非执行顺序；使用每课分配的活动以及实验指南的先修条件。预览意味着检查解释或代码，而不运行高级实验。当后续课程增加新的解释或检查时，再次查看重复出现的实验。
+
+| 部分 | 课程 | 实践成果 |
 | --- | --- | --- |
-| Correct request mechanics | 1–5 | Control artifact identity, generation, sampling, cache capacity and workload |
-| Engine and scheduling baseline | 6–10 | Start safely, measure clients, and study paging, batching and prefix reuse |
-| Targeted local optimization | 11–13 | Compare attention, quantization and speculation |
-| Distributed placement | 14 | Explain model partitioning and its communication boundaries |
-| Integrated evaluation | 15–16 | Design benchmark campaigns and deliver a causal report |
-| Advanced parallel serving | 17 | Compare replicated and tensor-partitioned recurrent projections; explain the limits of this serving model |
+| 正确的请求机制 | 1–5 | 控制制品身份、生成、采样、缓存容量和工作负载 |
+| 引擎与调度基线 | 6–10 | 安全启动、度量客户端并研究分页、组批和前缀复用 |
+| 有针对性的本地优化 | 11–13 | 比较注意力、量化和推测解码 |
+| 分布式部署 | 14 | 解释模型划分及其通信边界 |
+| 综合评估 | 15–16 | 设计基准测试活动并交付一份因果报告 |
+| 高级并行服务 | 17 | 比较复制和张量划分的循环投影；解释该服务模型的局限 |
 
-## Lesson-by-lesson route
+<a name="lesson-by-lesson-route"></a>
 
-| Lesson | Topic | Competency to build | Practice at this stage |
+## 逐课路线
+
+| 课程 | 主题 | 待培养的能力 | 本阶段实践 |
 | --- | --- | --- | --- |
-| 1 | Model inference and artifact preparation | Establish trusted model identity and compatible metadata before loading | Lab 35 fixed-model mechanics; Lab 16 metadata audit |
-| 2 | Autoregressive generation | Trace tokenization, first-token production, cached decoding and stopping | Lab 09; preview Lab 08's cache shapes for Lesson 4 |
-| 3 | Decoding policy and output quality | Fix sampling and quality semantics before comparing optimization variants | Lab 17 |
-| 4 | Attention-cache capacity | Derive per-token KV bytes from model heads, layers and format | Labs 08, 26 |
-| 5 | Inference workload shape | Specify prompt length, output length and concurrency as a workload | Labs 18, 25 |
-| 6 | Model-serving architecture | Launch, probe, warm and stop a controlled single-GPU serving engine | Lab 10 offline batching; Lab 11 server workflow; Lab 30 probe after engine setup |
-| 7 | Serving latency and useful throughput | Separate client metric boundaries and interpret throughput versus goodput | Labs 11 and 15; introductory AIPerf profile; Lab 25 as an operator-level contrast |
-| 8 | Attention-cache allocation and reclamation | Track physical cache blocks through growth, release and reuse | Lab 27 |
-| 9 | Request scheduling and prompt chunking | Compare scheduling policies with conserved work and real-engine evidence | Labs 28, 34; reuse Lesson 5's Lab 18 padding evidence |
-| 10 | Prefix reuse and cache retention | Explain when identical prefixes can safely reuse cached state | Lab 36 CPU retention model, then Lab 20 live prefix reuse; revisit Lab 34 scheduling-equivalence controls |
-| 11 | Efficient attention execution | Establish the actual attention backend for fixed prefill/decode shapes | Lab 24 |
-| 12 | Quantized inference representations | Measure representation savings with numerical and quality checks | Lab 29 |
-| 13 | Speculative generation | Verify draft acceptance and recovery while preserving output semantics | Labs 23, 33 |
-| 14 | Distributed inference placement | Partition models or requests and measure the resulting serving behavior | [Advanced Lab 04](../advanced-gpu-communication/reference/labs/04_inference_readiness.md); [Advanced Lab 23](../advanced-gpu-communication/reference/labs/23_inference_expert_parallel.md); [Advanced Lab 24](../advanced-gpu-communication/reference/labs/24_inference_tensor_parallel.md) |
-| 15 | Serving workloads and phase separation | Design matched campaigns and distinguish placement, routing and goodput | Local Lab 30 revisit; [Advanced Lab 32](../advanced-gpu-communication/reference/labs/32_dynamo_disaggregation.md), [33](../advanced-gpu-communication/reference/labs/33_dynamo_routing.md) and [34](../advanced-gpu-communication/reference/labs/34_serving_goodput.md) on the fabric cluster |
-| 16 | Evidence-based inference optimization | Distinguish attention microbenchmarks from end-to-end serving acceptance | Lab 32 |
-| 17 | Parallel generation and serving placement | Compare request replication with sharding in a recurrent projection model and explain its limits for real serving | [Advanced Lab 25](../advanced-gpu-communication/reference/labs/25_fabric_inference.md) |
+| 1 | 模型推理与制品准备 | 加载前确定可信的模型身份及兼容元数据 | 实验 35 固定模型机制；实验 16 元数据审计 |
+| 2 | 自回归生成 | 跟踪分词、首 token 生成、缓存解码和停止 | 实验 09；预览实验 08 的缓存形状，为第 4 课准备 |
+| 3 | 解码策略与输出质量 | 比较优化方案之前固定采样与质量语义 | 实验 17 |
+| 4 | 注意力缓存容量 | 根据模型头数、层数及格式推导单 token KV 字节数 | 实验 08、26 |
+| 5 | 推理工作负载形状 | 将提示词长度、输出长度及并发度定义为工作负载 | 实验 18、25 |
+| 6 | 模型服务架构 | 启动、探测、预热并停止受控的单 GPU 服务引擎 | 实验 10 离线组批；实验 11 服务器流程；引擎设置后执行实验 30 探测 |
+| 7 | 服务延迟与有效吞吐量 | 区分客户端指标边界，解释吞吐量与有效吞吐量 | 实验 11 和 15；入门级 AIPerf 配置；实验 25 作为算子级对照 |
+| 8 | 注意力缓存分配与回收 | 跟踪物理缓存块的增长、释放及复用 | 实验 27 |
+| 9 | 请求调度与提示词分块 | 在工作量守恒与真实引擎证据下比较调度策略 | 实验 28、34；复用第 5 课实验 18 的填充证据 |
+| 10 | 前缀复用与缓存保留 | 解释一致前缀何时可以安全复用缓存状态 | 实验 36 CPU 保留模型，再执行实验 20 实时前缀复用；再次查看实验 34 调度等效性控制 |
+| 11 | 高效注意力执行 | 确定固定 Prefill/Decode 形状的实际注意力后端 | 实验 24 |
+| 12 | 量化推理表示 | 通过数值和质量检查度量表示形式的节约 | 实验 29 |
+| 13 | 推测式生成 | 在保持输出语义的情况下验证草稿接受与恢复 | 实验 23、33 |
+| 14 | 分布式推理部署 | 划分模型或请求，并度量由此产生的服务行为 | [高级实验 04](../advanced-gpu-communication/reference/labs/04_inference_readiness.md)；[高级实验 23](../advanced-gpu-communication/reference/labs/23_inference_expert_parallel.md)；[高级实验 24](../advanced-gpu-communication/reference/labs/24_inference_tensor_parallel.md) |
+| 15 | 服务工作负载与阶段分离 | 设计匹配的测试活动，区分部署、路由和有效吞吐量 | 再次查看本地实验 30；在互连集群执行[高级实验 32](../advanced-gpu-communication/reference/labs/32_dynamo_disaggregation.md)、[33](../advanced-gpu-communication/reference/labs/33_dynamo_routing.md)及[34](../advanced-gpu-communication/reference/labs/34_serving_goodput.md) |
+| 16 | 基于证据的推理优化 | 区分注意力微基准测试与端到端服务验收 | 实验 32 |
+| 17 | 并行生成与服务部署 | 在循环投影模型中比较请求复制与分片，并解释其对于真实服务的局限 | [高级实验 25](../advanced-gpu-communication/reference/labs/25_fabric_inference.md) |
 
-## Readiness checkpoints
+<a name="readiness-checkpoints"></a>
 
-After Lesson 5, freeze a model, sampling contract, KV estimate and workload matrix. After Lesson 7, distinguish client latency from model-forward timing and run the introductory AIPerf profile before policy A/B campaigns. After Lesson 12, compare scheduling/backend/quantization changes one at a time. Dynamo disaggregation is an optional advanced branch, never a core completion gate.
+## 就绪检查点
 
-## Completion
+第 5 课后，固定模型、采样约定、KV 估算及工作负载矩阵。第 7 课后，区分客户端延迟与模型前向计时，并在策略 A/B 测试活动之前运行入门级 AIPerf 配置。第 12 课后，每次仅改变调度/后端/量化中的一项。Dynamo 分离架构是可选的高级分支，绝非核心完成门槛。
 
-Keep mechanics and serving evidence separate. The capstone requires at least three equivalent-work trials and an honest quality/latency/memory decision; advanced engines require their own target qualification.
+<a name="completion"></a>
+
+## 完成要求
+
+区分机制和服务证据。综合项目要求至少三次等效工作量的试验，以及诚实的质量/延迟/内存决策；高级引擎需要独立的目标环境验证。
+

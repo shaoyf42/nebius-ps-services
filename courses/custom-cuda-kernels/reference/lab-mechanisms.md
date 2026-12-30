@@ -1,100 +1,64 @@
-# Lab mechanisms and evidence
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/custom-cuda-kernels/reference/lab-mechanisms.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-## Lab 08: sweep compute work while holding data movement fixed
+<a name="lab-mechanisms-and-evidence"></a>
 
-A two-stage copy pipeline alternates between two shared-memory buffers: one
-holds the tile being processed while the other receives a later tile. This
-walkthrough extends Lesson 11 and the [Lab 08 guide](labs/08_async_pipeline.md),
-which define the cooperating thread group and its ownership protocol.
+# 实验机制与证据
 
-Objective: learn when useful computation can hide a tile copy and when a
-two-stage pipeline merely adds synchronization. The
-[async-copy lab](../labs/08_async_pipeline.cu) compares a serial path that loads and processes one shared-memory tile at a time
-with a two-buffer Cooperative Groups copy pipeline.
-Both apply the same recurrence to every input and are checked independently
-against a CPU `std::fma` reference.
+<a name="lab-08-sweep-compute-work-while-holding-data-movement-fixed"></a>
 
-### Derive the intensity sweep
+## 实验 08：固定数据搬运，扫描计算工作量
 
-Each element is a four-byte float read once and written once. The logical
-global traffic is therefore eight bytes per element. One recurrence iteration
-uses one fused multiply-add (FMA): multiply two values, add a third and round
-once at the end. Its multiplication and addition count as two FLOPs. With `K` iterations, logical
-intensity is `2K / 8 = K/4` FLOPs per byte. The default sweep uses:
+两阶段复制流水线在两个共享内存缓冲区之间交替：一个保存正在处理的分块，另一个接收之后的分块。本详细讲解拓展第 11 课与 [实验 08 指南](labs/08_async_pipeline.md)，它们定义了协作线程组及其所有权协议。
 
-| FMA iterations per element | Logical FLOPs/element | Logical bytes/element | Logical FLOPs/byte |
+目标：学习何时有效计算可以隐藏分块复制，以及何时两阶段流水线仅仅增加同步。[异步复制实验](../labs/08_async_pipeline.cu) 将一次加载并处理一个共享内存分块的串行路径与双缓冲 Cooperative Groups 复制流水线比较。两者对每个输入应用相同的递推公式，并分别依据 CPU `std::fma` 参考实现进行检查。
+
+<a name="derive-the-intensity-sweep"></a>
+
+### 推导计算强度扫描
+
+每个元素为四字节浮点值，读取一次并写入一次。因此逻辑全局流量为每元素八字节。每次递推迭代采用一次融合乘加（FMA）：两个值相乘、加上第三个，并仅在最后舍入一次。乘法和加法合计为两个 FLOPs。迭代 `K` 次时，逻辑计算强度为每字节 `2K / 8 = K/4` FLOPs。默认扫描采用：
+
+| 每元素 FMA 迭代次数 | 逻辑 FLOPs/元素 | 逻辑字节/元素 | 逻辑 FLOPs/字节 |
 | --- | --- | --- | --- |
 | 0 | 0 | 8 | 0 |
 | 8 | 16 | 8 | 2 |
 | 32 | 64 | 8 | 8 |
 | 128 | 256 | 8 | 32 |
 
-These values exclude shared-memory traffic, loop/address instructions and
-transaction padding. Caches can change actual HBM traffic. This is a useful
-algorithm-level horizontal-axis estimate, not measured roofline intensity.
-The recurrence has a dependency chain per lane, so instruction latency and
-eligible warps also matter; this is not an independent-FMA peak-compute test.
+这些数值不包含共享内存流量、循环/地址指令以及事务填充。缓存可以改变实际 HBM 流量。这是有用的算法级横轴估计值，而非实测 Roofline 计算强度。递推公式在每个通道内存在依赖链，因此指令延迟和符合发射条件的线程束也很重要；这不是独立 FMA 峰值算力测试。
 
-Given four tiles, suppose load and compute require five and eight time units
-per tile. Serial execution needs 52 units. A perfect two-stage schedule would
-need one five-unit prime followed by four eight-unit compute stages: 37 units.
-These time units belong to an idealized model; they are not measured microseconds. Change to less than
-five units of compute and copy latency becomes harder to hide. Extra wait,
-barrier and buffer-management costs can erase either predicted benefit.
+假设有四个分块，每个分块加载和计算分别需要五和八个时间单位。串行执行需要 52 个单位。完美的两阶段调度需要一个五单位的初始填充，再加四个八单位的计算阶段：37 个单位。这些时间单位属于理想模型，并非实测微秒。如果计算缩短到不足五单位，复制延迟将更难隐藏。额外的等待、屏障及缓冲区管理成本可能抵消任一预期收益。
 
-### Run the bounded experiment
+<a name="run-the-bounded-experiment"></a>
 
-With the prepared Lab 08 runtime, submit:
+### 运行有限范围实验
+
+使用准备好的实验 08 运行时提交：
 
 ```bash
 sbatch slurm/08_async_pipeline.sbatch --workload small
 sbatch slurm/08_async_pipeline.sbatch --workload small --work-iterations 32
 ```
 
-The first command runs all four work points. The second isolates one point for
-profiling. `--work-iterations` accepts an integer from zero through 1024;
-invalid, duplicate or incomplete arguments fail before GPU execution. Omit
-`--workload small` for the larger bounded input. Smoke uses 4099 elements and full uses
-1,048,579, so both include a partial final tile rather than testing only perfect
-multiples of the 256-thread block.
+第一条命令运行全部四个工作点。第二条隔离一个工作点以便性能分析。`--work-iterations` 接受从零到 1024 的整数；无效、重复或不完整参数在 GPU 执行前失败。省略 `--workload small` 以测试较大的有限输入。冒烟测试使用 4099 个元素，完整测试使用 1,048,579 个元素，因此二者都包含最后一个不完整分块，而不是仅测试 256 线程块的整倍数。
 
-1. Predict intensity for each point and record the expected limiting factor.
-2. Require independent reference correctness for both variants. NaN sentinels
-   expose unwritten output elements. FP32 comparisons use `rtol=1e-5` and
-   `atol=1e-6`; neither variant is its own oracle.
-3. Read each `sweep_point_begin`/`sweep_point_end` group separately. It records
-   work, bytes, logical intensity, shared memory, and serial/pipeline timing
-   distributions after five warm-ups and 20 measured samples.
-4. Run Compute Sanitizer memcheck, racecheck and synccheck through the
-   [sanitizer procedure](cluster-smoke-test.md), including zero-work and
-   partial-tile cases. Correct values alone do not prove safe synchronization.
-5. Profile a single work point to investigate waits and memory movement.
-   Collect primary timing without profiler instrumentation. Keep only claims
-   demonstrated on the actual H100 and pinned compiler.
+1. 预测每个工作点的计算强度，记录预期的限制因素。
+2. 要求两个变体分别通过独立参考正确性检查。NaN 哨兵值暴露未写入的输出元素。FP32 比较使用 `rtol=1e-5` 和 `atol=1e-6`；两个变体都不能将自身结果作为判定正确性的依据。
+3. 分别阅读各 `sweep_point_begin`/`sweep_point_end` 组。它记录工作量、字节数、逻辑计算强度、共享内存以及五次预热和 20 次测量采样后的串行/流水线耗时分布。
+4. 通过 [Sanitizer 流程](cluster-smoke-test.md) 运行 Compute Sanitizer memcheck、racecheck 和 synccheck，包括零工作量和不完整分块情况。仅数值正确不能证明同步安全。
+5. 对单个工作点进行性能分析，调查等待和内存搬运情况。不使用性能分析器插桩来收集主要计时。仅保留在实际 H100 和固定版本编译器上得到证明的结论。
 
-### Explain stage ownership
+<a name="explain-stage-ownership"></a>
 
-The pipeline primes stage zero and waits before consuming it. During steady
-state it copies the next tile into the alternate stage, computes the current
-tile, then waits and synchronizes before rotating. The final tile drains without
-issuing another copy. The serial baseline uses one 1024-byte shared tile;
-the pipeline uses 2048 bytes. All block participants follow the cooperative
-copy/wait protocol, including the partial-tile case. Alignment and transfer
-size determine which copy implementation is selected; never infer a particular
-hardware instruction just from an asynchronous API name. Consult the official
-[asynchronous-copy guidance](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/async-copies.html).
+### 解释阶段所有权
 
-### Interpretation and review
+流水线预先填充阶段零并在消费前等待。稳态时，将下一分块复制到另一阶段、计算当前分块，再等待并同步，之后轮换。最后一个分块排空，不再发出复制。串行基线使用一个 1024 字节的共享内存分块；流水线使用 2048 字节。所有块参与者遵循协作复制/等待协议，包括不完整分块情况。对齐和传输大小决定选择哪种复制实现；绝不要仅根据异步 API 名称推断特定硬件指令。请查阅官方 [异步复制指南](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/async-copies.html)。
 
-Both variants deliberately launch one block and loop through its tiles. This
-isolates pipeline mechanics but does not fill all H100 SMs or measure device
-HBM bandwidth. Extending it to a multi-block application introduces residency,
-tail, memory-system and end-to-end questions; do not multiply a one-block timing
-ratio into a whole-device speedup.
+<a name="interpretation-and-review"></a>
 
-At zero work, expect to investigate pure movement and synchronization overhead,
-rather than assuming the pipeline will be faster. At large work, compute dependencies
-may dominate both variants. If timing regresses, retain that point and explain
-it from the evidence. Review answer: overlap requires independent useful work,
-safe stage reuse and affordable buffering; the default four-point sweep tests
-that hypothesis instead of asserting it.
+### 解释与复盘
+
+两个变体都特意启动一个线程块，并循环处理其分块。这隔离了流水线机制，但不会填满 H100 的所有 SM，也不测量设备 HBM 带宽。将其扩展到多线程块应用会引入驻留、尾部、内存系统和端到端问题；不要把单线程块计时比直接推广到整设备加速比。
+
+工作量为零时，应预期调查纯搬运及同步开销，而不是假定流水线更快。工作量大时，计算依赖可能主导两个变体。如果计时退化，保留该数据点并从证据中解释。复习答案：重叠需要独立的有效工作、安全阶段复用及可承受的缓冲成本；默认四点扫描用于检验这个假设，而非直接断言。
+

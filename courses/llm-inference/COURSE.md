@@ -1,781 +1,862 @@
-# LLM Inference
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-inference/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-LLM Inference connects large language model generation to memory capacity,
-request scheduling, latency, throughput and output quality. Learn to explain
-serving-engine behavior and compare changes while keeping workload and decoding
-semantics explicit.
+<a name="llm-inference"></a>
 
-Read [GPU Performance Tools](../gpu-performance-tools/index.html) before practical work.
-Complete GPU Fundamentals and GPU Performance Optimization first, or bring their
-execution, timing and profiling skills. No training-course prerequisite is
-required. Begin with generation mechanics, then develop local serving-engine
-comparisons and request measurement.
+# 大语言模型推理（LLM Inference）
 
-Local GPU practice uses one full H100; distributed serving and multi-worker
-placement belong to [Advanced Labs](../advanced-gpu-communication/index.html).
-Serving experiments require qualified runtimes and model artifacts before making
-performance claims. Follow the shared [Lab Preparation](../lab-guide.html#lab-preparation)
-and check its completion summary before practice. Default setup includes optional
-engine dependencies; it does not start or qualify a model server.
+本课程将大语言模型生成与内存容量、请求调度、延迟、吞吐量及输出质量联系起来。学习如何解释服务引擎的行为，并在明确工作负载和解码语义的前提下比较不同改动。
 
-For a tensor-reading refresher, use [PyTorch for GPU Performance Engineering](../pytorch-gpu-performance-engineering/index.html), a concise visual course with commented examples and no labs.
+开展实践之前，请阅读 [GPU 性能工具](../gpu-performance-tools/COURSE.md)。先完成 GPU 基础和 GPU 性能优化课程，或已掌握其中的执行、计时及性能剖析技能。不要求先学习模型训练课程。首先了解生成机制，再开展本地服务引擎比较和请求度量实践。
 
-## 1. Model inference and artifact preparation
+本地 GPU 实践使用一张完整的 H100；分布式服务与多工作进程部署属于[高级实验](../advanced-gpu-communication/COURSE.md)的内容。服务实验必须先验证运行时和模型制品符合要求，再得出性能结论。遵循通用[实验准备](../README.md#lab-preparation)流程，并在实践前检查其完成摘要。默认安装包括可选引擎依赖项，但不会启动或验证模型服务器。
 
-**Objective**
+如需复习张量阅读，可以学习 [面向 GPU 性能工程的 PyTorch](../pytorch-gpu-performance-engineering/COURSE.md)，这是一门简洁的可视化课程，包含注释示例，无实验。
 
-Explain how fixed model parameters generate output tokens and verify the model artifacts needed for a controlled inference run.
+<a name="1-model-inference-and-artifact-preparation"></a>
 
-**How it works**
+## 1. 模型推理与制品准备
 
-### What inference is
+**目标**
 
-Inference means using an already-trained model to compute an output for a new input. The model's parameters are the learned numbers used in that computation. Ordinary inference reads those parameters; it does not run an optimizer to learn from the current request. Inference can mean classification, producing an embedding vector, or generating text. This course focuses on autoregressive decoder-only language models: models that generate later tokens using the input and previously generated tokens.
+解释固定的模型参数如何生成输出 token，并验证受控推理运行所需的模型制品。
 
-A token is a unit in a tokenizer's vocabulary, represented by an integer ID. It can be a word fragment, punctuation or part of a byte sequence, so tokens are not interchangeable with words or network chunks. The model processes IDs, not human-readable sentences directly. A tokenizer converts between text and IDs; a chat template formats roles and messages into the model's expected input. Weights, tokenizer and configuration must agree.
+**工作原理**
 
-### Why inference needs its own course
+<a name="what-inference-is"></a>
 
-Training pays to change model behavior. Inference repeatedly pays to use that behavior for actual requests. A usable application needs more than a plausible answer: it needs appropriate response time, output quality, memory capacity, throughput and safe input/output handling. A GPU that can hold a model's weights may still lack space for many long requests. A change that increases total throughput can make each user wait longer. These are distinct engineering decisions.
+### 什么是推理
 
-Generating text does not by itself update model weights or guarantee factual correctness. Adding retrieved documents changes the context available to the request, not the learned parameters. Applications may store conversations or separately train from approved data, but that is an additional workflow, not an automatic effect of inference. GPU Fundamentals and Optimizations provide the device and measurement prerequisites.
+推理是使用已经训练好的模型针对新输入计算输出。模型参数是该计算使用的学习所得数值。普通推理读取这些参数，不会运行优化器来从当前请求中学习。推理可以指分类、生成嵌入向量或生成文本。本课程聚焦自回归、仅解码器语言模型：利用输入和先前生成的 token 生成后续 token 的模型。
 
-### How one request becomes generated text
+Token 是分词器词表中的单位，用整数 ID 表示。它可以是词的一部分、标点符号或字节序列的一部分，因此不能把 token 等同于词或网络数据块。模型直接处理 ID，而非人类可读的句子。分词器在文本与 ID 之间转换；聊天模板将角色和消息格式化为模型所期望的输入。权重、分词器和配置必须一致。
 
-A large language model (LLM) needs an artifact bundle: its weight files plus the configuration, tokenizer and other data required to reproduce execution. A revision identifies a particular version; a checksum or cryptographic hash is a content fingerprint used to detect changed bytes, not proof that the content is trustworthy. An adapter supplies additional learned parameters associated with a base model. Quantization metadata describes how compact stored values map to numerical weights. A safetensors shard is one tensor-data file in a split weight set. Remote model code is executable implementation code obtained with a model, so allowing it has a different security meaning from reading tensor data. The audit later in this lesson checks these distinct components.
+<a name="why-inference-needs-its-own-course"></a>
 
-First establish a trusted, compatible model artifact, then load its fixed weights and prepare the engine. For a request, the host formats and tokenizes the prompt, queues it, and supplies token IDs to the model. Embeddings turn IDs into vectors. Transformer layers combine information from allowed preceding positions and produce logits: scores for possible next tokens. Softmax and the chosen decoding rule turn those scores into a token choice. Greedy decoding chooses a highest-scoring token; sampling draws from a configured distribution.
+### 为什么推理需要单独一门课程
 
-Prefill processes the known prompt and stores reusable attention keys and values, called the key/value (KV) cache. The logits at the final prompt position supply the first output token. There is no compulsory extra decode pass before that first choice. If the request continues, the next forward processes the newly chosen token, reads earlier cached state and appends that input token's keys and values. It then supplies logits for another token. This feedback loop is decode.
+训练付出的成本用于改变模型行为，推理则反复付出成本，将该行为用于实际请求。可用的应用不仅需要看似合理的答案，还需要适当的响应时间、输出质量、内存容量、吞吐量及安全的输入输出处理。能容纳模型权重的 GPU 可能仍不足以容纳大量长请求。提高总体吞吐量的改动可能使每个用户等待更久。这些是不同的工程决策。
 
-Check end-of-sequence, stop rules and the output budget after token selection. Detokenize permitted output and return or stream it; release request state when the request finishes. The newest selected token only acquires KV entries if it is subsequently processed by a forward pass. While weights stay fixed, the token history, cache, random-number state and scheduler membership can change. CPU and GPU responsibilities depend on the engine: formatting and networking are usually host work, while model tensor computation is GPU work. Never assume every step or every sampling implementation runs on one processor.
+生成文本本身不会更新模型权重，也无法保证事实正确性。添加检索到的文档会改变请求可用的上下文，而不是学习到的参数。应用可能保存对话，或另行利用经批准的数据进行训练，但这是额外的工作流程，并非推理的自动效果。GPU 基础与性能优化课程提供设备与度量方面的先修知识。
 
-![Autoregressive inference lifecycle](reference/diagrams/autoregressive-inference-lifecycle.svg)
+<a name="how-one-request-becomes-generated-text"></a>
 
-### Execution and dependencies
+### 单个请求如何转化为生成文本
 
-A request will become token IDs, model computations and generated tokens. Before loading any model, establish what artifact supplies those computations and whether it is safe and compatible to load. No running engine is needed for this first metadata audit; GPU Fundamentals and Optimizations supply the device and measurement prerequisites.
+大语言模型（LLM）需要一套制品：权重文件，以及复现执行所需的配置、分词器及其他数据。修订版本（revision）标识特定版本；校验和或密码学哈希是检测字节变更的内容指纹，并不证明内容可信。适配器提供与基础模型关联的额外学习参数。量化元数据描述紧凑存储值如何映射为数值权重。Safetensors 分片是拆分后的权重集合中的一个张量数据文件。远程模型代码是随模型获取的可执行实现代码，允许其运行与读取张量数据具有不同的安全含义。本课后面的审计会检查这些不同组件。
 
-Loading a model turns an artifact bundle into an executable computation. The configuration describes the architecture; the weight shards and index supply its tensors; the tokenizer and chat template determine the input IDs. Generation settings, adapters and quantization metadata can change how the same visible request is processed. Immutable revisions and checksums identify which bundle is being used, while expected tensor shapes, dtypes and special-token IDs check that its parts agree.
+首先确定可信、兼容的模型制品，然后加载其固定权重并准备引擎。对于请求，主机对提示词进行格式化和分词，将其入队，并向模型提供 token ID。嵌入将 ID 转换为向量。Transformer 各层融合允许访问的先前位置的信息，产生 logits，即对可能的下一个 token 的打分。Softmax 与所选解码规则将这些分数转换为 token 选择。贪心解码选择得分最高的 token；采样则从指定的分布中抽取。
 
-The loading path has several stages. Metadata is resolved first, files are downloaded or staged on the CPU if needed, loading places the weights in device memory, and libraries or kernels perform first-use setup. Readiness follows only after the intended request path can run. Mixing those stages into a steady-state benchmark makes loading and warm-up look like ordinary inference cost.
+Prefill（预填充）处理已知提示词，并存储可复用的注意力键和值，即键值缓存（KV Cache）。提示词最后一个位置的 logits 用于产生第一个输出 token。在首次选择之前，不必再额外运行一次 Decode。如果请求继续，下一次前向计算将处理刚选出的 token，读取之前缓存的状态，并追加该输入 token 的键和值，再产生用于选择下一个 token 的 logits。此反馈循环就是 Decode（解码）。
 
-![Artifact loading](#diagram-1-artifact-loading)
+选择 token 后检查序列结束标记、停止规则和输出预算。对允许输出的内容执行反分词，并返回或流式传输；请求结束后释放其状态。最新选出的 token 仅在后续前向计算处理它时才会拥有 KV 条目。权重始终不变，但 token 历史、缓存、随机数状态及调度器中的成员可以变化。CPU 和 GPU 的职责取决于引擎：格式化与网络通常由主机承担，模型张量计算由 GPU 承担。不能假设每个步骤或每一种采样实现都在同一处理器上运行。
 
-Enabling `trust_remote_code=True` permits Python code supplied by the model repository to execute. It is not merely permission to read weight data. License metadata also needs review rather than automatic acceptance. The artifact record distinguishes local, fetched, transformed and compiled components while keeping credentials and private paths out of shared evidence.
+![自回归推理生命周期](reference/diagrams/autoregressive-inference-lifecycle.svg)
 
-During inference, an embedding table maps each input ID to a vector, and model operations read the loaded parameters. `model.eval()` selects evaluation behavior for modules such as dropout; it does not disable autograd. `torch.inference_mode()` avoids autograd recording for forward-only work. Neither mode makes parameters immutable. Keeping weights fixed is part of the inference workflow: no optimizer update is performed for the request.
+<a name="execution-and-dependencies"></a>
 
-A model name is not a complete artifact identity. Different tokenizer, chat template, adapter, quantization, generation, or remote-code revisions can change token counts, memory, outputs, and performance while appearing to be “the same model.”
+### 执行与依赖
 
-### Try a small example
+请求将转换为 token ID、模型计算以及生成的 token。加载任何模型之前，必须确定是哪套制品提供这些计算，以及加载它是否安全且兼容。初次元数据审计无需运行引擎；GPU 基础与性能优化课程提供设备与度量方面的先修知识。
 
-Imagine a four-token vocabulary: I, like, GPUs and an end marker. A fixed table of next-token scores can map I to like, like to GPUs, and GPUs to the end marker. Starting with I, three repeated choices yield like, GPUs and stop. The table never changes. A one-token output budget instead stops after like. This is a transparent autoregressive model, not a trained transformer: it has no attention, prefill optimization or KV cache.
+加载模型会将一套制品转换为可执行的计算。配置描述架构；权重分片与索引提供张量；分词器与聊天模板决定输入 ID。生成设置、适配器和量化元数据可以改变同一可见请求的处理方式。不可变的修订版本与校验和标识使用的制品集合，而预期的张量形状、数据类型（dtype）以及特殊 token ID 用于检查各组件是否一致。
 
-**Practice**
+加载路径有多个阶段。首先解析元数据；必要时在 CPU 下载或暂存文件；加载时将权重放入设备内存；库或算子内核执行首次使用的初始化工作。只有预期的请求路径能够运行，才算就绪。将上述阶段混入稳态基准测试，会使加载与预热看起来像普通推理开销。
 
-Begin with Lab 35’s fixed-parameter inference exercise, then use Lab 16 to audit the model and tokenizer metadata before loading a real model.
+![制品加载](#diagram-1-artifact-loading)
 
-- [Lab 35: Trace fixed-parameter autoregressive inference](reference/labs/35_inference_basics.md)
-- [Lab 16: Audit model, tokenizer, configuration, and license identity](reference/labs/16_model_artifact_audit.md)
+启用 `trust_remote_code=True` 允许执行模型仓库提供的 Python 代码。这不仅是允许读取权重数据。许可证元数据也必须审查，不能自动接受。制品记录需要区分本地、获取、转换和编译后的组件，同时避免在共享证据中包含凭据或私有路径。
 
-**Mental model**
+推理期间，嵌入表将输入 ID 映射为向量，模型运算读取已加载的参数。`model.eval()` 为 dropout 等模块选择求值模式，但不禁用 autograd。`torch.inference_mode()` 在仅前向计算的工作中避免 autograd 记录。两种模式均不会使参数不可变。保持权重固定是推理工作流程的一部分：不会针对该请求执行优化器更新。
 
-Inference behavior depends on an artifact bundle: architecture config, tokenizer and template, weights, generation defaults, adapters, quantization scheme, revision, and optional remote code.
+模型名称并非完整的制品身份。分词器、聊天模板、适配器、量化、生成或远程代码的修订版本不同，都可能改变 token 数量、内存、输出和性能，而表面上看仍是“同一个模型”。
 
-## 2. Autoregressive generation
+<a name="try-a-small-example"></a>
 
-**Objective**
+### 尝试一个小示例
 
-Trace one request from text to tokens, prompt processing, iterative decode, detokenization, and stop conditions.
+设想一个包含四个 token 的词表：I、like、GPUs 和一个结束标记。固定的下一 token 得分表可以将 I 映射到 like，将 like 映射到 GPUs，将 GPUs 映射到结束标记。从 I 开始，连续三次选择产生 like、GPUs 并停止。整个过程中该表保持不变。如果输出预算只允许一个 token，则在 like 后停止。这是一个透明的自回归模型，而不是训练好的 Transformer：它没有注意力机制、Prefill 优化或 KV Cache。
 
-**How it works**
+**实践**
 
-Tokenization converts text into token IDs using a vocabulary and its rules. Prefill processes the known prompt and produces attention state plus logits, the scores used to choose the first output token. Decode then processes newly selected tokens one step at a time using the saved state. Detokenization turns output IDs back into text, and stopping decides when generation ends. The first output does not require a separate decode pass after prefill. TensorRT-LLM also calls prefill the context phase and decode the generation phase.
+先完成实验 35 的固定参数推理练习，然后使用实验 16，在加载真实模型之前审计模型和分词器的元数据。
 
-Inside attention, a learned projection transforms token vectors into queries (Q), keys (K) and values (V). A query describes what a position seeks, keys provide matching information, and values carry the information mixed into the result. The key/value (KV) cache stores prior keys and values. In shape notation, B is batch size, S is sequence length and H is hidden-vector width. These components explain the request workflow before its tensor shapes and timed operations are examined.
+- [实验 35：跟踪固定参数的自回归推理](reference/labs/35_inference_basics.md)
+- [实验 16：审计模型、分词器、配置及许可证身份](reference/labs/16_model_artifact_audit.md)
 
-The audit fixes the tokenizer and model. This lesson follows one request through those artifacts so later metrics can be attached to exact phases rather than to a single opaque “inference time.”
+**心智模型**
 
-### Process the known prompt
+推理行为取决于一套制品：架构配置、分词器和模板、权重、默认生成设置、适配器、量化方案、修订版本及可选的远程代码。
 
-The chat template formats the request, and the pinned tokenizer converts it into IDs `[B,S]`. Embedding lookup produces vectors `[B,S,H]`. Prefill processes those known prompt positions, forms attention queries, keys and values, and stores per-layer K/V state for the processed tokens. Causal masking prevents a position from using future prompt tokens even though many positions are computed in parallel.
+<a name="2-autoregressive-generation"></a>
 
-The final prompt position's logits already describe the first output-token distribution. The decoding rule selects that token directly; no extra decode forward is required before the first choice. The stopping and buffering policy then decides whether to end generation and which content may be returned.
+## 2. 自回归生成
 
-### Continue only while another token is needed
+**目标**
 
-If generation continues, the sampled token becomes the input to the next forward pass. That pass reads prior K/V, appends K/V for its current input token and produces logits for the following token. Selection and stopping checks repeat. A token gains cache entries only when a forward pass processes it; the final sampled token may never enter KV if generation stops immediately afterward.
+跟踪单个请求从文本到 token、提示词处理、迭代 Decode、反分词和停止条件的过程。
 
-![Prefill and decode](#diagram-2-prefill-and-decode)
+**工作原理**
 
-Hugging Face Transformers provides model/tokenizer classes and a DynamicCache that grows as new inputs are processed. Parameters stay fixed during this loop, while request history, cache blocks, random number generator (RNG) state and scheduler membership can change. Detokenization may buffer incomplete byte sequences, and a Hypertext Transfer Protocol (HTTP) chunk can carry zero, one or several model tokens.
+分词利用词表及其规则将文本转换为 token ID。Prefill 处理已知提示词，产生注意力状态以及用于选择第一个输出 token 的 logits（分数）。随后 Decode 利用保存的状态，每次处理一个新选出的 token。反分词将输出 ID 转换回文本，而停止规则决定何时结束生成。首个输出不需要在 Prefill 后额外执行一次 Decode。TensorRT-LLM 也将 Prefill 称为上下文阶段，将 Decode 称为生成阶段。
 
-### Match the attention mask to the phase
+在注意力机制内部，学习得到的投影将 token 向量转换为查询（Q）、键（K）和值（V）。Query 描述某个位置在寻找什么，Key 提供匹配信息，Value 携带将混合到结果中的信息。键值缓存（KV Cache）存储先前的键和值。在形状表示中，B 是批大小、S 是序列长度、H 是隐藏向量宽度。这些组件可以帮助我们先理解请求流程，再研究其张量形状及计时操作。
 
-For one head, attention forms scores `Q @ K.T / sqrt(head_dim)`, applies the allowed-position mask, converts scores to weights with softmax and combines V using those weights. Square prompt attention has a lower-triangular allowed region. A one-token continuation instead needs access to all valid cached positions, including its current input. A square-prefill masking rule applied without checking absolute positions can hide required history in this nonsquare case.
+审计确定了分词器和模型。本课跟踪一个请求通过这些制品的过程，使后面的指标能够对应到精确阶段，而不是一个不透明的“推理时间”。
 
-![Prefill writes the KV cache; decode reads and appends it](reference/diagrams/prefill-writes-the-kv-cache-decode-reads-and-appends-it.svg)
+<a name="process-the-known-prompt"></a>
 
-PyTorch's scaled dot-product attention (SDPA) application programming interface (API), `scaled_dot_product_attention`, expresses the operation but does not by itself identify the chosen kernel. Correct shapes and allowed context come first; Lesson 11 develops backend optimization.
+### 处理已知提示词
 
-Prefill and decode execute different shapes and stress different resources. Model correctness, service correctness, and streaming transport correctness are also separate: valid logits do not guarantee correct stop handling or chunk/token accounting.
+聊天模板格式化请求，固定版本的分词器将其转换为 ID `[B,S]`。嵌入查找产生向量 `[B,S,H]`。Prefill 处理已知的提示词位置，形成注意力查询、键和值，并保存已处理 token 在各层的 K/V 状态。因果掩码确保一个位置不能使用未来的提示词 token，尽管多个位置是并行计算的。
 
-**Practice**
+提示词最后一个位置的 logits 已经描述了第一个输出 token 的分布。解码规则直接选择这个 token；首次选择之前无需额外的 Decode 前向计算。随后停止与缓冲策略决定是否结束生成以及哪些内容可以返回。
 
-Run Lab 09 to trace prefill and continuation. Inspect Lab 08’s cache shapes as a preview; its full comparison belongs to Lesson 4.
+<a name="continue-only-while-another-token-is-needed"></a>
 
-- [Lab 09: Follow real-model prefill and continuation](reference/labs/09_hf_prefill_decode.md)
-- [Lab 08: Compare cached attention with full recomputation](reference/labs/08_kv_cache.md)
+### 仅在需要另一个 token 时继续
 
-**Mental model**
+如果继续生成，采样得到的 token 将成为下一次前向计算的输入。该计算读取先前的 K/V，追加当前输入 token 的 K/V，并产生后续 token 的 logits。反复执行选择与停止检查。Token 只有经过前向计算处理才获得缓存条目；如果采样出最后一个 token 后立即停止，该 token 可能永远不会进入 KV Cache。
 
-Prefill computes prompt representations, initializes KV state, and supplies the final prompt position's logits for sampling the first output token. If generation continues, decode reads prior KV, processes the last sampled token and appends that input token's KV, then produces logits and samples the following token. Each sampled token passes through the same stopping checks.
+![Prefill 和 Decode](#diagram-2-prefill-and-decode)
 
-## 3. Decoding policy and output quality
+Hugging Face Transformers 提供模型/分词器类，以及随新输入处理而增长的 DynamicCache。在这个循环中，参数保持固定，但请求历史、缓存块、随机数生成器（RNG）状态及调度器成员可以变化。反分词可能缓存不完整的字节序列，而超文本传输协议（HTTP）的数据块可能携带零个、一个或多个模型 token。
 
-**Objective**
+<a name="match-the-attention-mask-to-the-phase"></a>
 
-Separate deterministic decoding, stochastic workload control, and output-quality evaluation.
+### 将注意力掩码与阶段匹配
 
-**How it works**
+对于单个注意力头，注意力形成分数 `Q @ K.T / sqrt(head_dim)`，应用允许位置的掩码，利用 softmax 将分数转换为权重，并按权重组合 V。方形的提示词注意力具有下三角允许区域。单 token 续写则需要访问所有有效缓存位置，包括其当前输入。在不检查绝对位置的情况下应用方形 Prefill 的掩码规则，可能会在这个非方形场景中屏蔽必要的历史。
 
-Sampling chooses a next token from a probability distribution derived from the model's logits, or raw scores. Greedy decoding chooses a highest-scoring token instead of drawing randomly. Temperature changes how concentrated the distribution is; top-k restricts choices to k leading tokens, while top-p keeps a leading set whose cumulative probability reaches a threshold. A seed initializes pseudorandom choices for reproducibility; it does not guarantee identical results across different implementations or hardware.
+![Prefill 写入 KV Cache；Decode 读取并追加](reference/diagrams/prefill-writes-the-kv-cache-decode-reads-and-appends-it.svg)
 
-For probabilities [0.7, 0.2, 0.1], greedy decoding chooses the first token, but sampling can choose any allowed token. Changing the policy can change answer length, content and computational work. A quality metric evaluates whether outputs meet the task's needs, whereas a repeatability check asks whether a declared run can be reproduced. Holding sampling settings fixed is necessary for a useful comparison, but identical speed or identical text is not by itself a measure of answer quality.
+PyTorch 的缩放点积注意力（SDPA）应用程序编程接口（API）`scaled_dot_product_attention` 表达了该运算，但本身不能确定所选算子内核。首先确保形状和允许访问的上下文正确；第 11 课介绍后端优化。
 
-The decode loop applies sampling and stopping after logits. Those policies determine both output semantics and how much work each request performs.
+Prefill 与 Decode 执行不同形状的运算，并给不同资源带来压力。模型正确性、服务正确性与流式传输正确性也是独立的：有效的 logits 并不保证停止处理或数据块/token 统计正确。
 
-The model first produces logits for the next token. Greedy decoding selects a largest logit. Stochastic decoding instead constructs a probability distribution and samples from it, so several tokens can be valid outcomes of the same prompt.
+**实践**
 
-Temperature T > 0 divides logits by T before softmax. A smaller T makes high-scoring tokens relatively more likely; a larger T flattens the probabilities. Top-k retains the k leading candidates. Top-p retains the smallest ranked prefix whose cumulative probability reaches p, then renormalizes the retained probabilities. Applying top-k and top-p together can give different results in different orders, so the engine's processor order and threshold convention are part of the policy.
+运行实验 09，跟踪 Prefill 和续写。预览实验 08 中的缓存形状；第 4 课会完成其全部对比。
 
-Repetition controls, maximum tokens, stop IDs or strings and sampling choices affect both the output and the amount of work. A candidate that stops earlier can appear faster without executing equivalent generation. Prompt-token counts, output-length distributions, finish reasons and empty or error responses make that difference visible.
+- [实验 09：跟踪真实模型的 Prefill 和续写](reference/labs/09_hf_prefill_decode.md)
+- [实验 08：比较缓存注意力与完整重计算](reference/labs/08_kv_cache.md)
 
-![Decoding policy](#diagram-13-decoding-policy)
+**心智模型**
 
-A deterministic regression profile, often greedy or fixed settings and seed, checks a bounded reproducible behavior. A fixed seed helps replay on the same qualified stack but does not promise identical samples across kernels or engines. A representative stochastic profile tests a declared distribution of requests and outputs instead. Exact token/text comparisons suit an exact-equality contract; task evaluators and confidence intervals suit stochastic quality claims. Generated length must be reported when it is both an outcome and a performance denominator.
+Prefill 计算提示词表征，初始化 KV 状态，并提供最后一个提示词位置的 logits，用于采样第一个输出 token。如果继续生成，Decode 读取先前的 KV，处理上一个采样 token，追加该输入 token 的 KV，然后生成 logits 并采样下一个 token。每个采样 token 都经过相同的停止检查。
 
-A candidate can look faster only because it emits fewer tokens, stops earlier, uses a different seed, or changes randomness. Deterministic regression and representative stochastic service evaluation answer different questions.
+<a name="3-decoding-policy-and-output-quality"></a>
 
-**Practice**
+## 3. 解码策略与输出质量
 
-Use Lab 17 to compare greedy and seeded stochastic generation with explicit stopping and output-equivalence rules.
+**目标**
 
-- [Lab 17: Compare greedy and seeded stochastic generation](reference/labs/17_sampling_semantics.md)
+区分确定性解码、随机工作负载控制与输出质量评估。
 
-**Mental model**
+**工作原理**
 
-Decoding configuration changes token choices, output length, termination, and quality. Performance comparisons need a fixed profile or a declared stochastic distribution.
+采样从基于模型 logits（原始分数）得到的概率分布中选出下一个 token。贪心解码则选择最高分 token，而非随机抽取。温度（temperature）改变分布的集中程度；top-k 将候选限制为得分最高的 k 个 token，而 top-p 保留累计概率达到阈值的高概率 token 集合。种子（seed）初始化伪随机选择以支持复现，但并不保证不同实现或硬件得到同样的结果。
 
-## 4. Attention-cache capacity
+对于概率 [0.7, 0.2, 0.1]，贪心解码选择第一个 token，而采样可能选择任何允许的 token。策略的改变可能改变答案长度、内容及计算量。质量指标评估输出是否符合任务需要，而可重复性检查则验证声明的运行是否能够复现。保持采样设置不变是有意义的对比的必要条件，但速度相同或文本相同本身并不能衡量答案质量。
 
-**Objective**
+Decode 循环在产生 logits 后应用采样与停止规则。上述策略同时决定输出语义及每个请求执行的工作量。
 
-Derive KV bytes per token and predict concurrency limits.
+模型首先产生下一个 token 的 logits。贪心解码选择最大的 logit。随机解码则构造概率分布并从中采样，因此同一提示词可能有多个有效的 token 结果。
 
-**How it works**
+温度 T > 0 在 softmax 之前将 logits 除以 T。较小的 T 使高分 token 相对更可能被选中；较大的 T 使概率分布更平坦。Top-k 保留前 k 个候选。Top-p 保留按概率排序后累计概率达到 p 的最小前缀，并将保留的概率重新归一化。同时应用 top-k 和 top-p 时，不同顺序可能得到不同结果，因此引擎的处理器执行顺序和阈值约定也是策略的一部分。
 
-The key-value (KV) cache stores attention information from tokens the model has already processed, avoiding repeated key/value computation during generation. Attention heads are parallel components that form queries, keys and values; head dimension is the width of each head's vectors. Multi-head attention (MHA) uses separate key/value heads for its query heads. Grouped-query attention (GQA) shares each key/value head among a group of query heads. Multi-query attention (MQA) shares one key/value head across all query heads.
+重复控制、最大 token 数量、停止 ID 或字符串以及采样选择同时影响输出与工作量。提前停止的候选方案可能看起来更快，却未执行等效生成。提示词 token 数、输出长度分布、结束原因、空响应或错误响应都能揭示这种差异。
 
-These are model-architecture choices, not interchangeable cache switches for arbitrary weights. Cache dtype is the numerical representation used to store its values. Device-resident state is data currently stored in GPU memory, and headroom is capacity left for growth or other allocations. KV size therefore depends on the model's actual layers, key/value heads, head dimension, stored-token count and representation—not simply its parameter count.
+![解码策略](#diagram-13-decoding-policy)
 
-Generation and sampling now define what output is requested and when it stops. Cached key/value tensors retain attention state from processed tokens, so their size connects that fixed token contract to the maximum resident workload.
+确定性回归配置，通常采用贪心或固定设置与种子，检查具有明确边界的可复现行为。固定种子有助于在相同且经验证的软件栈上重放，但不能保证不同内核或引擎中的采样结果相同。具有代表性的随机配置则测试明确规定的请求及输出分布。精确的 token/文本比较适用于严格相等的约定；任务评估器和置信区间适用于随机输出质量的结论。当生成长度既是结果又是性能计算的分母时，必须报告生成长度。
 
-For each processed token, each attention layer retains a key vector and a value vector for every KV head. A head has `head_dim` elements, and each stored element uses a chosen number of bytes. Multiplying these dimensions gives ideal KV bytes per token: `layers × KV_heads × head_dim × 2(K and V) × bytes_per_element`. Multiply again by the stored token count across active requests to estimate their logical cache payload.
+候选方案可能只是因为输出的 token 更少、停止更早、使用不同种子或改变随机性，看起来更快。确定性回归和有代表性的随机服务评估回答的是不同问题。
 
-The factor of two counts keys and values. The head count is the number of KV heads, not automatically the number of query heads. MHA normally supplies one KV head per query head; GQA shares fewer KV heads among query groups; MQA shares one. These architectural choices can reduce cache bytes while retaining the query-head count. They cannot simply be switched on for arbitrary trained weights.
+**实践**
 
-The ideal payload is only one part of peak device memory. Weights and quantization metadata coexist with the KV pool, while prefill activations, attention workspaces, graph pools and communication buffers can add phase-specific peaks. Loading and staging can create a different peak again. Allocator overhead, fragmentation and operational headroom need separate allowance without double-counting active bytes already included in reserved memory.
+使用实验 17 比较贪心与带种子的随机生成，明确停止规则和输出等效性规则。
 
-![Inference memory by lifecycle phase](reference/diagrams/inference-memory-by-lifecycle-phase.svg)
+- [实验 17：比较贪心与带种子的随机生成](reference/labs/17_sampling_semantics.md)
 
-Actual allocated blocks can exceed the formula because of padding, alignment, page metadata, replication or engine-specific layouts. Hybrid attention layers can also require a layer-specific calculation. Comparing the logical formula with allocated blocks and measured peaks explains the difference between expected payload and usable admission capacity.
+**心智模型**
 
-KV cache often limits active sequence concurrency, but the ideal formula is only one part of peak memory. Ignoring weights, workspaces, graph pools, communication buffers, fragmentation, and safety reserve creates unsafe admission limits.
+解码配置会改变 token 选择、输出长度、终止条件和质量。性能比较需要固定配置或明确声明随机分布。
 
-For a hypothetical model with 32 layers, 8 key/value heads per layer, 128 values per head and 2 bytes per stored value, one cached token needs 2 × 32 × 8 × 128 × 2 = 131,072 bytes, or 128 KiB. The initial factor of two counts keys and values. At 2,048 cached tokens, one request needs 256 MiB; eight such requests need 2 GiB. This excludes block rounding, metadata and all other model memory. It is a capacity calculation, not a measured allocation or a promise that every architecture uses this layout.
+<a name="4-attention-cache-capacity"></a>
 
-![KV capacity](#diagram-3-kv-capacity)
+## 4. 注意力缓存容量
 
-**Practice**
+**目标**
 
-Use Lab 26 to calculate ideal cache capacity, then Lab 08 to compare cached attention with recomputation. Distinguish the storage model from measured execution.
+推导单个 token 的 KV 字节数，并预测并发上限。
 
-- [Lab 26: Calculate ideal KV storage for MHA, GQA, and MQA](reference/labs/26_kv_capacity.md)
-- [Lab 08: Compare cached attention with full recomputation](reference/labs/08_kv_cache.md)
+**工作原理**
 
-**Mental model**
+键值（KV）缓存存储模型已处理 token 的注意力信息，避免生成过程中重复计算键和值。注意力头是形成查询、键和值的并行组件；头维度是每个头的向量宽度。多头注意力（MHA）为查询头使用各自独立的 KV 头。分组查询注意力（GQA）在一组查询头之间共享一个 KV 头。多查询注意力（MQA）则在所有查询头之间共享一个 KV 头。
 
-KV cache scales with layers, KV heads, head dimension, dtype bytes, tokens, and active sequences. GQA/MQA reduce KV heads relative to query heads.
+这些是模型架构选择，而非任意权重均可切换的缓存选项。缓存 dtype 是用于存储值的数值表示。设备驻留状态是当前存储在 GPU 内存中的数据，余量是留给增长或其他分配的容量。因此，KV 大小取决于模型的实际层数、KV 头数、头维度、存储 token 数量和表示形式，而不能仅根据参数规模判断。
 
-## 5. Inference workload shape
+生成与采样已定义请求需要的输出及停止条件。缓存的键值张量保留已处理 token 的注意力状态，因此其大小将固定的 token 约定与最大驻留工作负载联系起来。
 
-**Objective**
+对于每个已处理的 token，每个注意力层为每个 KV 头保留一个键向量和一个值向量。每个头有 `head_dim` 个元素，每个存储元素使用选定的字节数。将这些维度相乘得到理想的单 token KV 字节数：`layers × KV_heads × head_dim × 2(K and V) × bytes_per_element`。再乘以所有活跃请求存储的 token 数，即可估算其逻辑缓存有效数据大小。
 
-Build a workload matrix that reveals phase and queueing behavior.
+因子 2 对应键和值。头数是 KV 头数，并不自动等于查询头数。MHA 通常每个查询头对应一个 KV 头；GQA 在查询组之间共享较少的 KV 头；MQA 共享一个 KV 头。这些架构选择可以在维持查询头数的同时减少缓存字节数，但不能针对任意训练好的权重直接切换。
 
-**How it works**
+理想有效数据只是设备内存峰值的一部分。权重与量化元数据和 KV 池共存。Prefill 激活值、注意力工作区、计算图内存池及通信缓冲区，还会产生各阶段特有的峰值。加载和暂存也可能产生另外的峰值。分配器开销、碎片及运行余量需要单独预留，不能重复计算已包含在预留内存中的活跃字节。
 
-Input sequence length (ISL) counts prompt tokens and output sequence length (OSL) counts generated tokens. A requested output limit is a maximum; the observed output may be shorter because of stopping. Concurrency counts requests in progress together, while arrival rate counts new requests entering per unit time. These describe different aspects of a workload: ten active requests do not tell you whether they arrived together or gradually.
+![推理生命周期各阶段的内存](reference/diagrams/inference-memory-by-lifecycle-phase.svg)
 
-A workload distribution records the mix of lengths and request types. Burstiness describes arrivals concentrated into short intervals. A queue holds waiting work, and a scheduler chooses what runs next. A service-level objective (SLO) is a declared service target, such as a first-token latency threshold for a stated fraction of requests. Before tuning an engine, define this workload: a long-prompt, short-answer service stresses different phases from a short-prompt, long-answer service.
+由于填充、对齐、页元数据、复制或引擎特定布局，实际分配块可能超过该公式的结果。混合注意力层还可能需要逐层计算。将逻辑公式与分配块、实测峰值比较，可解释预计有效数据大小与实际可接纳容量之间的差异。
 
-Prefill cost scales with input sequence length, decode lifetime with output length, and scheduler pressure with arrivals/concurrency. One average prompt hides these interacting axes.
+KV Cache 经常限制活跃序列的并发度，但理想公式只是峰值内存的一部分。忽略权重、工作区、计算图内存池、通信缓冲区、碎片及安全储备，会得到不安全的接纳上限。
 
-A workload cell describes both how a request begins and how long it continues. ISL sets the amount of prompt processing and initial key/value (KV) state. Observed OSL sets the number of generated tokens, continuation passes and growth of history reads. A long prompt with a short answer therefore stresses different phases from a short prompt with a long answer.
+假设某模型有 32 层，每层 8 个 KV 头，每个头 128 个值，每个存储值占 2 字节，则一个缓存 token 需要 2 × 32 × 8 × 128 × 2 = 131,072 字节，即 128 KiB。最初的因子 2 对应键和值。缓存 2,048 个 token 时，一个请求需要 256 MiB，8 个这样的请求需要 2 GiB。这不包括块取整、元数据和模型的其他所有内存。这是容量计算，而非实测分配结果，也不保证所有架构都使用此布局。
 
-Concurrency adds requests that compete or batch together. Arrival rate and burstiness determine how quickly new requests reach the queue; they are not implied by the number currently active. An ISL×OSL heat map should therefore include short/short, long/short, short/long and long/long cases, with the arrival process and concurrency defined alongside it. Weighted aggregate results are useful only after individual cells remain visible, especially those with strict service targets. Changing traffic patterns can justify versioned operational profiles with explicit conditions for switching or review.
+![KV 容量](#diagram-3-kv-capacity)
 
-![ISL and OSL matrix](#diagram-4-isl-and-osl-matrix)
+**实践**
 
-Batch shape introduces a further cost. Padding lengths 3, 4 and 8 into one rectangular batch uses 24 positions for 15 real tokens. Bucketing `[3,4]` separately from `[8]` uses 16 positions for those same 15 tokens. It reduces padding but creates extra batches or scheduling constraints. Prompt identity, masks and position information must survive grouping and ungrouping; otherwise the apparent saving changes the computation.
+用实验 26 计算理想缓存容量，再用实验 08 比较缓存注意力与重计算。区分存储模型与实测执行行为。
 
-Sequential dependence is another axis beyond size. In `state = tanh(state @ weight)`, each update needs the previous state before it can proceed. Tanh is an elementwise function bounded between -1 and 1. Such recurrent updates offer different parallelism from processing a wide known input, which is why total element count alone does not describe a workload.
+- [实验 26：计算 MHA、GQA 和 MQA 的理想 KV 存储容量](reference/labs/26_kv_capacity.md)
+- [实验 08：比较缓存注意力与完整重计算](reference/labs/08_kv_cache.md)
 
-Engine settings that win for short chat can fail for long-context summarization or long generation. Production traffic may also change by time or tenant, so one permanent configuration is not always best.
+**心智模型**
 
-**Practice**
+KV Cache 随层数、KV 头数、头维度、dtype 字节数、token 数及活跃序列数而变化。GQA/MQA 相比查询头数减少了 KV 头数。
 
-Use Labs 18 and 25 to vary prompt shape and recurrent work, keeping the request and output accounting explicit.
+<a name="5-inference-workload-shape"></a>
 
-- [Lab 18: Reduce padded prefill work with length buckets](reference/labs/18_padding_bucketing.md)
-- [Lab 25: Explore input length and recurrent operator work](reference/labs/25_workload_metrics.md)
+## 5. 推理工作负载形状
 
-**Mental model**
+**目标**
 
-ISL drives prompt processing and initial KV; OSL drives decode iterations and KV growth; concurrency controls batching, queueing, and capacity pressure.
+构建工作负载矩阵，揭示阶段和排队行为。
 
-## 6. Model-serving architecture
+**工作原理**
 
-**Objective**
+输入序列长度（ISL）统计提示词 token 数，输出序列长度（OSL）统计生成 token 数。请求的输出上限是最大值；由于停止规则，实际输出可能更短。并发度统计同时进行的请求数，而到达率统计单位时间内进入的新请求数。二者描述工作负载的不同方面：10 个活跃请求无法说明它们是同时抵达还是逐步抵达的。
 
-Start a pinned serving stack, verify readiness, and benchmark through its public request boundary.
+工作负载分布记录各种长度和请求类型的组合。突发性描述到达集中于较短时间区间的现象。队列保存等待的工作，调度器选择接下来运行的工作。服务级别目标（SLO）是明确规定的服务目标，例如针对一定比例请求的首 token 延迟阈值。调整引擎之前，先定义工作负载：长提示词短回答的服务与短提示词长回答的服务分别对不同阶段施加压力。
 
-**How it works**
+Prefill 开销随输入序列长度变化，Decode 生命周期随输出长度变化，调度器压力则受请求到达情况/并发度影响。单一平均提示词长度会掩盖这些相互作用的维度。
 
-Model serving keeps a model available to answer requests from applications. An execution engine performs the model computation and manages resources such as batching and key/value (KV) state; a server receives requests, invokes execution and returns responses. vLLM provides a large language model (LLM) execution engine and a serving interface. NVIDIA TensorRT-LLM provides optimized LLM execution components and serving workflows. NVIDIA Triton Inference Server supplies a serving layer that can use a TensorRT-LLM backend. Triton Inference Server is a different project from the Triton GPU-programming language used in some kernel examples.
+一个工作负载单元描述请求如何开始以及持续多久。ISL 决定提示词处理量以及初始键值（KV）状态。实测 OSL 决定生成 token 数量、续写前向计算次数以及读取历史的增长。因此，长提示词短回答和短提示词长回答对不同阶段施加压力。
 
-An endpoint is an addressable service entry point. Its application programming interface (API) schema defines request and response fields. Readiness means the service can accept the intended requests, not merely that a process exists; warm-up prepares first-use work before measurement. A container packages an execution environment, and its digest identifies exact image content. These roles must be understood before combining versions, launchers and deployment options.
+并发带来相互竞争或共同组成批次的请求。到达率和突发性决定新请求到达队列的速度；不能由当前活跃请求数量直接推断。因此 ISL×OSL 热力图应包含短/短、长/短、短/长和长/长场景，同时明确到达过程和并发度。只有保留各个单元的结果，特别是具有严格服务目标的单元，加权汇总才有意义。流量模式变化可能需要制定版本化的运行配置，明确切换或审查条件。
 
-Artifact identity, generation, sampling, KV capacity and the workload matrix are established. Start a controlled single-GPU engine so the next lesson has a real endpoint to measure. Its paging and scheduler internals are introduced only at a high level here and studied in Lessons 8–10.
+![ISL 和 OSL 矩阵](#diagram-4-isl-and-osl-matrix)
 
-### Separate request handling from model execution
+批次形状还会引入额外开销。将长度 3、4 和 8 填充到一个矩形批次，需要用 24 个位置承载 15 个实际 token。将 `[3,4]` 与 `[8]` 分别分桶，只需要 16 个位置来容纳同样的 15 个 token。这减少填充，却引入额外批次或调度约束。请求身份、掩码及位置信息必须在分组和解除分组过程中保持不变；否则表面节约的成本改变了计算。
 
-A serving request reaches an API, is checked against its schema, and is passed to the model's execution path. vLLM supplies an engine and serving interface with continuous scheduling and paged KV management. TensorRT-LLM supplies NVIDIA-optimized model execution, while Triton Inference Server can manage the request boundary and model repository around a supported backend. Their components must be combined through a supported version contract.
+顺序依赖是规模之外的另一个维度。在 `state = tanh(state @ weight)` 中，每次更新都必须等待上一状态。Tanh 是值域介于 -1 和 1 之间的逐元素函数。此类循环更新的并行性不同于处理宽的已知输入，因此仅凭元素总数无法描述工作负载。
 
-Hypertext Transfer Protocol (HTTP) carries requests and responses; JavaScript Object Notation (JSON) represents structured request fields and results. A client supplies a model name, prompt and generation settings, and receives output plus available usage metadata. Offline generation calls the engine directly and omits that service boundary. OpenAI-compatible and Triton APIs can both use HTTP while requiring different payload schemas.
+对短对话有效的引擎设置，可能不适用于长上下文摘要或长生成。生产流量还可能随时间或租户而变化，因此一个永久配置并不总是最佳选择。
 
-![Serving stack](#diagram-11-serving-stack)
+**实践**
 
-### Establish readiness before measuring service
+使用实验 18 和 25 改变提示词形状和循环工作量，明确请求和输出的统计方法。
 
-A process starts before all its model state and kernels are necessarily ready. The controlled lifecycle loads the pinned model, establishes a real readiness condition, checks a deterministic request, warms intended shapes and then starts the load client. Container digest, engine/framework/CUDA versions, build flags, dtype/quantization and scheduler/cache settings identify that execution. Independent restarts separate policy A/B trials so retained state does not bias the comparison. The interface stays non-public; logs remain private and shared evidence contains only sanitized configuration and aggregates.
+- [实验 18：通过长度分桶减少填充的 Prefill 工作量](reference/labs/18_padding_bucketing.md)
+- [实验 25：探索输入长度与循环算子工作量](reference/labs/25_workload_metrics.md)
 
-### Extend the request contract for adapters and media
+**心智模型**
 
-Low-rank adaptation (LoRA) represents a task-specific weight update as the product of two small matrix factors, added to the transformation performed by a fixed base model. Multi-LoRA serving selects different adapters for different requests while sharing the base weights. This is an advanced, engine-specific extension: qualify each adapter against its exact base-model identity, isolate cache entries between adapters, and measure adapter-switch scheduling, memory pressure, and output quality under concurrent requests. An adapter fitting alone does not prove that many adapters can serve together safely.
+ISL 决定提示词处理和初始 KV；OSL 决定 Decode 迭代与 KV 增长；并发度影响组批、排队和容量压力。
 
-Multimodal inference accepts more than one kind of input, such as text and images. A model-specific processor prepares each input type, often using an encoder to turn media into representations the language model can consume. Serving these requests therefore needs a model-specific workload contract. Record how authorized images or other media expand into model tokens, include encoder latency and encoder/cache state, and test scheduling and quality with the actual supported engine. Text-only input sequence length (ISL), cache, and throughput measurements do not automatically describe a multimodal request; avoid collecting or publishing private media.
+<a name="6-model-serving-architecture"></a>
 
-A process can be alive before weights, engines, graphs, and caches are ready. Benchmarking an unpinned or warming server mixes startup failures with steady-state latency and makes results irreproducible.
+## 6. 模型服务架构
 
-**Practice**
+**目标**
 
-Use Lab 10 for offline batching and Lab 11’s server workflow to prepare a live engine. Run the Lab 30 readiness/schema probe before interpreting client performance.
+启动固定版本的服务软件栈，验证就绪状态，并通过公开的请求边界开展基准测试。
 
-- [Lab 10: Measure batched offline generation with vLLM](reference/labs/10_vllm_offline.md)
-- [Lab 11: Measure concurrent completion requests](reference/labs/11_serving_client.md)
-- [Lab 30: Probe an engine's readiness and request schema](reference/labs/30_engine_profile.md)
+**工作原理**
 
-**Mental model**
+模型服务使模型保持可用，以响应应用发来的请求。执行引擎进行模型计算，管理组批和键值（KV）状态等资源；服务器接收请求、调用执行引擎并返回响应。vLLM 提供大语言模型（LLM）执行引擎和服务接口。NVIDIA TensorRT-LLM 提供经过优化的 LLM 执行组件和服务流程。NVIDIA Triton Inference Server 提供可使用 TensorRT-LLM 后端的服务层。Triton Inference Server 是不同于某些内核示例中使用的 Triton GPU 编程语言的独立项目。
 
-The serving engine owns model loading, KV management, scheduling, kernels, and metrics; Triton can provide model lifecycle and request handling around TensorRT-LLM.
+端点（endpoint）是可以寻址的服务入口。其应用程序编程接口（API）模式定义请求与响应字段。就绪意味着服务能够接受预期请求，而不仅意味着进程存在；预热在度量之前准备首次使用工作。容器封装执行环境，而其摘要（digest）标识精确的镜像内容。组合版本、启动器和部署选项之前，必须理解这些职责。
 
-## 7. Serving latency and useful throughput
+已确定制品身份、生成、采样、KV 容量及工作负载矩阵。启动受控的单 GPU 引擎，以便下一课能够度量真实端点。这里仅概览分页和调度器内部机制，第 8–10 课深入研究。
 
-**Objective**
+<a name="separate-request-handling-from-model-execution"></a>
 
-Use user-facing latency and server-capacity metrics with explicit boundaries.
+### 将请求处理与模型执行分开
 
-**How it works**
+服务请求到达 API，根据其模式进行检查，并传递至模型执行路径。vLLM 提供具有连续调度和分页 KV 管理功能的引擎及服务接口。TensorRT-LLM 提供 NVIDIA 优化的模型执行，而 Triton Inference Server 可以围绕受支持的后端管理请求边界与模型仓库。其组件必须遵循受支持的版本约定进行组合。
 
-Latency measures how long a request or stage takes. Time to first token (TTFT) measures from a declared request boundary to the first generated token. Inter-token latency (ITL) and time per output token (TPOT) describe generation latency using tool-specific timing and averaging conventions. Distinguish individual token-arrival gaps from an average over one request. Throughput measures completed work per unit time, while goodput counts only work meeting the specified service and validity criteria.
+超文本传输协议（HTTP）承载请求与响应；JavaScript 对象表示法（JSON）表示结构化请求字段与结果。客户端提供模型名称、提示词及生成设置，接收输出和可用的用量元数据。离线生成直接调用引擎，不经过这个服务边界。OpenAI 兼容的 API 和 Triton API 都可以使用 HTTP，但需要不同的负载模式。
 
-A percentile describes a position in the observed latency distribution: p95 is a boundary at or below which 95 percent of observations lie. Open-loop load schedules arrivals independently of response completion; closed-loop load allows completions to determine when more work is sent. AIPerf is a client-side tool for generating controlled inference requests and reporting service measurements. Network chunks may contain zero, one or several tokens, so chunk timing and true token timing are not automatically the same metric.
+![服务软件栈](#diagram-11-serving-stack)
 
-The workload matrix defines requests and the engine lifecycle provides a controlled endpoint. Metrics now define when clocks start, what each duration represents and how concurrent requests share capacity. Establish these boundaries before changing cache or scheduling policy.
+<a name="establish-readiness-before-measuring-service"></a>
 
-### Place timestamps on the request path
+### 度量服务之前确认就绪状态
 
-TTFT starts at the declared request-submission boundary and ends when the first output token is observed there. It can include queueing, preprocessing, prefill, first-token selection/postprocessing and transport. Prefill already supplies the first-token logits; a separate mandatory decode pass is not part of that sequence.
+进程可能先启动，而其模型状态和算子内核尚未全部就绪。受控生命周期包括加载固定版本模型、确认真实就绪条件、检查确定性请求、预热预期形状，然后启动负载客户端。容器摘要、引擎/框架/CUDA 版本、构建标志、dtype/量化及调度器/缓存设置，共同标识该次执行。策略 A/B 试验之间各自重启，以免保留的状态使比较产生偏差。接口不对公众开放；日志保持私密；共享证据仅包含脱敏后的配置及汇总结果。
 
-After the first token, individual token-arrival gaps show how evenly output arrives. For N > 1 output tokens, mean TPOT is `(last_token_time - first_token_time)/(N-1)`: N tokens contain N−1 post-first-token gaps. A single-token output has no such interval. Last-token latency ends at the final content token, while response-completion latency can extend to later protocol or finish metadata. Substituting completion time into TPOT includes that extra overhead unless the timestamps coincide.
+<a name="extend-the-request-contract-for-adapters-and-media"></a>
 
-![LLM request latency decomposition](reference/diagrams/llm-request-latency-decomposition.svg)
+### 扩展适配器与媒体的请求约定
 
-### Distinguish tokens from transport events
+低秩适配（LoRA）以两个小矩阵因子的乘积表示面向特定任务的权重更新，并将其加到固定基础模型执行的变换中。多 LoRA 服务在共享基础权重的同时为不同请求选择不同适配器。这是一种高级、特定于引擎的扩展：针对各适配器的准确基础模型身份进行验证，隔离不同适配器之间的缓存条目，度量并发请求下的适配器切换调度、内存压力与输出质量。单个适配器能够放入内存，并不证明许多适配器可以安全地同时提供服务。
 
-Server-Sent Events (SSE) carries successive events on a Hypertext Transfer Protocol (HTTP) response. An event can contain metadata, several tokens or no content token, and transport chunks need not match event or token boundaries. First-content timestamps and inter-chunk gaps are therefore proxies unless the client has appropriate per-token accounting. Bundled tokens do not provide enough information to invent individual arrival times.
+多模态推理接受多种输入类型，例如文本和图像。模型特定的处理器准备不同类型的输入，通常使用编码器将媒体转换为语言模型能够使用的表征。因此，服务这些请求需要面向特定模型的工作负载约定。记录经授权的图像或其他媒体如何扩展为模型 token，纳入编码器延迟与编码器/缓存状态，并在实际支持的引擎上测试调度及质量。纯文本的输入序列长度（ISL）、缓存与吞吐量度量不能自动描述多模态请求；避免收集或发布私有媒体。
 
-### Read AIPerf metric names precisely
+进程存在时，权重、引擎、计算图和缓存可能尚未就绪。对未固定版本或正在预热的服务器进行基准测试会将启动故障混入稳态延迟，并使结果不可复现。
 
-AIPerf reports `inter_token_latency` as one average per request. Its documented default calculation is `(request_latency - time_to_first_token)/(output_sequence_length - 1)`, requiring at least two output tokens. Check the metric definition for the installed version and configuration, and use its timestamp endpoints rather than silently substituting the last-token timestamp in the conceptual TPOT calculation above. A percentile of these ITL values describes request averages, not every individual token gap. AIPerf's inter-chunk latency (ICL) instead records gaps between content-bearing response chunks. Token counts normalize ITL; they do not reconstruct arrival times for tokens delivered together.
+**实践**
 
-![Service metrics](#diagram-5-service-metrics)
+通过实验 10 学习离线组批，通过实验 11 的服务器流程准备运行中的引擎。解读客户端性能之前，运行实验 30 的就绪状态/模式探测。
 
-### Count completed work under a defined load
+- [实验 10：使用 vLLM 度量组批离线生成](reference/labs/10_vllm_offline.md)
+- [实验 11：度量并发补全请求](reference/labs/11_serving_client.md)
+- [实验 30：探测引擎的就绪状态和请求模式](reference/labs/30_engine_profile.md)
 
-System output throughput divides completed output tokens by a shared measurement interval. A per-request generation rate has a different denominator and must be labeled. Goodput counts only work satisfying the declared latency, error and quality criteria, so high raw throughput can coexist with poor goodput.
+**心智模型**
 
-Open-loop load schedules new arrivals independently of previous completions and can expose queue growth under overload. Closed-loop clients wait for completions before sending more work; their waiting can conceal a server's inability to handle an independent arrival stream. The load model, warm-up treatment, measurement window and latency distributions are part of the meaning of every reported rate.
+服务引擎负责模型加载、KV 管理、调度、算子内核和指标；Triton 可围绕 TensorRT-LLM 提供模型生命周期及请求处理。
 
-Tools disagree about ITL/TPOT boundaries, empty chunks, warm-up, and throughput windows. Open-loop and closed-loop generators also produce different queueing behavior, so unlabeled numbers cannot be compared.
+<a name="7-serving-latency-and-useful-throughput"></a>
 
-**Practice**
+## 7. 服务延迟与有效吞吐量
 
-Use Labs 11 and 15 for request latency and streaming boundaries, including the introductory AIPerf comparison through Lab 15’s `--experiment aiperf` route in [Readiness checks](reference/cluster-smoke-test.md). The default lab commands use the supplied clients; the AIPerf route uses the prepared serving runtime and its pinned default model. Lab 15's supplied client runs a finite closed-loop workload and reports median/p90 first-content and completion latency, inter-chunk gaps and requests/s. It does not implement open-loop arrivals or measure token throughput or SLO goodput. Revisit Lab 25 only as an operator-level contrast, not a serving benchmark.
+**目标**
 
-- [Lab 11: Measure concurrent completion requests](reference/labs/11_serving_client.md)
-- [Lab 15: Observe first content and streaming gaps](reference/labs/15_streaming_client.md)
-- [Lab 25: Explore input length and recurrent operator work](reference/labs/25_workload_metrics.md)
+在明确边界的情况下使用面向用户的延迟和服务器容量指标。
 
-**Mental model**
+**工作原理**
 
-TTFT measures the wait for first output. Specify whether later latency values are individual gaps or request averages: AIPerf calls its request average ITL and its chunk-gap metric ICL. Throughput counts completed work; goodput counts work meeting service objectives.
+延迟度量请求或阶段耗费的时间。首 token 延迟（TTFT）从明确的请求边界度量到第一个生成 token 出现。Token 间延迟（ITL）和每输出 token 时间（TPOT）使用特定工具的计时及平均约定描述生成延迟。区分各 token 到达时间间隔与单个请求的平均值。吞吐量度量单位时间内完成的工作，而有效吞吐量（goodput）仅统计满足指定服务与有效性条件的工作。
 
-## 8. Attention-cache allocation and reclamation
+百分位数描述观测延迟分布中的位置：p95 是 95% 的观测值小于或等于的边界。开环负载独立于响应完成情况调度请求到达；闭环负载由完成情况决定何时发送更多工作。AIPerf 是一个客户端工具，用于生成受控推理请求并报告服务度量结果。网络数据块可能包含零个、一个或多个 token，因此数据块计时与真正的 token 计时并非自动等价的指标。
 
-**Objective**
+工作负载矩阵定义请求，引擎生命周期提供受控端点。指标现在定义何时开始计时、各持续时间表示什么，以及并发请求如何共享容量。改变缓存或调度策略之前，先明确这些边界。
 
-Explain how block allocation reduces unusable reserved capacity and where fragmentation remains.
+<a name="place-timestamps-on-the-request-path"></a>
 
-**How it works**
+### 在请求路径上确定时间戳
 
-Paged key/value (KV) management divides available cache storage into fixed-size blocks instead of reserving one maximum-length contiguous region for every request. Each request maps logical token positions to physical cache blocks, obtains additional blocks as it grows, and returns blocks when they are no longer needed. Logical positions describe the sequence seen by the model; physical blocks describe where its cached values are stored. This is an allocation strategy, not a change to the attention equation.
+TTFT 从明确规定的请求提交边界开始，到在该边界观察到第一个输出 token 为止。它可以包括排队、预处理、Prefill、首 token 选择/后处理和传输。Prefill 已经提供了首 token 的 logits；这一流程不包含另一次必要的 Decode 计算。
 
-A free list tracks reusable blocks. Fragmentation is storage wasted by an allocation layout, including unused slots at a block's end. Reference counts record shared ownership; copy-on-write creates a private copy before modifying shared state. Eviction removes cached state, preemption pauses work, and offload or swapping moves state to another storage tier. Their costs differ: freeing cache without preserving or recomputing required state would change the computation, not merely its memory use.
+首个 token 之后，每个 token 的到达间隔显示输出到达的均匀程度。对于 N > 1 个输出 token，平均 TPOT 为 `(last_token_time - first_token_time)/(N-1)`：N 个 token 包含首 token 之后的 N−1 个时间间隔。单 token 输出没有这种时间间隔。末 token 延迟结束于最后一个内容 token，而响应完成延迟可以延伸至后续的协议或结束元数据。如果用完成时间代替 TPOT 中的末 token 时间，除非两个时间戳重合，否则将包含这部分额外开销。
 
-The KV formula predicts bytes. Paged allocation decides how those bytes are divided, mapped to requests, and reclaimed as variable-length sequences change.
+![LLM 请求延迟分解](reference/diagrams/llm-request-latency-decomposition.svg)
 
-A paged cache starts with a pool of fixed-size physical KV blocks. A request's logical block table maps its token positions to blocks in that pool. As processed tokens need more space, the allocator obtains another free block and extends the mapping. Consecutive logical positions can therefore live in noncontiguous physical blocks without changing attention's logical sequence.
+<a name="distinguish-tokens-from-transport-events"></a>
 
-The last block may be only partly filled. That unused tail is real capacity overhead even though the request no longer reserves its entire maximum sequence length. Block size trades this waste against mapping and allocation overhead.
+### 区分 token 和传输事件
 
-Completion releases a request's ownership of its blocks. A block returns to the free list only when no active owner or retention policy still needs it. Shared prefixes may remain for other requests or later reuse, using reference counts to track ownership. Copy-on-write creates private storage before a request changes shared state. These rules prevent one completed request from freeing values another still needs.
+服务器发送事件（SSE）通过超文本传输协议（HTTP）响应承载连续事件。一个事件可能包含元数据、多个 token 或不含任何内容 token，而传输数据块也不一定匹配事件或 token 的边界。因此，除非客户端具有适当的逐 token 统计，否则首个内容的时间戳和数据块之间的间隔是代理指标。一起传输的 token 不提供足够的信息来推断各自的到达时间。
 
-![Paged KV](#diagram-6-paged-kv)
+<a name="read-aiperf-metric-names-precisely"></a>
 
-When the pool is under pressure, an engine can reject new admission, preempt and later recompute a request, swap retained state to another tier, or evict reusable prefixes. Each choice preserves required state differently and has a different cost. Free and active blocks, churn, partial-block waste, preemption, recomputation, swapping and allocation failures show how the policy behaves over scheduler rounds.
+### 准确阅读 AIPerf 指标名称
 
-Reserving one contiguous maximum-length buffer per request wastes capacity and makes growth difficult. Paged KV improves flexibility but still has partial-block waste, metadata, eviction, and admission limits.
+AIPerf 将 `inter_token_latency` 报告为每个请求的一个平均值。其文档记载的默认计算方法是 `(request_latency - time_to_first_token)/(output_sequence_length - 1)`，要求至少两个输出 token。检查安装版本及配置的指标定义，使用其时间戳端点，而不是默默替换为上述概念性 TPOT 计算中的末 token 时间戳。这些 ITL 值的百分位数描述请求的平均值，而不是每个独立 token 的间隔。AIPerf 的数据块间延迟（ICL）则记录含有内容的响应数据块之间的时间间隔。Token 数量用于归一化 ITL，但不能重建一起传递的 token 的到达时间。
 
-Priority, eviction, host offload, and attention-window reclamation decide which blocks remain resident; every policy trades capacity, recomputation, transfer, and quality semantics.
+![服务指标](#diagram-5-service-metrics)
 
-Attention-window reclamation discards positions that the model's declared attention rule can no longer read. A sliding-window model can stop needing older positions; ordinary full-context attention cannot discard them merely because memory is tight without changing its outputs.
+<a name="count-completed-work-under-a-defined-load"></a>
 
-**Practice**
+### 在明确负载下统计完成的工作
 
-Run Lab 27 to follow physical cache blocks through growth, release and reuse; check conserved ownership before discussing capacity.
+系统输出吞吐量将完成的输出 token 总数除以共同的度量时间区间。单个请求的生成速率使用不同的分母，必须明确标注。有效吞吐量（goodput）只统计满足声明的延迟、错误和质量条件的工作，因此高原始吞吐量可能和低有效吞吐量并存。
 
-- [Lab 27: Follow paged-cache allocation, growth, and recycling](reference/labs/27_paged_kv.md)
+开环负载独立于先前的完成情况调度新请求到达，可以暴露过载下的队列增长。闭环客户端等待请求完成再发送更多工作；这种等待可能掩盖服务器无法处理独立到达流的问题。负载模型、预热处理、测量窗口及延迟分布，是每个报告速率含义的一部分。
 
-**Mental model**
+不同工具在 ITL/TPOT 边界、空数据块、预热及吞吐量窗口上存在差异。开环和闭环生成器也会产生不同的排队行为，因此未标记的数值无法比较。
 
-A request grows through mapped cache blocks. Finishing releases its ownership, but a block is reusable only when active requests and retention rules no longer need its contents.
+**实践**
 
-## 9. Request scheduling and prompt chunking
+使用实验 11 和 15 研究请求延迟及流式传输边界，包括通过[就绪检查](reference/cluster-smoke-test.md)中实验 15 的 `--experiment aiperf` 路径开展入门级 AIPerf 比较。默认实验命令使用提供的客户端；AIPerf 路径使用准备好的服务运行时及其固定的默认模型。实验 15 提供的客户端运行有限的闭环工作负载，并报告首个内容和完成延迟的中位数/p90、数据块间隔及每秒请求数。它没有实现开环到达，也不度量 token 吞吐量或 SLO 有效吞吐量。再次查看实验 25 时，仅将其用于算子级对照，而非服务基准测试。
 
-**Objective**
+- [实验 11：度量并发补全请求](reference/labs/11_serving_client.md)
+- [实验 15：观察首个内容与流式传输间隔](reference/labs/15_streaming_client.md)
+- [实验 25：探索输入长度与循环算子工作量](reference/labs/25_workload_metrics.md)
 
-Compare scheduling policies under mixed prompt and decode work.
+**心智模型**
 
-**How it works**
+TTFT 度量首个输出的等待时间。需要明确后续延迟是单独间隔还是请求平均值：AIPerf 将其请求平均值称为 ITL，将数据块间隔指标称为 ICL。吞吐量统计完成的工作；有效吞吐量统计满足服务目标的工作。
 
-Continuous batching, called in-flight batching or iteration-level batching in TensorRT-LLM, updates the group of active requests between model iterations: completed requests leave and new requests can enter instead of waiting for an entire fixed batch to finish. Chunked prefill divides a long prompt into smaller pieces of prompt-processing work that can be scheduled between other work. The two ideas address different scheduling choices and can be combined. Neither means that one autoregressive request generates all of its dependent output tokens at once.
+<a name="8-attention-cache-allocation-and-reclamation"></a>
 
-A token budget limits the token work admitted to a scheduling step. Admission decides which waiting work can start; backpressure slows or rejects new work when capacity is exhausted; fairness describes how capacity and waiting time are shared. A long prefill may delay other requests even if it is individually efficient. The lesson examines that trade-off while preserving total token work and separating an abstract scheduler model from a real engine.
+## 8. 注意力缓存分配与回收
 
-Paged key/value (KV) storage helps allocate and reclaim cache capacity as requests enter and leave. The scheduler decides which prefill chunks and decode tokens share each model iteration under a token and capacity budget.
+**目标**
 
-At the end of a model iteration, the scheduler removes completed requests and decides which waiting requests can join the next active batch. It has a token-work budget and a finite amount of KV space. Continuous batching changes membership between iterations so a short request can leave without forcing every request in a fixed batch to finish first.
+解释块分配如何减少不可用的预留容量，以及何处仍存在碎片。
 
-![Continuous batching](#diagram-7-continuous-batching)
+**工作原理**
 
-Prompt processing and decode compete within that budget. One long prefill can occupy the device while existing requests wait for their next token. Chunked prefill divides the prompt into smaller segments, allowing decode work to be scheduled between them. Smaller chunks can reduce waiting but add scheduling and kernel-launch overhead. They do not remove the prompt tokens or let one request generate dependent output tokens simultaneously.
+分页键值（KV）管理将可用缓存存储划分为固定大小的块，而不是为每个请求预留最大长度的连续区域。每个请求将逻辑 token 位置映射到物理缓存块，增长时获得额外的块，不再需要时归还块。逻辑位置描述模型看到的序列；物理块描述缓存值的存储位置。这是一种分配策略，不是对注意力公式的修改。
 
-![Continuous batching changes membership at scheduler iterations](reference/diagrams/continuous-batching-changes-membership-each-decode-step.svg)
+空闲列表跟踪可复用的块。碎片是分配布局造成的存储浪费，包括块尾部未使用的槽位。引用计数记录共享所有权；写时复制在修改共享状态之前创建私有副本。驱逐移除缓存状态，抢占暂停工作，卸载或交换将状态转移到另一个存储层级。它们的成本各不相同：如果没有保留或重计算所需状态就释放缓存，会改变计算本身而非仅改变内存用量。
 
-Admission also needs an overload policy. A bounded queue, rejection or backpressure limits what happens when arrivals exceed capacity. Queue arrival, admission, phase-specific scheduled tokens, active requests, free blocks, preemptions and completion connect that policy to observed waiting.
+KV 公式预测字节数。分页分配决定这些字节如何划分、映射到请求，以及随着可变长度序列变化而回收。
 
-A scheduling comparison must preserve outputs as well as token counts. A deterministic policy-equivalence check can compare matching greedy responses or their exact text digests, hashes of the returned text bytes. A matching digest is a bounded equality check, not proof of stochastic-distribution or task-quality equivalence. Fresh server restarts and counterbalanced A/B order prevent cache, graph or allocator warmth from consistently favoring one configuration. The campaign guides apply those controls to real serving; a scheduler model alone does not establish engine performance.
+分页缓存初始拥有一个由固定大小物理 KV 块组成的池。请求的逻辑块表将其 token 位置映射到池中的块。当已处理 token 需要更多空间时，分配器获取另一个空闲块并扩展映射。因此，连续的逻辑位置可以位于不连续的物理块中，而不改变注意力的逻辑序列。
 
-Prefill-first scheduling can block decode behind one long prompt; decode-first scheduling can starve new requests. Chunking changes head-of-line delay but adds scheduling and kernel-launch overhead.
+最后一个块可能仅部分填充。即使请求不再需要为整个最大序列长度预留空间，未用的尾部也是真实的容量开销。块大小需要在这种浪费与映射、分配开销之间权衡。
 
-An overlap scheduler prepares upcoming work on the CPU while already-submitted GPU work runs. Piecewise compilation or graph capture divides model execution into eligible compiled or captured regions and other regions. This partitions the execution graph; chunked prefill partitions prompt-token work. The serving engine must qualify its CUDA Graph capture sizes and its compiled shape ranges or fallback paths separately.
+请求完成时释放其块的所有权。只有没有活跃所有者或保留策略仍需要该块时，它才会返回空闲列表。共享前缀可能保留供其他请求或后续复用，利用引用计数跟踪所有权。写时复制在请求改变共享状态之前创建私有存储。这些规则避免已完成的请求释放另一个请求仍需要的值。
 
-**Practice**
+![分页 KV](#diagram-6-paged-kv)
 
-Compare the scheduling model in Lab 28 with the real-engine policy check in Lab 34. Revisit Lab 18 to separate padding savings from scheduling effects.
+当内存池面临压力时，引擎可以拒绝接纳新请求、抢占并随后重计算请求、将保留状态交换到另一个层级，或驱逐可复用前缀。每种选择以不同方式保留所需状态，且成本不同。空闲块和活跃块、块的频繁变动、部分块浪费、抢占、重计算、交换及分配失败，都能反映策略在各调度轮次中的行为。
 
-Lab 34 fixes batch-invariant execution, `TRITON_ATTN`, and eager execution for
-both chunking policies, including their load-generator trials. This holds the
-numerical execution mode constant while the prompt scheduling changes. Its
-measurements do not qualify compiled or CUDA Graph serving performance; those
-execution modes need their own output-equivalence and timing checks.
+为每个请求预留连续最大长度缓冲区会浪费容量并增加增长困难。分页 KV 提升灵活性，但仍有部分块浪费、元数据、驱逐和接纳限制。
 
-- [Lab 28: Compare full-prefill and chunked scheduling](reference/labs/28_continuous_batching.md)
-- [Lab 34: Preserve outputs while changing a serving policy](reference/labs/34_policy_equivalence_client.md)
-- [Lab 18: Reduce padded prefill work with length buckets](reference/labs/18_padding_bucketing.md)
+优先级、驱逐、主机卸载及注意力窗口回收决定哪些块保持驻留；每个策略都在容量、重计算、传输和质量语义之间权衡。
 
-**Mental model**
+注意力窗口回收丢弃模型声明的注意力规则无法继续读取的位置。滑动窗口模型可能不再需要较旧的位置；普通全上下文注意力不能仅因为内存紧张而在不改变输出的情况下丢弃它们。
 
-The scheduler chooses which ready requests run in each iteration. Prompt chunks bound work per turn; admission, cache capacity and completion determine how much useful work can share the next batch.
+**实践**
 
-## 10. Prefix reuse and cache retention
+运行实验 27，跟踪物理缓存块的增长、释放和复用；讨论容量前检查所有权守恒。
 
-**Objective**
+- [实验 27：跟踪分页缓存分配、增长与循环利用](reference/labs/27_paged_kv.md)
 
-Identify reusable prefixes and measure hit benefits without changing request semantics.
+**心智模型**
 
-**How it works**
+请求通过映射缓存块增长。完成时释放其所有权，但只有活跃请求及保留规则不再需要块的内容，才能复用该块。
 
-Prefix caching reuses attention state for a beginning token sequence already processed under compatible model and execution settings. A cache hit finds reusable state; a miss requires computation. For example, two requests with identical initial token IDs may reuse part of prefill, but matching visible text alone is insufficient if tokenization or model settings differ. This is reuse of previously computed key/value (KV) state, not returning a previously generated answer.
+<a name="9-request-scheduling-and-prompt-chunking"></a>
 
-Reuse identity is the information proving two cache entries mean the same computation. A hash is a compact content fingerprint used for indexing or identity checks. A radix tree organizes sequences by shared prefixes and can help find the longest reusable beginning. Eviction removes retained entries to recover capacity. Longer retention can save more prompt work or reduce room for active requests, so a successful cache policy must balance reuse with storage and isolation.
+## 9. 请求调度与提示词分块
 
-Cache tiering retains reusable KV state outside its fastest memory tier. High-bandwidth memory (HBM) is device memory used by attention; host dynamic random-access memory (DRAM) and storage can retain inactive state for later restoration. Eviction discards an entry, offload moves or copies it, and restoration brings compatible state back before reuse. A time-to-live (TTL) limits retention; least recently used (LRU) eviction selects the least recently accessed eligible entry under capacity pressure. A TTL is not a guarantee that capacity will retain an entry that long.
+**目标**
 
-Paged KV blocks can outlive or be shared across request prefixes. Prefix caching avoids repeated prefill only when the model’s exact token-level computation is identical.
+比较混合提示词和 Decode 工作下的调度策略。
 
-Greedy decoding selects the largest logit, but different attention shapes can still change floating-point results and the selected token. Lab 20 therefore holds batch-invariant execution and the `TRITON_ATTN` backend fixed across cache-disabled and cache-enabled runs. It still checks exact response digests before measuring performance; those settings do not replace the equality check or establish model quality.
+**工作原理**
 
-### Find an exact, compatible beginning
+连续组批（continuous batching），在 TensorRT-LLM 中称为 in-flight batching 或 iteration-level batching，在模型迭代之间更新活跃请求组：已完成的请求离开，新请求可以进入，而不必等待整个固定批次结束。分块 Prefill 将长提示词拆成较小的提示词处理任务，可以与其他工作交错调度。这两种机制解决不同的调度选择，并可以组合。它们都不意味着一个自回归请求能够同时生成所有具有依赖关系的输出 token。
 
-A new request first identifies its model/engine artifact, adapter, tokenized template result, position scheme, relevant multimodal inputs and other computation-affecting metadata. Cache lookup then seeks matching token blocks under that identity. Only the common complete prefix is reusable; a changed token invalidates the state derived from that token and its following context.
+Token 预算限制一个调度步骤所接纳的 token 工作量。接纳决定哪些等待中的工作能够开始；背压在容量耗尽时减慢或拒绝新工作；公平性描述容量和等待时间如何分配。长 Prefill 即使自身高效，也可能延迟其他请求。本课在保持总 token 工作量不变的情况下研究这种权衡，并区分抽象调度器模型与真实引擎。
 
-A match must still have valid retained storage. Shared immutable blocks need reference tracking so an entry is not reclaimed while a request uses it. A miss, expired entry or incompatible identity requires recomputing the affected prefix. Lookup outcome, matched tokens/blocks, miss reason and occupancy explain how much prefill can actually be saved.
+分页键值（KV）存储有助于在请求进入和离开时分配及回收缓存容量。调度器在 token 和容量预算内决定每次模型迭代共处哪些 Prefill 分块和 Decode token。
 
-![Prefix reuse](#diagram-8-prefix-reuse)
+在模型迭代结束时，调度器移除已完成的请求，并决定哪些等待请求能够加入下一个活跃批次。它拥有一定 token 工作量预算和有限的 KV 空间。连续组批在迭代之间改变成员，使短请求能够离开，而不必让固定批次的所有请求先完成。
 
-### Locate the retained state
+![连续组批](#diagram-7-continuous-batching)
 
-Prefix reuse needs an index from an exact token prefix and its model context to reusable KV state. A hash/block design identifies reusable complete token blocks; a radix tree shares a path of token prefixes and branches where requests diverge. SGLang calls its radix-tree-based reuse approach RadixAttention. These are alternative indexing organizations, not alternatives to computing attention itself. Both require valid ownership, eviction and isolation rules. A similar-looking prompt or a hash without the complete identity contract is insufficient. The supplied prefix experiments use the course's pinned serving path; an SGLang comparison is optional source study, not an installed or qualified engine lab.
+提示词处理和 Decode 在预算内竞争。一次长 Prefill 可能占据设备，而现有请求仍在等待其下一个 token。分块 Prefill 将提示词拆成较短片段，允许在片段之间安排 Decode 工作。更小的分块可以减少等待，但会增加调度及算子内核启动开销。它们不会消除提示词 token，也不会使一个请求同时生成存在依赖关系的输出 token。
 
-### Compare restoration with recomputation
+![连续组批在调度器迭代时改变成员](reference/diagrams/continuous-batching-changes-membership-each-decode-step.svg)
 
-A valid device-resident hit can be used without a host or storage restore. A hit in a slower tier must be restored before attention consumes it. Cache value depends on whether a compatible prefix is still present when the next request arrives and whether restoration costs less than recomputing prefill. Account for bytes per token, reused length, transfer bandwidth and startup, cache lookup/reconstruction, write traffic, queueing and active-request headroom. Report device, host and storage hits separately: a slow-tier hit can still be slower than recomputation. Saving prefill does not directly remove decode steps. A larger working set or longer reuse interval may require more retention capacity, but more cache can also create churn, disk writes or resource contention.
+接纳还需要过载策略。当到达量超出容量时，有界队列、拒绝或背压会限制系统行为。队列到达、接纳、各阶段调度的 token、活跃请求、空闲块、抢占及完成情况，将策略与实测等待时间联系起来。
 
-![Retain only compatible reusable state](reference/diagrams/kv-tier-retention.svg)
+调度比较不仅需要保持 token 数，还必须保持输出。确定性策略等效性检查可比较匹配的贪心响应，或其精确文本摘要（对返回的文本字节进行哈希）。摘要匹配是一种有限范围的相等性检查，不证明随机分布或任务质量的等效性。重新启动服务器以及均衡 A/B 测试顺序，避免缓存、计算图或分配器的预热状态一贯偏向某项配置。实验指南将这些控制应用于真实服务；仅用调度器模型无法确定引擎性能。
 
-Cold and warm trials must be independent, preserve output equivalence and expose eviction and admission effects. A warmer inherited cache cannot fairly demonstrate a better policy.
+Prefill 优先的调度可能导致 Decode 被一个长提示词阻塞；Decode 优先的调度可能使新请求饥饿。分块改变队首阻塞延迟，但增加调度和算子内核启动开销。
 
-### Qualify any direct storage path separately
+重叠调度器在已提交的 GPU 工作运行期间，在 CPU 上准备即将执行的工作。分段编译或计算图捕获将模型执行拆分为可编译或捕获的区域与其他区域。这种方法划分执行图；分块 Prefill 划分提示词 token 工作。服务引擎必须分别验证 CUDA Graph 捕获规模及编译后的形状范围或回退路径。
 
-GPUDirect Storage (GDS) provides supported direct memory access (DMA) paths between storage and GPU memory that can avoid a CPU-memory bounce buffer. GPUDirect RDMA uses remote direct memory access for direct device-memory access by devices such as network adapters; network storage may use RDMA as part of a GDS path, but the two names are not interchangeable. CPU software still coordinates the control path. A cuFile call or a fast read does not itself prove the direct path: filesystem, driver, topology and operation support matter, and compatibility paths can stage through host memory. An optional qualified experiment must independently establish the selected path and compare actual restore latency, write cost and serving quality under the same workload.
+**实践**
 
-Text that looks the same can tokenize differently, and one changed token invalidates all following KV state. Incorrect reuse is a correctness bug; aggressive retention also competes with active-request capacity.
+将实验 28 的调度模型与实验 34 的真实引擎策略检查进行比较。再次查看实验 18，区分填充节约与调度效果。
 
-**Practice**
+实验 34 对两种分块策略（包括其负载生成器试验）均固定批次不变执行（batch-invariant execution）、`TRITON_ATTN` 和 eager 执行。这使数值执行模式保持不变，而仅改变提示词调度。其度量结果无法验证编译或 CUDA Graph 服务性能；这些执行模式需要各自的输出等效性及计时检查。
 
-Begin with Lab 36’s CPU retention model, then test live prefix reuse with Lab 20. Revisit Lab 34 for the same output-equivalence discipline applied to chunked-prefill scheduling. Keep model predictions separate from observed engine behavior.
+- [实验 28：比较完整 Prefill 和分块调度](reference/labs/28_continuous_batching.md)
+- [实验 34：改变服务策略时保持输出](reference/labs/34_policy_equivalence_client.md)
+- [实验 18：通过长度分桶减少填充的 Prefill 工作量](reference/labs/18_padding_bucketing.md)
 
-- [Lab 36: Model KV retention and restore decisions](reference/labs/36_kv_tiering.md)
-- [Lab 20: Investigate reusable prompt prefixes in a live engine](reference/labs/20_prefix_cache_client.md)
-- [Lab 34: Preserve outputs while changing a serving policy](reference/labs/34_policy_equivalence_client.md)
+**心智模型**
 
-**Mental model**
+调度器选择每次迭代运行的就绪请求。提示词分块限制每轮的工作量；接纳、缓存容量及完成情况决定多少有用的工作能共同进入下一个批次。
 
-Prefix caching reuses KV for identical token prefixes under compatible model, adapter, position, and cache settings.
+<a name="10-prefix-reuse-and-cache-retention"></a>
 
-## 11. Efficient attention execution
+## 10. 前缀复用与缓存保留
 
-**Objective**
+**目标**
 
-Compare materialized attention and supported fused backends for prefill and decode shapes.
+识别可复用前缀，并在不改变请求语义的情况下度量命中收益。
 
-**How it works**
+**工作原理**
 
-Scaled dot-product attention (SDPA) is an operation: compare query vectors with key vectors using dot products, scale the scores, apply the allowed-position mask and softmax, then use the resulting weights to mix value vectors. Softmax converts scores into nonnegative weights that sum to one across the considered keys. An attention backend is the concrete implementation that executes this operation. PyTorch's SDPA application programming interface (API) can dispatch—select at runtime—among supported backends based on inputs and configuration.
+前缀缓存针对已在兼容模型和执行设置下处理过的起始 token 序列，复用其注意力状态。缓存命中是找到可复用状态；未命中则需要计算。例如，初始 token ID 相同的两个请求可以复用部分 Prefill，但如果分词或模型设置不同，仅匹配可见文本并不足够。这是复用先前计算的键值（KV）状态，而不是返回先前生成的答案。
 
-A straightforward implementation materializes the full score matrix in memory. Tiled or fused implementations process pieces and combine stages to reduce intermediate storage and traffic. FlashAttention is an algorithm family for such memory-efficient attention; SDPA does not mean that FlashAttention was necessarily selected. TensorRT-LLM's XQA names a specialized generation-attention path with its own support conditions. Prefill and decode have different query/cache shapes, so the chosen implementation must be observed for each phase.
+复用身份是证明两个缓存条目对应同一计算的信息。哈希是用于索引或身份检查的紧凑内容指纹。基数树（radix tree）按共享前缀组织序列，可以帮助寻找最长可复用的起始部分。驱逐删除保留条目以回收容量。保留时间更长可能节省更多提示词工作，也可能减少活跃请求可用的空间，因此成功的缓存策略必须平衡复用、存储与隔离。
 
-The generation and key/value (KV) lessons explain Q queries and stored K/V state; batching and prefix reuse explain which requests share execution. Establish an uncompressed, fixed-dtype attention baseline now, before Lesson 12 changes numerical representation through quantization.
+缓存分层在最快内存层级之外保留可复用的 KV 状态。高带宽内存（HBM）是注意力使用的设备内存；主机动态随机存取内存（DRAM）及存储设备可以保留不活跃的状态以便后续恢复。驱逐会丢弃条目，卸载会转移或复制条目，恢复则在复用前将兼容状态取回。生存时间（TTL）限制保留期；最近最少使用（LRU）驱逐会在容量压力下选择最久未访问的符合条件的条目。TTL 不保证容量一定会在此时长内保留该条目。
 
-A straightforward attention implementation computes QK scores, writes the full score matrix, reads it for masking and softmax, then combines the resulting weights with V. That intermediate can be large even though it is not part of the final output.
+分页 KV 块可以在请求前缀之间共享，或在请求结束后继续存在。仅当模型在 token 级别的计算完全相同时，前缀缓存才能避免重复 Prefill。
 
-A fused tiled implementation works on pieces of those scores and keeps intermediate fragments on chip. It combines the stages without materializing the entire matrix in high-bandwidth memory (HBM), while preserving the specified attention and causal semantics. The saving comes from intermediate storage and traffic; the model still performs attention over the allowed positions.
+贪心解码选择最大的 logit，但不同的注意力形状仍可能改变浮点计算结果和选出的 token。因此，实验 20 在禁用缓存和启用缓存的运行中固定批次不变执行及 `TRITON_ATTN` 后端。在度量性能之前仍检查精确的响应摘要；这些设置不能代替相等性检查，也不能证明模型质量。
 
-Prefill offers many query positions at once, enabling large matrix-like tiles. Decode often has one or a few queries against an increasingly long KV history, making memory traffic and latency more prominent. A backend efficient for one shape need not be efficient or eligible for the other. Dtype, head dimension, grouped-query attention (GQA) layout, mask and dropout/training settings also affect selection.
+<a name="find-an-exact-compatible-beginning"></a>
 
-PyTorch SDPA controls or engine logs and profiler evidence identify which backend actually ran. Kernel names, score/intermediate allocations, shapes and output comparisons establish what changed. Holding tokenizer, scheduler and cache policy fixed keeps an attention improvement attributable to the attention implementation.
+### 查找完全相同且兼容的起始部分
 
-Attention-backend selection and CUDA Graph eligibility are separate decisions. A captured graph records GPU operations and their dependencies for replay with fixed shapes and memory addresses. An engine may group supported shapes into capture buckets; a request outside those buckets needs an eligible execution path instead of an incompatible replay. The diagram first separates prefill from decode, then shows backend and graph routing as distinct choices.
+新请求首先确定模型/引擎制品、适配器、分词后的模板结果、位置方案、相关多模态输入及其他影响计算的元数据。随后缓存查找在该身份下寻找匹配的 token 块。只有完整的共同前缀可以复用；改变一个 token 会使由该 token 和后续上下文产生的状态失效。
 
-![Phase-specific attention and CUDA Graph routing](reference/diagrams/phase-specific-attention-and-cuda-graph-routing.svg)
+匹配时仍必须具有有效的保留存储。共享的不可变块需要引用跟踪，以免请求仍在使用时回收条目。未命中、条目过期或身份不兼容，均要求重新计算受影响的前缀。查找结果、匹配 token/块、未命中原因及占用情况，可解释实际能够节省的 Prefill 工作量。
 
-“Flash attention” or SDPA is not one universal kernel. Masks, dtype, head dimension, sequence, GQA layout, dropout/training mode, and software version can select different implementations or fall back.
+![前缀复用](#diagram-8-prefix-reuse)
 
-TensorRT-LLM's XQA is a multi-query attention (MQA)/GQA generation optimization with a limited support matrix and heuristic dispatch, so it must be observed rather than assumed.
+<a name="locate-the-retained-state"></a>
 
-Tiling must preserve one softmax normalization across all allowed keys. For each query, maintain a running maximum score, a sum of exponentials relative to that maximum, and the correspondingly weighted value sum. If a new tile raises the maximum, rescale the old sums before adding the new tile's contributions. Divide the accumulated weighted values by the accumulated exponential sum at the end. Keeping these running quantities avoids storing the full score matrix. Independently normalizing each tile and averaging its output would generally give the wrong attention result.
+### 定位保留状态
 
-**Practice**
+前缀复用需要建立从精确 token 前缀及其模型上下文到可复用 KV 状态的索引。哈希/块方案标识可复用的完整 token 块；基数树共享一条 token 前缀路径，并在请求分岔处创建分支。SGLang 将其基于基数树的复用方式称为 RadixAttention。这些是不同的索引组织方式，而非注意力计算本身的替代方式。二者都需要有效的所有权、驱逐及隔离规则。外观相似的提示词，或不具备完整身份约定的哈希，都不充分。提供的前缀实验使用课程固定版本的服务路径；SGLang 对比属于可选的源码学习，不是已安装或经验证的引擎实验。
 
-Run Lab 24 with fixed attention inputs and shapes, then establish the actual selected backend before explaining any measured difference.
+<a name="compare-restoration-with-recomputation"></a>
 
-- [Lab 24: Compare materialized attention with SDPA dispatch](reference/labs/24_sdpa_attention.md)
+### 将恢复与重计算比较
 
-**Mental model**
+有效的设备驻留命中可以直接使用，无需从主机或存储设备恢复。较慢层级中的命中必须在注意力使用它之前恢复。缓存价值取决于下一个请求到达时兼容前缀是否仍存在，以及恢复成本是否低于重计算 Prefill。考虑每 token 字节数、复用长度、传输带宽和启动开销、缓存查找/重建、写流量、排队及活跃请求余量。分别报告设备、主机及存储设备的命中情况：慢速层级的命中仍可能比重计算更慢。节省 Prefill 不会直接消除 Decode 步骤。更大的工作集或更长的复用间隔可能需要更多的保留容量，但更多缓存也可能造成频繁变动、磁盘写入或资源竞争。
 
-Attention backends perform the same specified operation with different storage and execution strategies. Tiling preserves global normalization while avoiding a full score matrix; workload shape and supported inputs determine the suitable implementation.
+![仅保留兼容的可复用状态](reference/diagrams/kv-tier-retention.svg)
 
-## 12. Quantized inference representations
+冷、热试验必须相互独立，保持输出等效性，并揭示驱逐和接纳的影响。继承的缓存更热，不能公平地证明某种策略更优。
 
-**Objective**
+<a name="qualify-any-direct-storage-path-separately"></a>
 
-Compare memory, kernel support, latency, throughput, and output quality for supported quantization paths.
+### 单独验证任何直连存储路径
 
-**How it works**
+GPUDirect Storage（GDS）提供受支持的存储设备与 GPU 内存之间的直接内存访问（DMA）路径，可以避免 CPU 内存中转缓冲区。GPUDirect RDMA 使用远程直接内存访问，让网络适配器等设备直接访问设备内存；网络存储可以将 RDMA 作为 GDS 路径的一部分，但二者的名称不能互换。CPU 软件仍然协调控制路径。一次 cuFile 调用或快速读取本身不能证明采用了直连路径：文件系统、驱动程序、拓扑和操作的支持情况都很重要，兼容路径可能通过主机内存暂存。可选的合格实验必须独立确定选中的路径，并在相同工作负载下比较实际恢复延迟、写入成本和服务质量。
 
-Quantization represents values using a smaller set of numerical levels, often reducing storage. A scale—and sometimes a zero point mapping real zero into that representation—relates stored values to approximate original values. Dequantization reconstructs those approximations for computation. Calibration uses representative data to choose useful ranges or scales; an outlier is a value unusually large or small relative to most others and can make a shared scale less accurate.
+看起来相同的文本可能获得不同的分词结果，而改变一个 token 会使后续全部 KV 状态失效。错误复用属于正确性缺陷；激进的保留策略还会与活跃请求争夺容量。
 
-Weight-only quantization changes stored model weights; activation quantization changes intermediate computation values; key/value (KV) quantization changes cached attention state. Notation such as W4A16 means four-bit weights and sixteen-bit activations, while W8A8 means eight-bit weights and activations. Activation-aware Weight Quantization (AWQ) uses activation statistics from calibration inputs to choose weight scaling that protects important channels, meaning selected feature dimensions. GPTQ is a post-training weight-quantization method that uses calibration-derived sensitivity information to compensate for rounding error by adjusting weights not yet quantized. Both use model behavior to limit error, but their calibration and weight-adjustment procedures differ. Quantized storage alone does not prove native low-bit arithmetic: the execution path may unpack or dequantize first. Memory, latency and output quality therefore need separate checks.
+**实践**
 
-The serving ledger separates weights, activations, and KV. Quantization can target each independently, with different scale metadata, kernels, and quality risks.
+先研究实验 36 的 CPU 保留模型，再通过实验 20 测试实时前缀复用。再次查看实验 34，了解对分块 Prefill 调度应用同样的输出等效性要求。将模型预测与实测引擎行为分开。
 
-Quantization first maps values into a smaller set of representable levels. The stored codes need scale metadata and sometimes a zero point to reconstruct their approximate numerical values. The kernel must either consume that representation directly or unpack/dequantize it before computation. Smaller stored weights do not by themselves demonstrate faster arithmetic.
+- [实验 36：对 KV 保留和恢复决策建模](reference/labs/36_kv_tiering.md)
+- [实验 20：研究运行中引擎可复用的提示词前缀](reference/labs/20_prefix_cache_client.md)
+- [实验 34：改变服务策略时保持输出](reference/labs/34_policy_equivalence_client.md)
 
-For symmetric per-tensor 8-bit integer (INT8), one positive scale serves the tensor. For nonzero values, choose `scale = max(abs(values))/127`, encode `clamp(round(values/scale), -127, 127)`, and reconstruct `integer*scale`. An all-zero tensor needs an explicit positive-scale convention to avoid division by zero. With an illustrative scale of 0.10, 0.26 rounds to code 3 and reconstructs as 0.30. That approximation and the extra scale storage are both part of the representation.
+**心智模型**
 
-![Quantized representation](#diagram-14-quantized-representation)
+前缀缓存在兼容的模型、适配器、位置及缓存设置下，为相同 token 前缀复用 KV。
 
-The state being quantized determines the consequences. Weight quantization changes model storage; per-channel, group or block scales can fit local ranges more closely than one tensor-wide scale. Activation quantization changes intermediate computation and may require calibration or dynamic scales. KV quantization changes cache bytes read and written for each token, adding conversion work and potentially altering long-context attention.
+<a name="11-efficient-attention-execution"></a>
 
-A complete recipe fixes calibration data, excluded layers, metadata, engine support and fallback behavior. Artifact/load size, resident high-bandwidth memory (HBM), peak memory, admitted concurrency, phase latency and task quality can move differently. The same prompts and stopping policy are needed to interpret those changes. The linked mechanics lab explains storage and reconstruction; native low-bit engine performance requires its own qualified path.
+## 11. 高效注意力执行
 
-Smaller tensors do not guarantee faster requests. Dequantization, calibration, fallback kernels, irregular shapes, or memory-bound phase changes can erase gains; additional capacity may be the primary benefit even when single-request latency is unchanged.
+**目标**
 
-NVIDIA Model Optimizer quantizes models and exports supported representations for deployment frameworks such as TensorRT-LLM. Quantization, export and engine execution are distinct stages. FP8 is a numerical format; activation-aware weight quantization (AWQ) and GPTQ are quantization methods. Supported combinations depend on the selected workflow, and a quantized artifact alone does not prove H100 kernel dispatch or quality.
+比较 Prefill 和 Decode 形状下显式物化的注意力与受支持的融合后端。
 
-**Practice**
+**工作原理**
 
-Use Lab 29 to compare codes, scales, storage and reconstruction error; keep representation savings distinct from a qualified serving speedup.
+缩放点积注意力（SDPA）是一种运算：利用点积比较查询向量与键向量，对分数进行缩放，应用允许位置的掩码及 softmax，再利用得到的权重混合值向量。Softmax 将分数转换为在所考虑的键范围内总和为 1 的非负权重。注意力后端是执行此运算的具体实现。PyTorch 的 SDPA 应用程序编程接口（API）可以根据输入和配置，在受支持的后端中进行分派（dispatch，即运行时选择）。
 
-- [Lab 29: Inspect quantized weight and KV storage mechanics](reference/labs/29_quantization.md)
+直接实现会在内存中物化完整分数矩阵。分块（tiled）或融合实现则处理片段并合并阶段，以减少中间存储和流量。FlashAttention 是此类内存高效注意力的一个算法族；SDPA 并不意味着一定选择了 FlashAttention。TensorRT-LLM 的 XQA 指具有自身支持条件的专用生成注意力路径。Prefill 和 Decode 的查询/缓存形状不同，因此必须观察各阶段选择的实现。
 
-**Mental model**
+生成与键值（KV）课程解释了 Q 查询及所存储的 K/V 状态；组批和前缀复用解释了哪些请求共享执行。目前先建立未压缩、固定 dtype 的注意力基线，然后在第 12 课通过量化改变数值表示。
 
-Quantization replaces a numerical representation with limited codes plus scale information. Storage savings become a useful optimization only when supported computation and acceptable output quality preserve the full inference contract.
+直接的注意力实现计算 QK 分数、写入完整分数矩阵，再读取该矩阵进行掩码和 softmax，最后将得到的权重与 V 组合。即使该中间结果并非最终输出，它也可能很大。
 
-## 13. Speculative generation
+融合分块实现处理部分分数，并将中间片段保留在芯片上。它合并各阶段，无需在高带宽内存（HBM）中物化整个矩阵，同时保持指定的注意力和因果语义。节约来自中间存储和流量；模型仍对允许的位置执行注意力计算。
 
-**Objective**
+Prefill 一次提供多个查询位置，支持较大的矩阵式分块。Decode 通常仅有一个或少量查询，对越来越长的 KV 历史进行访问，使内存流量和延迟更为突出。适用于一种形状的高效后端，未必对另一种形状高效或可用。Dtype、头维度、分组查询注意力（GQA）布局、掩码以及 dropout/训练设置也会影响选择。
 
-Explain draft proposals, target verification, accepted prefixes, rejection recovery, and bonus tokens.
+PyTorch SDPA 控制项或引擎日志，以及性能剖析证据，可以确定实际运行的后端。算子内核名称、分数/中间分配、形状与输出比较证明发生了哪些变化。保持分词器、调度器和缓存策略不变，使注意力改进可归因于注意力实现。
 
-**How it works**
+注意力后端选择与 CUDA Graph 的适用性是两个独立决策。被捕获的计算图记录 GPU 运算及其依赖关系，在固定形状和内存地址下重放。引擎可以将支持的形状划分为捕获桶；不在这些桶内的请求需要适用的执行路径，而非不兼容的重放。下图先区分 Prefill 与 Decode，再将后端和计算图路由展示为独立的选择。
 
-Speculative decoding tries to reduce sequential target-model calls by proposing several tokens cheaply and asking the target model to verify them together. The draft or proposal mechanism supplies candidate tokens; the target is the model whose intended output behavior must be preserved. An accepted prefix is the consecutive beginning of the proposal that passes verification. A rejection requires a defined recovery step before generation continues. Some schemes also obtain a bonus token from the target after all proposed tokens are accepted.
+![各阶段的注意力与 CUDA Graph 路由](reference/diagrams/phase-specific-attention-and-cuda-graph-routing.svg)
 
-Acceptance rate is the fraction of proposed tokens accepted, but it does not include the cost of producing or checking them. Greedy verification can compare token choices directly; stochastic verification needs a correction rule that preserves the target probability distribution, not just plausible-looking text. Drafting can come from another model or another supported proposal mechanism. This is an execution technique, not permission to replace the target's semantics with a faster model's answers.
+“Flash attention”或 SDPA 不是一个通用的算子内核。掩码、dtype、头维度、序列、GQA 布局、dropout/训练模式以及软件版本，可能选择不同实现或回退。
 
-After prefill supplies the first output token, ordinary decode uses one target-model forward pass for each subsequent token. Speculation attempts to amortize target calls by verifying several cheaper draft proposals at once without changing the target distribution.
+TensorRT-LLM 的 XQA 是一种 MQA/GQA 生成优化，具有有限的支持矩阵与启发式分派机制，因此必须观测实际路径，而非直接假定。
 
-### Propose, verify and recover in order
+分块必须在全部允许的键上保持统一的 softmax 归一化。对于每个查询，维护当前的最大分数、相对于该最大值的指数和，以及相应的加权值之和。如果新分块提高了最大值，则在加入新分块贡献之前重新缩放旧的累积和。最后，将累积加权值除以累积指数和。通过保存这些运行量，可以避免存储完整分数矩阵。独立归一化各个分块并对输出求平均，通常会产生错误的注意力结果。
 
-The proposal mechanism drafts `k` candidate tokens from the current accepted history. The target evaluates their conditional probabilities in a verification pass. The acceptance rule checks a consecutive prefix; accepting a later token cannot repair an earlier rejected context.
+**实践**
 
-![Speculative decoding](#diagram-9-speculative-decoding)
+使用固定注意力输入与形状运行实验 24，再确定实际所选的后端，之后解释任何实测差异。
 
-At the first rejection, the algorithm emits a recovery token selected by the appropriate target or corrected sampling rule, discards later draft tokens and resumes from the accepted history. If every proposal is accepted, the algorithm may also supply a target bonus token, subject to the output budget and stopping rules. Greedy equality and stochastic distribution preservation need different acceptance arguments.
+- [实验 24：比较显式物化注意力与 SDPA 分派](reference/labs/24_sdpa_attention.md)
 
-![Speculative decoding proposal, verification, recovery, and bonus paths](reference/diagrams/speculative-decoding-proposal-verification-recovery-and-bonus-paths.svg)
+**心智模型**
 
-### Choose a proposal method compatible with the target
+注意力后端通过不同的存储及执行策略，执行相同的指定运算。分块在避免完整分数矩阵的同时保持全局归一化；工作负载形状与受支持输入决定适合的实现。
 
-Proposal methods vary. A smaller draft model can generate candidate tokens; prompt lookup or n-gram methods reuse matching token sequences without running a separate neural draft. Medusa adds proposal heads to a model. EAGLE-family methods use model features in an auxiliary drafting process rather than simply attaching independent next-token classifiers. Multi-token prediction (MTP) uses model-specific heads or modules trained to propose future tokens. These labels do not establish identical algorithms, supported models or distribution guarantees. The target still needs the appropriate verification and acceptance/recovery procedure. Select a proposal mechanism supported by the pinned engine and model; compare acceptance, extra work, memory and output semantics before interpreting a speedup.
+<a name="12-quantized-inference-representations"></a>
 
-### Follow a small rejection example
+## 12. 量化推理表示
 
-For the greedy mechanics case, think of the target as a transition function: the current token determines its next-token scores. Check draft tokens in order against the target's greedy choices. For draft `[b,c,d]`, if b matches and c does not, emit b and the target's replacement for c, discard d, and restart drafting from the accepted history. If all draft tokens match and the output budget permits, append the available target bonus token. This preserves the target-only sequence for this illustrative first-order model. A full transformer must condition verification on the complete causal history; the toy transition property is not a general model assumption. Proposed, accepted, rejected, recovery and bonus counts explain the token path; final token IDs and finish reasons check its result. Draft time, verification time and target-call count expose its cost in each workload cell. Measure drafting, verification and recovery together rather than inferring speed from acceptance alone.
+**目标**
 
-Draft generation and verification are not free. Low acceptance, large batches, mismatched tokenizers, or recovery mistakes can make speculation slower or incorrect.
+比较受支持量化路径的内存、算子内核支持、延迟、吞吐量和输出质量。
 
-For exact stochastic sampling, let p(x) be the target probability of a proposed token x and q(x) its draft probability at the same accepted history, after the declared sampling transformations. Accept x with probability min(1, p(x)/q(x)). A sampled draft token has q(x) > 0. If rejected, sample a replacement from probabilities proportional to max(p(x) − q(x), 0), then discard later proposals. This correction fills probability mass underrepresented by the draft. For two tokens with target probabilities [0.6, 0.4] and draft probabilities [0.8, 0.2], the first is accepted with probability 0.75 and the second with probability 1. Rejection mass is 0.2 and goes to the second token, recovering target probabilities [0.6, 0.4]. This teaches the exact sampling rule; the supplied greedy mechanics lab does not implement or verify it.
+**工作原理**
 
-**Practice**
+量化使用更少的数值等级表示数值，通常可以减少存储。缩放因子（scale），有时再加上映射真实零值的零点（zero point），将存储值与近似原始值联系起来。反量化重建这些近似值以供计算。校准使用有代表性的数据选择适用的范围或缩放因子；离群值是相对于大多数其他值异常大或小的数值，并可能降低共享缩放因子的精度。
 
-Use Lab 23 to inspect acceptance, rejection and recovery, then Lab 33 to test greedy equivalence in the separately prepared serving engine.
+仅权重量化改变存储的模型权重；激活量化改变中间计算值；键值（KV）量化改变缓存的注意力状态。W4A16 表示四位权重、十六位激活，而 W8A8 表示八位权重和激活。激活感知权重量化（AWQ）利用校准输入的激活统计选择权重缩放，以保护重要通道，即选定的特征维度。GPTQ 是一种训练后权重量化方法，利用从校准得出的敏感度信息，调整尚未量化的权重来补偿舍入误差。二者均利用模型行为限制误差，但校准及权重调整流程不同。量化存储本身并不证明原生低比特运算：执行路径可能先解包或反量化。因此，内存、延迟和输出质量需要分别检查。
 
-- [Lab 23: Trace speculative acceptance, rejection, and recovery](reference/labs/23_speculative_decoding.md)
-- [Lab 33: Check greedy equivalence in a speculative engine campaign](reference/labs/33_speculative_engine_client.md)
+服务账本区分权重、激活和 KV。量化可以独立针对每种状态，具有不同的缩放元数据、算子内核及质量风险。
 
-**Mental model**
+量化首先将数值映射到更小的可表示数值等级集合。存储编码需要缩放元数据，有时还需要零点，以重建近似数值。算子内核必须直接使用该表示，或者在计算之前解包/反量化。更小的存储权重本身并不证明运算更快。
 
-A draft proposes several tokens; the target scores them together; the algorithm accepts a prefix under its sampling rule and recovers correctly after rejection.
+对于对称逐张量 8 位整数（INT8）量化，整个张量共享一个正的缩放因子。对于非零值，选择 `scale = max(abs(values))/127`，编码 `clamp(round(values/scale), -127, 127)`，重建 `integer*scale`。全零张量需要明确的正缩放因子约定，避免除以零。例如，缩放因子为 0.10 时，0.26 舍入得到编码 3，并重建为 0.30。该近似以及额外的缩放存储都是这种表示的一部分。
 
-## 14. Distributed inference placement
+![量化表示](#diagram-14-quantized-representation)
 
-**Objective**
+被量化的状态决定其影响。权重量化改变模型存储；逐通道、分组或分块缩放因子比整个张量共用一个缩放因子更能贴合局部数值范围。激活量化改变中间计算，可能需要校准或动态缩放因子。KV 量化改变每个 token 读写的缓存字节数，同时增加转换工作，可能改变长上下文注意力。
 
-Select placement from model fit, request rate, latency, and communication.
+完整的量化方案必须确定校准数据、排除的层、元数据、引擎支持和回退行为。制品/加载大小、驻留高带宽内存（HBM）、峰值内存、接纳并发度、各阶段延迟及任务质量的变化方向可能不同。需要使用相同提示词和停止策略解读这些变化。链接的机制实验解释存储和重建；原生低比特引擎性能需要单独验证其执行路径。
 
-**How it works**
+更小的张量不保证请求更快。反量化、校准、回退算子内核、不规则形状或受内存限制的阶段变化可能抵消收益；即使单请求延迟不变，额外容量也可能是主要收益。
 
-Serving data parallelism (DP) replicates a complete model and routes independent requests to replicas. Tensor parallelism (TP) divides a model operation's tensors across workers, pipeline parallelism (PP) divides layers into stages, and expert parallelism (EP) places different mixture-of-experts (MoE) components on different workers. In an MoE layer, a router chooses which expert networks process each token. These strategies change whether a request stays within one replica or requires several workers to cooperate.
+NVIDIA Model Optimizer 量化模型，并导出 TensorRT-LLM 等部署框架支持的表示。量化、导出和引擎执行是不同阶段。FP8 是一种数值格式；激活感知权重量化（AWQ）和 GPTQ 是量化方法。支持的组合取决于所选流程；量化制品本身不能证明 H100 算子内核分派路径或质量。
 
-A collective is group communication, and topology is the actual path connecting the workers' devices. Key/value (KV) ownership describes which worker holds the attention state needed to continue a request. Serving replicas do not average training gradients per request: their model weights are fixed during inference. Partitioning can help a model fit while adding communication on its token-generation path, so parallelism must be understood as a placement decision before it is treated as a performance feature.
+**实践**
 
-![Inference placement](#diagram-10-inference-placement)
+通过实验 29 比较编码、缩放因子、存储与重建误差；将表示节约与经验证的服务加速区分开。
 
-Scheduling shares one engine instance. Parallelism decides whether to replicate that instance or partition its weights, layers, context, or experts across devices.
+- [实验 29：检查量化权重和 KV 存储机制](reference/labs/29_quantization.md)
 
-### Decide whether a request needs one replica or several workers
+**心智模型**
 
-Serving DP creates complete model replicas and routes independent requests to them. When one model fits per GPU, extra replicas can increase aggregate capacity without splitting each request's model operations. Their weights remain fixed; they do not synchronize training gradients per request.
+量化用有限编码及缩放信息替代数值表示。只有在受支持的计算和可接受的输出质量保持完整推理约定的前提下，存储节约才成为有用的优化。
 
-TP instead splits matrices within a layer. Ranks exchange the output pieces or partial sums needed to continue the same request, adding latency-sensitive collectives to its execution. PP divides layers into stages and transfers activations between them; fill/drain bubbles and the time to traverse the stages matter. EP places different MoE experts on ranks and sends tokens to their selected owners. Request ownership, KV placement and communication follow these assignments.
+<a name="13-speculative-generation"></a>
 
-![Serving replicas versus model parallelism](reference/diagrams/serving-replicas-versus-model-parallelism.svg)
+## 13. 推测式生成
 
-### Derive the tensor exchange from the calculation
+**目标**
 
-For stored weights shaped `[output_features,input_features]`, a linear layer computes `Y = X @ W.T`. Column parallelism splits output features, producing different columns of Y that an all-gather concatenates in rank order. Row parallelism splits input features and the corresponding weight columns; each rank produces a partial dot product and all-reduce sums them. For `X=[2,3]` and one weight row `[5,7]`, the two row-partial results are 10 and 21 and their sum is 31.
+解释草稿提议、目标验证、接受前缀、拒绝后恢复及奖励 token（bonus token）。
 
-### Return expert outputs to the original token order
+**工作原理**
 
-All-to-all sends different token groups to their chosen expert owners. The receiving rank applies its local expert operation and sends results back according to the inverse routing, restoring each token to its original position. Keep split counts, order and reference values explicit. Correct reconstruction and slowest-rank timing are separate requirements: every token must return to its intended position, and the group result is not ready until its slowest required rank finishes. Parallel groups use the trusted private fabric and a controlled readiness endpoint; a loopback client boundary does not expose a public service.
+推测解码（speculative decoding）尝试通过低成本地提出多个 token，再由目标模型一次共同验证，以减少顺序目标模型调用。草稿或提议机制提供候选 token；目标模型是必须保持其预期输出行为的模型。接受前缀是提议中通过验证的连续起始部分。拒绝后需要在继续生成之前执行明确规定的恢复步骤。某些方案还会在所有提议 token 被接受后从目标模型得到一个额外 token。
 
-![Two-node serving communication by parallelism type](reference/diagrams/two-node-serving-communication-by-parallelism-type.svg)
+接受率是被接受的提议 token 的比例，但不包括产生或检查 token 的成本。贪心验证可直接比较 token 选择；随机验证则需要保持目标概率分布的修正规则，而不是仅获得看似合理的文本。草稿可以来自另一个模型或其他受支持的提议机制。这是一种执行技术，不意味着可以用更快模型的答案替代目标模型的语义。
 
-Training parallelism names are reused in serving but the synchronization contract differs. Serving data parallel replicas do not all-reduce gradients per request, while TP communication lies on every decode token’s latency path.
+Prefill 提供第一个输出 token 之后，普通 Decode 对每个后续 token 执行一次目标模型前向计算。推测解码尝试同时验证多个成本更低的草稿提议，摊销目标模型调用，而不改变目标分布。
 
-Context-parallel serving partitions long prefill or decode context with different KV and communication effects. In context-parallel serving, workers own different portions of a request's stored keys and values. A decode query still needs information from every allowed portion, so workers exchange the query or cache blocks and combine properly normalized attention contributions. Splitting cache ownership can increase the context that fits, but adds communication on that request's path; it does not create independent replicas.
+<a name="propose-verify-and-recover-in-order"></a>
 
-**Practice**
+### 按顺序提议、验证和恢复
 
-On the fabric cluster, complete Advanced Lab 04 before Labs 23 and 24; trace request and tensor ownership before comparing communication.
+提议机制根据当前已接受的历史生成 `k` 个候选 token。目标模型在一次验证计算中评估它们的条件概率。接受规则检查连续前缀；接受后续 token 无法修复前面已被拒绝的上下文。
 
-- [Lab 04: Verify the two-node inference mechanics platform](../advanced-gpu-communication/reference/labs/04_inference_readiness.md)
-- [Lab 23: Route inference tokens to expert owners](../advanced-gpu-communication/reference/labs/23_inference_expert_parallel.md)
-- [Lab 24: Compare inference tensor-partition communication patterns](../advanced-gpu-communication/reference/labs/24_inference_tensor_parallel.md)
+![推测解码](#diagram-9-speculative-decoding)
 
-**Mental model**
+首次拒绝时，算法使用适当的目标模型或修正后的采样规则输出恢复 token，丢弃后续草稿 token，并从已接受的历史继续生成。如果每个提议都被接受，算法也可能提供一个目标模型的额外 token，受输出预算及停止规则约束。贪心相等性和随机分布保持需要不同的接受论证。
 
-Replicas serve independent requests; partitioned workers cooperate on one request. Choose placement from model and cache fit, communication dependencies, request load and latency.
+![推测解码的提议、验证、恢复及额外 token 路径](reference/diagrams/speculative-decoding-proposal-verification-recovery-and-bonus-paths.svg)
 
-## 15. Serving workloads and phase separation
+<a name="choose-a-proposal-method-compatible-with-the-target"></a>
 
-**Objective**
+### 选择与目标模型兼容的提议方法
 
-Generate controlled load and explain when prefill/decode disaggregation or KV-aware routing might help.
+提议方法各不相同。较小的草稿模型可以生成候选 token；提示词查找或 n-gram 方法无需运行独立神经网络草稿模型，即可复用匹配的 token 序列。Medusa 为模型添加提议头。EAGLE 系列方法在辅助草稿过程中使用模型特征，而非简单地附加独立的下一 token 分类器。多 token 预测（MTP）使用模型特定的头或模块，通过训练来提议未来 token。这些名称并不代表完全相同的算法、支持模型或分布保证。目标模型仍需要适当的验证与接受/恢复流程。选择固定版本引擎和模型支持的提议机制，并在解读加速之前比较接受程度、额外工作、内存及输出语义。
 
-**How it works**
+<a name="follow-a-small-rejection-example"></a>
 
-AIPerf is a workload-generation and measurement client: it sends controlled requests to an inference endpoint and records service behavior. It is not the model execution engine. Disaggregated serving assigns prefill and decode to separate workers, transferring the request's key/value (KV) state between them. A worker pool is a set of instances assigned a role; a handoff transfers the state and responsibility needed for the next stage. KV-aware routing chooses a worker partly by considering reusable cached prefixes.
+### 跟踪一个小型拒绝示例
 
-NVIDIA Dynamo supplies components for coordinating distributed inference workflows, including routing and disaggregated serving. Rate matching means keeping one stage's service capacity compatible with the work arriving from another. Remote direct memory access (RDMA) lets supported network hardware access registered remote memory without the remote CPU copying each transferred payload. Registration makes a memory region eligible for authorized transfers; setup, permissions and synchronization still matter. RDMA is not supplied automatically by an H100. Separating workers can improve specialization or create a larger transfer and queueing cost. This advanced architecture needs its own qualification beyond a local mechanics lab.
+对于贪心机制场景，可以将目标模型看成转移函数：当前 token 决定其下一个 token 的分数。依据目标模型的贪心选择，按顺序检查草稿 token。对于草稿 `[b,c,d]`，若 b 匹配而 c 不匹配，就输出 b 及目标模型对 c 的替换 token，丢弃 d，并从已接受历史重新开始生成草稿。若所有草稿 token 匹配且输出预算允许，则追加可用的目标模型额外 token。对于这个用于说明的一阶模型，此过程保持与仅使用目标模型相同的序列。完整 Transformer 必须根据完整的因果历史进行验证；这个玩具模型的转移性质不是通用模型假设。提议、接受、拒绝、恢复及额外 token 数量解释 token 路径；最终 token ID 和结束原因用于检查结果。草稿用时、验证用时和目标模型调用次数揭示各工作负载单元的成本。将草稿、验证和恢复共同度量，而非仅根据接受率推断速度。
 
-The first AIPerf profile and metric definitions were introduced in Lesson 7, then reused for controlled scheduling experiments. Now combine workload design, concurrency and parallel placement in a broader benchmark; optional disaggregation changes where requests and KV state travel.
+生成草稿和验证并非没有成本。低接受率、大批次、不匹配的分词器或恢复错误，可能使推测更慢或产生错误。
 
-### Connect client observations to server work
+对于精确随机采样，设 p(x) 是目标模型对提议 token x 的概率，q(x) 是同一已接受历史下的草稿模型概率，二者均为应用声明的采样变换后的概率。以概率 min(1, p(x)/q(x)) 接受 x。一个已经采样的草稿 token 必有 q(x) > 0。若拒绝，则从与 max(p(x) − q(x), 0) 成比例的概率中采样替换 token，再丢弃后续提议。该修正填补草稿中低估的概率质量。对于两个 token，目标概率为 [0.6, 0.4]、草稿概率为 [0.8, 0.2]，第一个 token 以 0.75 的概率接受，第二个以 1 的概率接受。被拒绝的概率质量为 0.2，分配给第二个 token，恢复目标概率 [0.6, 0.4]。这是对精确采样规则的讲解；提供的贪心机制实验并未实现或验证该规则。
 
-AIPerf sends requests according to a declared workload: endpoint/model identity, input/output distributions, concurrency or arrival rate, warm-up, duration/count, sampling and stops. Its time to first token (TTFT), inter-token latency (ITL)/time per output token (TPOT), completion latency, throughput and errors describe the client boundary. Server queues, scheduled tokens, KV use and preemptions explain which internal work could have produced those observations.
+**实践**
 
-### Follow a disaggregated request through its handoff
+通过实验 23 检查接受、拒绝和恢复，通过实验 33 在另行准备的服务引擎中测试贪心等效性。
 
-A prefill worker processes the prompt and produces KV state. The request and required state then move to a decode worker, which cannot continue until transfer and reconstruction finish. The handoff adds work and waiting; phase specialization helps only if its benefit exceeds those costs. Capacity must be compared in prompt-token and output-token units because a rate of prompt completion alone does not describe the amount of decode work arriving.
+- [实验 23：跟踪推测接受、拒绝和恢复](reference/labs/23_speculative_decoding.md)
+- [实验 33：在推测解码引擎测试活动中检查贪心等效性](reference/labs/33_speculative_engine_client.md)
 
-![Disaggregation](#diagram-12-disaggregation)
+**心智模型**
 
-KV-aware routing considers both reusable prefixes and active load. A cache-hot worker may still be a poor destination if its queue is long. The first growing queue identifies a rate mismatch worth investigating, whether at prefill, handoff or decode.
+草稿机制提出多个 token；目标模型共同为它们打分；算法根据采样规则接受一个前缀，并在拒绝后正确恢复。
 
-### Include later model turns in an application measurement
+<a name="14-distributed-inference-placement"></a>
 
-In an agentic tool loop, the model requests a permitted external operation and the application validates and executes it under its own authority. The returned data becomes untrusted input to a later model invocation. Schema and authority checks, tool latency, new tokenization/prefill work and task-success criteria extend the request path beyond one generation call.
+## 14. 分布式推理部署
 
-![Disaggregated prefill, decode, and agentic queues](reference/diagrams/disaggregated-prefill-decode-and-agentic-queues.svg)
+**目标**
 
-### Keep benchmark conventions consistent
+根据模型能否容纳、请求速率、延迟及通信选择部署方式。
 
-GenAI-Perf is another NVIDIA generative-model benchmarking client and appears in performance-engineering material. It does not define a separate model-execution phase. This course uses AIPerf as its canonical workload/reporting path; NVIDIA documents differences in input formats, metric names and CLI behavior between them. Do not mix files, percentile definitions or token/chunk boundaries across tools. MLPerf Inference provides standardized workload and quality scenarios for comparable benchmark submissions; an ad hoc course small run is not an MLPerf-compliant result. The goal is to borrow disciplined workload definitions without relabeling unqualified measurements.
+**工作原理**
 
-A single successful request says nothing about capacity. Disaggregation and cache-aware routing can also add KV transfer, coordination, and queueing that exceed any phase specialization benefit.
+服务数据并行（DP）复制完整模型，并将独立请求路由到各副本。张量并行（TP）将模型运算的张量划分到各工作进程；流水线并行（PP）将模型层划分为多个阶段；专家并行（EP）将混合专家（MoE）的不同组件放在不同工作进程。在 MoE 层中，路由器选择处理每个 token 的专家网络。这些策略改变了请求是留在一个副本中，还是需要多个工作进程协作。
 
-Suppose a stable workload admits ten requests per second, each with 1,000 prompt tokens and 100 output tokens. Ignoring prefix reuse and retries, the prefill pool must sustain 10,000 prompt tokens per second and the service must deliver 1,000 output tokens per second. If prefill selects each request’s first output token, as in the workflow taught here, the decode pool must sustain ten times the remaining 99 positions, or 990 continuation positions per second. Equal request counts do not imply equal token-processing rates or equal worker counts. If either pool falls behind its required rate, its queue grows; cache transfer and latency targets add constraints beyond this simple average-rate calculation.
+集合通信（collective）是组通信，而拓扑是连接工作进程设备的真实路径。键值（KV）所有权描述哪个工作进程持有继续请求所需的注意力状态。服务副本不会对每个请求平均训练梯度：推理过程中模型权重保持固定。划分有助于容纳模型，但会在其 token 生成路径上增加通信。因此，必须先将并行理解为一种部署决策，然后才能将其视为性能特性。
 
-**Practice**
+![推理部署](#diagram-10-inference-placement)
 
-Revisit local Lab 30 for the engine contract, then use Advanced Labs 32–34 on the fabric cluster for phase separation, cache-aware routing and latency-constrained goodput.
+调度共享一个引擎实例。并行决定复制该实例，还是将其权重、层、上下文或专家划分到设备之间。
 
-- [Lab 30: Probe an engine's readiness and request schema](reference/labs/30_engine_profile.md)
-- [Lab 32: Compare aggregated and disaggregated Dynamo serving](../advanced-gpu-communication/reference/labs/32_dynamo_disaggregation.md)
-- [Lab 33: Test KV-cache-aware request routing](../advanced-gpu-communication/reference/labs/33_dynamo_routing.md)
-- [Lab 34: Tune serving goodput under latency objectives](../advanced-gpu-communication/reference/labs/34_serving_goodput.md)
+<a name="decide-whether-a-request-needs-one-replica-or-several-workers"></a>
 
-**Mental model**
+### 判断请求需要一个副本还是多个工作进程
 
-AIPerf describes request distributions and reports client metrics. Disaggregation separates phase workers and introduces transfer, routing, and queueing; KV-aware routing tries to preserve useful cache locality.
+服务 DP 创建完整模型副本，并将独立请求路由到各副本。当每张 GPU 能容纳一个模型时，额外副本可以增加总体容量，而不拆分单个请求的模型运算。权重保持固定；不会对每个请求同步训练梯度。
 
-## 16. Evidence-based inference optimization
+TP 则拆分层内矩阵。各 rank 交换继续同一请求所需的输出片段或部分和，在执行过程中增加对延迟敏感的集合通信。PP 将层划分为多个阶段，并在阶段间传输激活值；流水线填充/排空气泡以及跨越各阶段的时间都很重要。EP 将不同的 MoE 专家安排在不同 rank 上，并将 token 发送给所选所有者。请求所有权、KV 部署和通信都遵循这些分配。
 
-**Objective**
+![服务副本与模型并行的对比](reference/diagrams/serving-replicas-versus-model-parallelism.svg)
 
-Select one measured inference change and defend keep or reject across latency, throughput, capacity, and quality.
+<a name="derive-the-tensor-exchange-from-the-calculation"></a>
 
-**How it works**
+### 根据计算推导张量交换
 
-A causal inference report tests whether a specified implementation change caused an improvement under a fixed workload and output-quality contract. The baseline is the reference path and the candidate contains the change. An independent trial starts a fresh run; repeated samples inside one run describe a different level of variation. Counterbalancing alternates variant order to reduce systematic first-run or time-order bias. A rejection criterion states when correctness, comparability or performance evidence is insufficient to keep the change.
+对于存储形状为 `[output_features,input_features]` 的权重，线性层执行 `Y = X @ W.T`。列并行拆分输出特征，产生 Y 的不同列，由 AllGather 按 rank 顺序拼接。行并行拆分输入特征及对应的权重列；各 rank 产生部分点积，使用 AllReduce 对其求和。对于 `X=[2,3]` 和一个权重行 `[5,7]`，两个行并行部分结果为 10 和 21，二者之和为 31。
 
-An attention microbenchmark measures one bounded operation with fixed tensors. A serving experiment includes the model, cache, scheduler, request arrivals and client-visible completion. A faster attention kernel can have a small or absent effect on service latency if another stage dominates. The required capstone report therefore names its measurement boundary before presenting a result; it does not convert an operator timing into time to first token (TTFT) or service throughput.
+<a name="return-expert-outputs-to-the-original-token-order"></a>
 
-The course now supplies phase mechanics, workload distributions, metrics, cache/scheduler controls, quality gates, and live-engine boundaries. The required mechanics capstone connects one profiler observation to a controlled attention-kernel decision. A separate qualified live-engine campaign is needed for a serving decision.
+### 将专家输出恢复为原 token 顺序
 
-A causal decision begins by naming the boundary being optimized. The required mechanics capstone compares attention implementations on fixed tensors. Its baseline, candidate and correctness reference must perform the same attention calculation. That evidence can support an operator-level decision; it cannot establish client TTFT or serving capacity.
+All-to-all 将不同 token 组发送到其所选专家的所有者。接收 rank 执行本地专家运算，并依据反向路由发回结果，将每个 token 恢复到原始位置。明确划分数量、顺序和参考值。正确重建与最慢 rank 计时是不同要求：每个 token 必须返回预期位置，且最慢的必要 rank 完成之后组结果才就绪。并行组使用可信的私有互连网络和受控就绪端点；回环客户端边界不会暴露公开服务。
 
-A serving decision requires a separate qualified campaign. Artifact and engine/container identity, tokenizer/template, quantization, the input sequence length (ISL)/output sequence length (OSL) workload mix, sampling/stops, hardware allocation and metric definitions fix the comparison. At least three independent baseline campaigns reveal variation across runs, while throughput plotted against p50/p95 TTFT, inter-token latency (ITL) and completion latency shows the latency cost of increasing load.
+![不同并行类型的双节点服务通信](reference/diagrams/two-node-serving-communication-by-parallelism-type.svg)
 
-A short profile connects an observed delay to one candidate change, such as chunking, cache policy, quantization or placement. Fresh restarts, counterbalanced order and a disconfirming control test whether that change caused the result. Output tokens, finish reasons, errors, queues, scheduled tokens, key/value (KV) occupancy, block churn, preemptions and memory reveal changes that a single throughput number would hide.
+服务复用训练中的并行术语，但同步约定不同。服务数据并行副本不会在每个请求执行梯度 AllReduce，而 TP 通信位于每个 Decode token 的延迟路径上。
 
-The final keep/reject decision must satisfy correctness, quality and capacity gates as well as performance goals. It includes the rejected hypothesis, uncertainty, the limits of the available cluster and the next experiment. A valid rejection or an inconclusive result is useful evidence; a speedup is not required to complete the investigation.
+上下文并行服务拆分长 Prefill 或 Decode 上下文，带来不同的 KV 和通信影响。在上下文并行服务中，各工作进程拥有请求存储键值的不同部分。Decode 查询仍需要每个允许部分的信息，因此工作进程交换查询或缓存块，并以正确的归一化方式合并注意力贡献。拆分缓存所有权可以增加可容纳的上下文长度，但会在该请求路径上增加通信；它不会创建独立副本。
 
-![Inference decision evidence](#diagram-15-inference-decision-evidence)
+**实践**
 
-Maximum tokens/s can hide unacceptable TTFT/ITL tails, queue growth, quality drift, or fragile capacity. A causal report must include a rejected hypothesis and the limits of the two-node test.
+在互连集群中，完成高级实验 04，再执行实验 23 和 24；比较通信之前先跟踪请求与张量所有权。
 
-**Practice**
+- [实验 04：验证双节点推理机制平台](../advanced-gpu-communication/reference/labs/04_inference_readiness.md)
+- [实验 23：将推理 token 路由到专家所有者](../advanced-gpu-communication/reference/labs/23_inference_expert_parallel.md)
+- [实验 24：比较推理张量划分的通信模式](../advanced-gpu-communication/reference/labs/24_inference_tensor_parallel.md)
 
-Complete Lab 32 with one controlled attention change, correct outputs and separate diagnostic and clean runs. Bound the conclusion to this attention workload.
+**心智模型**
 
-- [Lab 32: Build a causal attention optimization report](reference/labs/32_inference_capstone.md)
+副本服务独立请求；划分后的工作进程协作处理同一个请求。根据模型和缓存能否容纳、通信依赖、请求负载及延迟选择部署方案。
 
-**Mental model**
+<a name="15-serving-workloads-and-phase-separation"></a>
 
-An inference decision connects artifact identity and decoding equivalence to ISL/OSL/concurrency, TTFT, ITL/TPOT, throughput, memory, failures, and quality.
+## 15. 服务工作负载与阶段分离
 
-## 17. Parallel generation and serving placement
+**目标**
 
-**Objective**
+生成受控负载，并解释 Prefill/Decode 分离或 KV 感知路由可能在何种情况下有帮助。
 
-Distinguish replication from partitioning and explain how placement changes model fit, communication, throughput and request latency.
+**工作原理**
 
-**How it works**
+AIPerf 是一个工作负载生成和度量客户端：向推理端点发送受控请求并记录服务行为。它不是模型执行引擎。分离式服务将 Prefill 和 Decode 分配给不同工作进程，并在其之间传输请求的键值（KV）状态。工作进程池是承担指定角色的一组实例；交接（handoff）传输下一阶段所需的状态与职责。KV 感知路由在选择工作进程时，部分考虑可复用的缓存前缀。
 
-Replicas improve aggregate capacity by serving independent requests with complete model copies. Tensor parallelism partitions model operations, introducing communication at each dependent layer or decode step. Pipeline parallelism places stages on different devices and introduces pipeline fill, drain and stage imbalance. The tensor-parallel (TP) degree is the number of cooperating ranks, or processes, in each tensor group; the pipeline-parallel (PP) degree is the number of sequential stages. On two eight-H100 nodes, TP8/PP2 means eight cooperating ranks in each of two stages. Placing one stage per node can keep tensor collectives local while passing activations between nodes. TP16/PP1 means one stage spanning sixteen ranks, so its tensor collectives cross InfiniBand. Neither layout wins universally. The supplied lab isolates replication and tensor partitioning with identical recurrent projection work. It does not implement a language-model server or pipeline parallelism. Comparing the TP/PP layouts above is an optional extension requiring a separately implemented and qualified real-model serving experiment with fixed prompt lengths, output lengths, request count and concurrency. Time to first token (TTFT) measures the interval from the client request to its first output token. In that serving extension, compare successful output-token throughput with TTFT and inter-token latency, not throughput alone. A capacity benefit and a latency benefit are different claims.
+NVIDIA Dynamo 提供协调分布式推理流程的组件，包括路由和分离式服务。速率匹配是指保持某一阶段的服务容量与来自另一阶段的工作量相适应。远程直接内存访问（RDMA）使受支持的网络硬件访问已注册远程内存，无需远程 CPU 复制每一个传输负载。注册使内存区域能够用于经授权的传输；设置、权限及同步仍然重要。H100 不会自动提供 RDMA。分离工作进程可以改善专业化，也可能引入较大的传输和排队成本。这种高级架构需要在本地机制实验之外进行独立验证。
 
-![Parallel generation and serving placement](#diagram-16-parallel-generation-and-serving-placement)
+第 7 课介绍了第一个 AIPerf 配置和指标定义，并在受控调度实验中复用。现在将工作负载设计、并发与并行部署合并为更广泛的基准测试；可选的阶段分离会改变请求及 KV 状态的传输位置。
 
-The linked advanced labs require the separate two-node, sixteen-H100 cluster. Confirm eight full GPUs per worker, healthy NVLink/NVSwitch and active InfiniBand. Capture each rank separately; profiler overhead belongs to diagnostic evidence. Grafana provides measured comparison summaries and job-window context. State what the evidence can establish before choosing the next change.
+<a name="connect-client-observations-to-server-work"></a>
 
-Consider the lab's 32 synthetic requests and eight projection steps each: useful work is 256 request-steps, regardless of the number of tensor-parallel ranks. The lab reports these modeled steps as tokens; they are not language-model output tokens. Reporting sixteen copies of that count would invent a throughput gain. With replicas, requests partition across ranks; with tensor parallelism, ranks collaborate on the same requests. On small shapes, collective latency can outweigh the saved matrix work. On a model that cannot fit one GPU, partitioning may be necessary even if latency increases. For the optional real-server extension, preserve completed request count, prompt distribution and output length, then inspect p50 and p95 latency alongside output-token throughput. Keep model-startup time separate from warmed serving measurements.
+### 将客户端观测与服务器工作联系起来
 
-**Practice**
+AIPerf 根据声明的工作负载发送请求：端点/模型身份、输入/输出分布、并发度或到达率、预热、持续时间/数量、采样和停止规则。其首 token 延迟（TTFT）、token 间延迟（ITL）/每输出 token 时间（TPOT）、完成延迟、吞吐量和错误描述客户端边界。服务器队列、调度的 token、KV 使用情况和抢占解释哪些内部工作可能产生了这些观测。
 
-Use Advanced Lab 25 on the fabric cluster to compare request replication and tensor partitioning in the recurrent projection workload. Count each request-step once, compare batch latency and modeled throughput, and check outputs against the full-weight reference. This lab does not measure client TTFT or inter-token latency.
+<a name="follow-a-disaggregated-request-through-its-handoff"></a>
 
-- [Lab 25: Compare request replicas with tensor-parallel decoding](../advanced-gpu-communication/reference/labs/25_fabric_inference.md)
+### 跟踪分离式请求的交接过程
 
-**Mental model**
+Prefill 工作进程处理提示词并产生 KV 状态。随后请求与所需状态转移到 Decode 工作进程，后者必须等传输和重建完成后才能继续。交接增加工作与等待；只有阶段专业化带来的收益大于其成本，才有帮助。需要按照提示词 token 和输出 token 单位比较容量，因为仅有提示词完成速率无法描述即将到达的 Decode 工作量。
 
-Replicas serve independent requests; partitions cooperate on each request. Placement trades memory ownership against communication, so capacity and latency must be evaluated separately.
+![阶段分离](#diagram-12-disaggregation)
+
+KV 感知路由同时考虑可复用前缀与活跃负载。具有热缓存的工作进程，如果队列很长，仍可能不是好的目标。最先增长的队列表明存在值得调查的速率不匹配，无论其出现在 Prefill、交接或 Decode 阶段。
+
+<a name="include-later-model-turns-in-an-application-measurement"></a>
+
+### 在应用度量中纳入后续模型轮次
+
+在智能体工具循环中，模型请求执行获准的外部操作，由应用根据自身权限验证和执行。返回的数据成为后续模型调用的非可信输入。模式和权限检查、工具延迟、新的分词/Prefill 工作以及任务成功标准，将请求路径扩展到一次生成调用之外。
+
+![分离的 Prefill、Decode 与智能体队列](reference/diagrams/disaggregated-prefill-decode-and-agentic-queues.svg)
+
+<a name="keep-benchmark-conventions-consistent"></a>
+
+### 保持基准测试约定一致
+
+GenAI-Perf 是 NVIDIA 的另一个生成式模型基准测试客户端，在性能工程材料中会出现。它并未定义独立的模型执行阶段。本课程使用 AIPerf 作为标准工作负载/报告路径；NVIDIA 文档说明了它们在输入格式、指标名称和 CLI 行为上的差异。不要混用不同工具的文件、百分位数定义或 token/数据块边界。MLPerf Inference 提供标准工作负载及质量场景，以实现可比较的基准测试提交；课程中的临时小规模运行不是符合 MLPerf 规范的结果。目标是借鉴严谨的工作负载定义，而非给未经验证的测量结果重新贴标签。
+
+单次成功请求不能说明容量。阶段分离与缓存感知路由也可能增加 KV 传输、协调及排队成本，超过阶段专业化的收益。
+
+假设稳定工作负载每秒接纳 10 个请求，每个请求有 1,000 个提示词 token 和 100 个输出 token。忽略前缀复用与重试，Prefill 池必须维持每秒 10,000 个提示词 token 的处理能力，服务必须每秒交付 1,000 个输出 token。如果按照本课程所讲的流程由 Prefill 选择每个请求的首个输出 token，则 Decode 池必须维持剩下 99 个位置的 10 倍，即每秒 990 个续写位置。请求数量相等，不代表 token 处理速率或工作进程数量相等。如果任一池落后于所需速率，其队列会增长；缓存传输与延迟目标在此简单平均速率计算之外增加了约束。
+
+**实践**
+
+再次查看本地实验 30 的引擎约定，再在互连集群中使用高级实验 32–34 学习阶段分离、缓存感知路由和延迟约束下的有效吞吐量。
+
+- [实验 30：探测引擎的就绪状态和请求模式](reference/labs/30_engine_profile.md)
+- [实验 32：比较聚合与分离的 Dynamo 服务](../advanced-gpu-communication/reference/labs/32_dynamo_disaggregation.md)
+- [实验 33：测试 KV Cache 感知请求路由](../advanced-gpu-communication/reference/labs/33_dynamo_routing.md)
+- [实验 34：在延迟目标下调整服务有效吞吐量](../advanced-gpu-communication/reference/labs/34_serving_goodput.md)
+
+**心智模型**
+
+AIPerf 描述请求分布并报告客户端指标。分离架构将各阶段的工作进程分开，引入传输、路由和排队；KV 感知路由试图保持有用的缓存局部性。
+
+<a name="16-evidence-based-inference-optimization"></a>
+
+## 16. 基于证据的推理优化
+
+**目标**
+
+选择一项实测推理改动，并从延迟、吞吐量、容量和质量方面论证保留或拒绝。
+
+**工作原理**
+
+因果推断报告检验指定的实现改动是否在固定工作负载和输出质量约定下造成改善。基线是参考路径，候选方案包含该改动。独立试验启动一次全新的运行；在同一次运行中反复采样描述的是另一层次的波动。顺序均衡交替安排不同方案的执行顺序，以减少系统性首次运行或时间顺序偏差。拒绝标准规定何时正确性、可比性或性能证据不足以保留改动。
+
+注意力微基准测试使用固定张量度量一个有明确边界的运算。服务实验包含模型、缓存、调度器、请求到达及客户端可见的完成情况。如果另一个阶段占主导，更快的注意力算子内核对服务延迟的影响可能很小或不存在。因此，必修的综合报告先说明度量边界，再提出结果；不会将算子计时转化为首 token 延迟（TTFT）或服务吞吐量。
+
+本课程已提供阶段机制、工作负载分布、指标、缓存/调度器控制、质量门槛和实时引擎边界。必修机制综合项目将一个性能剖析观测与一个受控的注意力内核决策联系起来。服务决策需要单独进行经验证的真实引擎测试活动。
+
+因果决策从明确被优化的边界开始。必修机制综合项目在固定张量上比较注意力实现。其基线、候选方案和正确性参考必须执行相同的注意力计算。该证据可以支持算子级决策，却不能确定客户端 TTFT 或服务容量。
+
+服务决策需要单独开展经验证的测试活动。制品及引擎/容器身份、分词器/模板、量化、输入序列长度（ISL）/输出序列长度（OSL）工作负载组合、采样/停止、硬件分配及指标定义共同固定比较条件。至少三次独立的基线测试活动揭示运行之间的波动，将吞吐量与 p50/p95 TTFT、token 间延迟（ITL）及完成延迟绘制在一起，可显示负载提高造成的延迟代价。
+
+短时性能剖析将实测延迟与一项候选改动联系起来，例如分块、缓存策略、量化或部署。重新启动、顺序均衡及用于证伪的对照试验，验证该改动是否导致结果。输出 token、结束原因、错误、队列、调度 token、键值（KV）占用率、块的频繁变动、抢占及内存，揭示单一吞吐量数字所掩盖的变化。
+
+最终的保留/拒绝决策不仅必须满足性能目标，还必须满足正确性、质量和容量门槛。它包含被拒绝的假设、不确定性、可用集群的限制及下一项实验。有效的拒绝或无法得出结论的结果也是有用证据；完成调查并不要求一定加速。
+
+![推理决策证据](#diagram-15-inference-decision-evidence)
+
+最大 token/s 可能掩盖不可接受的 TTFT/ITL 尾部延迟、队列增长、质量漂移或脆弱的容量。因果报告必须包含被拒绝的假设及双节点测试的局限。
+
+**实践**
+
+使用一项受控注意力改动、正确输出及分离的诊断运行和干净运行，完成实验 32。将结论限制在此注意力工作负载。
+
+- [实验 32：构建因果注意力优化报告](reference/labs/32_inference_capstone.md)
+
+**心智模型**
+
+推理决策将制品身份与解码等效性，以及 ISL/OSL/并发、TTFT、ITL/TPOT、吞吐量、内存、失败及质量联系起来。
+
+<a name="17-parallel-generation-and-serving-placement"></a>
+
+## 17. 并行生成与服务部署
+
+**目标**
+
+区分复制与划分，解释部署如何改变模型容纳能力、通信、吞吐量及请求延迟。
+
+**工作原理**
+
+副本通过完整模型拷贝服务独立请求，提高整体容量。张量并行划分模型运算，在每个依赖层或 Decode 步骤引入通信。流水线并行将阶段放置在不同设备上，引入流水线填充、排空以及阶段不平衡。张量并行（TP）度是每个张量并行组内协作的 rank（或进程）数量；流水线并行（PP）度是顺序阶段数量。在两个各有 8 张 H100 的节点上，TP8/PP2 表示两个阶段中各有 8 个协作 rank。将每个阶段放置在一个节点上，可以让张量集合通信保持在节点内，而在节点间传输激活值。TP16/PP1 表示一个跨越 16 个 rank 的阶段，因此张量集合通信跨越 InfiniBand。没有一种布局在所有情况下都更优。所提供的实验利用相同的循环投影工作，单独考察复制与张量划分。它不实现语言模型服务器或流水线并行。比较以上 TP/PP 布局是可选扩展，需要单独实现并验证真实模型服务实验，固定提示词长度、输出长度、请求数量及并发度。首 token 延迟（TTFT）度量从客户端请求到首个输出 token 的时间区间。在该服务扩展中，将成功输出 token 的吞吐量与 TTFT 和 token 间延迟一起比较，而非仅比较吞吐量。容量收益与延迟收益是不同的主张。
+
+![并行生成与服务部署](#diagram-16-parallel-generation-and-serving-placement)
+
+所链接的高级实验需要独立的双节点、16 张 H100 的集群。确认每个工作节点有 8 张完整 GPU、健康的 NVLink/NVSwitch 和活跃的 InfiniBand。单独捕获每个 rank；性能剖析器开销属于诊断证据。Grafana 提供实测比较摘要及任务时间窗口上下文。选择下一项改动之前，先说明证据能证明什么。
+
+考虑实验中的 32 个合成请求，每个执行 8 个投影步骤：无论张量并行 rank 数量是多少，有用工作量均为 256 个请求步骤。实验将这些建模步骤报告为 token；它们并非语言模型输出 token。报告该数量的 16 个副本会虚构吞吐量收益。在副本方案中，请求划分到各 rank；在张量并行方案中，各 rank 协作处理相同请求。在较小形状下，集合通信延迟可能超过所节省的矩阵计算。如果模型无法放入一张 GPU，即使增加延迟，也可能必须划分。对于可选的真实服务器扩展，保持完成的请求数量、提示词分布与输出长度一致，再结合输出 token 吞吐量检查 p50 和 p95 延迟。将模型启动用时与预热后的服务度量分开。
+
+**实践**
+
+在互连集群中使用高级实验 25，在循环投影工作负载中比较请求复制与张量划分。每个请求步骤仅统计一次，比较批次延迟及建模吞吐量，并以完整权重参考检查输出。本实验不度量客户端 TTFT 或 token 间延迟。
+
+- [实验 25：比较请求副本与张量并行 Decode](../advanced-gpu-communication/reference/labs/25_fabric_inference.md)
+
+**心智模型**
+
+副本服务独立请求；划分后的各部分协作处理每个请求。部署在内存所有权与通信之间权衡，因此必须分别评估容量和延迟。
+

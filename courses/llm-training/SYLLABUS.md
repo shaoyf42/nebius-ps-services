@@ -1,66 +1,78 @@
-# Syllabus
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-training/SYLLABUS.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-For a tensor-reading refresher, use [PyTorch for GPU Performance Engineering](../pytorch-gpu-performance-engineering/index.html), a concise visual course with commented examples and no labs.
+<a name="syllabus"></a>
 
-## Hardware routes
+# 教学大纲
 
-The **base route** uses two workers with one H100 each. Its TCP/IP inter-node path is not representative of GPU-fabric optimization; run single-GPU exercises there.
+如需复习张量的阅读方法，请参考 [面向 GPU 性能工程的 PyTorch](../pytorch-gpu-performance-engineering/COURSE.md)，这是一门带注释示例、无需实验的简明可视化课程。
 
-Distributed practical work now belongs to [Advanced Labs: Multi-GPUs Multi-Nodes communication optimization](../advanced-gpu-communication/index.html). That course requires a qualified two-worker, sixteen-H100 cluster, which can also run the local labs with one-GPU allocations. The conceptual lessons here remain useful prerequisites.
+<a name="hardware-routes"></a>
 
-Lab preparation creates private log directories before any `sbatch` submission; Slurm writes `results/<lab>/logs/<job>.out` and `.err`. Result JSON remains the authoritative experiment record. `small` and `large` select workload presets, independently of the baseline/candidate choice. Qualification, modeling and fixed server experiments can use identical effective parameters in both profiles; read the lab guide and result configuration before comparing them.
+## 硬件路线
 
-Before the first experiment, read the [GPU Performance Tools](../gpu-performance-tools/index.html) course. Existing lesson IDs remain stable; distributed lab links use their new advanced-course identities. Each lab applies measure → inspect → predict → change one variable → measure again → explain.
+**基础路线** 使用两个各配备一块 H100 的 worker。其节点间 TCP/IP 路径无法代表 GPU 高速互连优化；在这里运行单 GPU 练习。
 
-Estimated guided time: **52 hours**, for the conceptual and local practical route; provisioning and queue time are excluded.
+分布式实践现在属于 [高级实验：多 GPU 多节点通信优化](../advanced-gpu-communication/COURSE.md)。该课程需要经过资格验证的双 worker、16 块 H100 集群，也可以分配一块 GPU 运行本地实验。这里的概念课程仍是有用的先修知识。
 
-## Learning progression
+实验准备在提交任何 `sbatch` 之前创建私有日志目录；Slurm 写入 `results/<lab>/logs/<job>.out` 和 `.err`。结果 JSON 仍为权威的实验记录。`small` 和 `large` 选择工作负载预设，与基线/候选方案的选择无关。资格验证、建模和固定服务端实验可以在两种预设中采用相同的有效参数；比较前阅读实验指南和结果配置。
 
-Begin with the first lesson's **Objective**, then read **How it works** and its workflow diagram. It defines the subject, explains why it matters and how it works, and walks through a small example before introducing detailed engineering requirements. No prior CUDA or model-training expertise is assumed in that introduction. The specialized courses still use Fundamentals and Optimizations as their practical prerequisites.
+在第一次实验之前，阅读 [GPU 性能工具](../gpu-performance-tools/COURSE.md) 课程。已有课程 ID 保持不变；分布式实验链接使用其新的高级课程标识。各实验均采用测量 → 检查 → 预测 → 改变一个变量 → 再次测量 → 解释的流程。
 
-Every lesson follows **Objective → How it works → Practice → Mental model**. Before practical work, follow [Lab Preparation](../lab-guide.html#lab-preparation), read the single setup command's completion summary, then follow the lesson route. Each lesson’s Practice section identifies the activity and links to its lab. The lab introduces its purpose, presents its source, and provides Run and Check your results commands. Use the syllabus to distinguish a reading preview from full execution.
+预计指导学习时间：**52 小时**，涵盖概念与本地实践路线；不含资源开通和排队时间。
 
-First learn what a model and a parameter are, how a loss guides a weight update, and how inference differs. Then learn what is trained, how text becomes tensors, how the decoder produces logits and how one correct update changes state. Establish resume, memory, precision, recomputation, input and local execution skills before distributed training. Apply that foundation to SFT/LoRA and GRPO, then integrate the evidence in the capstone.
+<a name="learning-progression"></a>
 
-Follow the numbered conceptual route; distributed practice links open the dedicated advanced course. Lab numbers are identifiers, not the execution order;
-use each lesson's assigned activity and the lab guide's prerequisites. A preview
-means inspecting the explanation or code without running an advanced experiment.
-Return to a repeated lab when the later lesson adds a new interpretation or check.
+## 学习进阶
 
-| Part | Lessons | Practical outcome |
+从第一课的**目标**开始，随后阅读**工作原理**及其工作流程图。它先定义主题、解释其重要性和工作方式，并讲解一个小示例，之后再介绍详细工程要求。该入门部分不假定已有 CUDA 或模型训练专业知识。专业课程仍将基础和优化课程作为实践先修课程。
+
+各课均遵循**目标 → 工作原理 → 实践 → 核心认知**。在开展实践之前，遵循 [实验准备](../README.md#lab-preparation)，阅读唯一一条安装命令的完成摘要，然后按照课程路线进行。每课的实践部分明确相应活动并链接到实验。实验介绍目的、展示源代码并提供运行和检查结果的命令。使用大纲区分阅读预习与完整执行。
+
+先学习什么是模型和参数、损失如何引导权重更新，以及推理的区别。随后学习训练什么、文本如何转换为张量、解码器如何生成 logits，以及一次正确的更新如何改变状态。在分布式训练之前建立恢复、内存、精度、重计算、输入和本地执行技能。将这些基础应用于 SFT/LoRA 和 GRPO，随后在综合实验中整合证据。
+
+遵循编号的概念课程路线；分布式实践链接打开专门的高级课程。实验编号是标识符，而非执行顺序；按照每课指定的活动和实验指南的先修要求进行。预习意味着查看说明或代码，但不运行高级实验。当后续课程增加新的解读或检查时，重新查看此前的实验。
+
+| 部分 | 课程 | 实践成果 |
 | --- | --- | --- |
-| Correct single-GPU training | 1–5 | Understand objective, batches, model, update and reproducible resume |
-| Single-GPU performance | 6–10 | Explain memory, precision, recomputation, input and local execution |
-| Distributed training | 11–13 | Place state, analyze collectives and explain communication overlap |
-| Applied training and decision | 14–16 | Apply SFT/LoRA and GRPO, then produce a causal report |
-| Distributed scaling | 17 | Tune a fixed global workload on a qualified fabric cluster |
+| 正确的单 GPU 训练 | 1–5 | 理解目标、批次、模型、更新和可复现恢复 |
+| 单 GPU 性能 | 6–10 | 解释内存、精度、重计算、输入与本地执行 |
+| 分布式训练 | 11–13 | 放置状态、分析集合通信并解释通信重叠 |
+| 应用训练与决策 | 14–16 | 应用 SFT/LoRA 和 GRPO，随后产出因果报告 |
+| 分布式扩展 | 17 | 在经过资格验证的高速互连集群上调整固定全局工作负载 |
 
-## Lesson-by-lesson route
+<a name="lesson-by-lesson-route"></a>
 
-| Lesson | Topic | Competency to build | Practice at this stage |
+## 逐课学习路线
+
+| 课程 | 主题 | 要培养的能力 | 本阶段实践 |
 | --- | --- | --- | --- |
-| 1 | Model learning and training objectives | Distinguish training objectives and identify which parameters should change | Lab 32 learning mechanics; read-only previews: Labs 01, 05–07 |
-| 2 | Causal training data | Construct labels, causal boundaries and valid-token accounting correctly | Lab 25 planning/mask checks; inspect Lab 13, whose loss/gradient checks follow Lesson 4 |
-| 3 | Decoder architecture and information flow | Trace token tensors through attention and feed-forward layers to logits | Inspect Lab 01 forward shapes; full execution in Lesson 4 |
-| 4 | The parameter-update lifecycle | Connect loss, gradients and optimizer state in one valid update | Labs 01 and 13; revisit Lab 25 mask structure; preview Lab 02 |
-| 5 | Training evaluation and recovery | Restore every state component needed for an equivalent continuation | Lab 24 |
-| 6 | Training memory and state lifetimes | Attribute peak memory to persistent state and transient activations | Inspect Lab 21's memory accounting; run precision variants in Lesson 7 |
-| 7 | Numerical precision in training | Select formats while preserving finite gradients and useful learning signal | Lab 21; optional qualified Lab 22 |
-| 8 | Memory savings through accumulation and recomputation | Distinguish effective-batch accumulation from activation recomputation | Labs 02 and 14 as separate matched-work comparisons |
-| 9 | Training input readiness | Diagnose GPU starvation without changing which samples are consumed | Lab 26 |
-| 10 | Training execution optimization | Optimize a stable local update using fusion, compilation and graph replay | Lab 30 operator profile, then Lab 27 |
-| 11 | Distributed training-state ownership | Choose replicated or sharded state and normalize distributed gradients | [Advanced Lab 03](../advanced-gpu-communication/reference/labs/03_training_readiness.md); [Advanced Lab 15](../advanced-gpu-communication/reference/labs/15_ddp_train.md); [Advanced Lab 16](../advanced-gpu-communication/reference/labs/16_fsdp2_train.md) |
-| 12 | Model partitioning and communication | Trace tensor, pipeline, context and expert partitioning on bounded examples | [Advanced Lab 17](../advanced-gpu-communication/reference/labs/17_training_expert_parallel.md); [Advanced Lab 18](../advanced-gpu-communication/reference/labs/18_training_tensor_parallel.md); [Advanced Lab 20](../advanced-gpu-communication/reference/labs/20_parallelism_mechanics.md) |
-| 13 | Gradient readiness and communication overlap | Explain when ready gradients can communicate alongside useful backward work | [Advanced Lab 19](../advanced-gpu-communication/reference/labs/19_gradient_overlap.md); [Advanced Lab 21](../advanced-gpu-communication/reference/labs/21_ddp_buckets.md) |
-| 14 | Parameter-efficient adaptation | Apply supervision and adapter parameterization with explicit memory accounting | Labs 05, 13 |
-| 15 | Reward-guided policy optimization | Explain grouped reward, policy ratios and the rollout-to-update loop | Labs 06, 07 |
-| 16 | Evidence-based training optimization | Connect step evidence and one controlled change to a scoped decision | Reuse Lab 30 profiling skills; profile Lab 31's matched workload separately; run the Lab 31 campaign; optional matmul-only utilization, not full-model MFU |
-| 17 | Scaling a fixed training workload | Tune microbatch/accumulation with fixed global work and reference gradients | [Advanced Lab 22](../advanced-gpu-communication/reference/labs/22_fabric_training.md) |
+| 1 | 模型学习与训练目标 | 区分训练目标并确定应改变哪些参数 | 实验 32 学习机制；只读预习：实验 01、05–07 |
+| 2 | 因果训练数据 | 正确构造标签、因果边界和有效 token 核算 | 实验 25 规划/掩码检查；查看实验 13，其损失/梯度检查在第 4 课后进行 |
+| 3 | 解码器架构与信息流 | 追踪 token 张量通过注意力与前馈层变为 logits 的过程 | 查看实验 01 前向形状；完整执行在第 4 课 |
+| 4 | 参数更新生命周期 | 在一次有效更新中联系损失、梯度和优化器状态 | 实验 01、13；重新查看实验 25 掩码结构；预习实验 02 |
+| 5 | 训练评估与恢复 | 恢复等价后续运行所需的每个状态组件 | 实验 24 |
+| 6 | 训练内存与状态生命周期 | 将峰值内存归因于持久状态和临时激活值 | 查看实验 21 的内存核算；第 7 课运行不同精度版本 |
+| 7 | 训练中的数值精度 | 在保持有限梯度和有效学习信号的前提下选择格式 | 实验 21；可选的经过验证的实验 22 |
+| 8 | 通过累积和重计算节省内存 | 区分有效批次累积和激活值重计算 | 实验 02 和 14，作为两个独立的等价工作量比较 |
+| 9 | 训练输入就绪 | 在不改变所消费样本的情况下诊断 GPU 数据饥饿 | 实验 26 |
+| 10 | 训练执行优化 | 使用融合、编译及计算图重放优化稳定的本地更新 | 实验 30 算子性能分析，随后实验 27 |
+| 11 | 分布式训练状态归属 | 选择复制或分片状态并归一化分布式梯度 | [高级实验 03](../advanced-gpu-communication/reference/labs/03_training_readiness.md)；[高级实验 15](../advanced-gpu-communication/reference/labs/15_ddp_train.md)；[高级实验 16](../advanced-gpu-communication/reference/labs/16_fsdp2_train.md) |
+| 12 | 模型划分与通信 | 通过有限的示例追踪张量、流水线、上下文和专家划分 | [高级实验 17](../advanced-gpu-communication/reference/labs/17_training_expert_parallel.md)；[高级实验 18](../advanced-gpu-communication/reference/labs/18_training_tensor_parallel.md)；[高级实验 20](../advanced-gpu-communication/reference/labs/20_parallelism_mechanics.md) |
+| 13 | 梯度就绪与通信重叠 | 解释就绪梯度何时可以与有效反向工作同时通信 | [高级实验 19](../advanced-gpu-communication/reference/labs/19_gradient_overlap.md)；[高级实验 21](../advanced-gpu-communication/reference/labs/21_ddp_buckets.md) |
+| 14 | 参数高效适配 | 在明确核算内存的情况下应用监督和适配器参数化 | 实验 05、13 |
+| 15 | 奖励引导的策略优化 | 解释组奖励、策略概率比以及从 rollout 到更新的循环 | 实验 06、07 |
+| 16 | 基于证据的训练优化 | 将步时证据和一个受控变更与限定范围的决策联系起来 | 复用实验 30 的性能分析技能；独立分析实验 31 的等价工作负载；运行实验 31 的测试；可选的仅矩阵乘法利用率，而非完整模型 MFU |
+| 17 | 固定训练工作负载的扩展 | 在固定全局工作量及参考梯度下调整微批次/累积 | [高级实验 22](../advanced-gpu-communication/reference/labs/22_fabric_training.md) |
 
-## Readiness checkpoints
+<a name="readiness-checkpoints"></a>
 
-After Lesson 4, explain every transition from labels to parameter updates and revisit the masking/packing checks. After Lesson 10, attribute single-GPU time and memory before adding ranks. After Lesson 13, draw state placement and the communication critical path. The earlier base-route SFT/LoRA and GRPO labs require no distributed infrastructure. Finish the advanced route by comparing fixed-global-work runs in Lesson 17.
+## 就绪检查点
 
-## Completion
+第 4 课后，解释从标签到参数更新的每次转换，并重新查看掩码/打包检查。第 10 课后，在增加 rank 之前对单 GPU 时间和内存进行归因。第 13 课后，绘制状态放置和通信关键路径。较早的基础路线 SFT/LoRA 与 GRPO 实验不需要分布式基础设施。在第 17 课比较固定全局工作量的运行，结束高级路线。
 
-Local completion requires one-H100 correctness/performance evidence and a causal report over at least three independent trials. Extend that evidence with DDP and FSDP2 in Advanced Labs 15–16 on the separately qualified fabric cluster. Optional Transformer Engine qualification is separate.
+<a name="completion"></a>
+
+## 完成课程
+
+本地完成要求一块 H100 的正确性/性能证据以及基于至少三次独立试验的因果报告。在单独经过验证的高速互连集群上通过高级实验 15–16 的 DDP 和 FSDP2 扩展该证据。可选的 Transformer Engine 资格验证独立进行。
+

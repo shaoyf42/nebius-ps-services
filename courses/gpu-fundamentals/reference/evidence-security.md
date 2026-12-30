@@ -1,62 +1,48 @@
-# Evidence security and safe sharing
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-fundamentals/reference/evidence-security.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-The course source is designed to be public, but runtime evidence is sensitive
-by default. Slurm output, PyTorch traces, and benchmark results can contain
-infrastructure identifiers, filesystem paths, command lines, workload shapes,
-or environment details even when the labs use synthetic data.
+<a name="evidence-security-and-safe-sharing"></a>
 
-## Collect privately
+# 证据安全与安全共享
 
-1. Use synthetic or explicitly public inputs. Do not benchmark customer data,
-   credentials, proprietary inputs, or regulated data.
-2. Complete software preparation in the [Lab Guide](../../lab-guide.html#lab-preparation)
-   and review its completion summary. Follow the Lab Guide’s guidance for any failures or hardware skips before submitting.
-   Its private parent directories protect scheduler logs even when Slurm opens
-   them before the job body starts.
-3. Keep `results/`, traces, and Slurm output in storage that only the learner or
-   approved course reviewers can read.
-4. Do not pass credentials on command lines or enable shell tracing. Remove
-   unrelated secret-bearing environment variables according to site policy.
-5. Never commit generated evidence. The course `.gitignore` is not an access-control
-   or redaction boundary.
+课程源码设计为公开内容，但运行时证据默认是敏感信息。即使实验使用合成数据，Slurm 输出、PyTorch 跟踪和基准结果也可能包含基础设施标识、文件系统路径、命令行、工作负载形状或环境详情。
 
-## Shared viewer copies
+<a name="collect-privately"></a>
 
-A successful profiling stage automatically delivers a verified copy of its native
-reports to the installed Nsight viewer directory. These copies are readable by
-the existing shared viewer audience; the viewer does not provide per-user report
-isolation. Submit only workloads whose report contents are approved for that
-audience. Private originals, logs and other results remain in the job directory.
-Check `viewer_delivery` and use the exact viewer paths printed by the job;
-no manual copy or permission change is needed after `sbatch`.
+## 私下采集
 
-## Share summaries, not raw artifacts
+1. 使用合成或明确公开的输入。不要用客户数据、凭据、专有输入或受监管数据做基准测试。
+2. 完成[实验指南](../../README.md#lab-preparation)中的软件准备并检查完成摘要。提交前，按照实验指南处理任何失败或硬件跳过项。其私有父目录保护调度器日志，即使 Slurm 在作业主体启动前就打开这些日志。
+3. 将 `results/`、跟踪记录和 Slurm 输出保存在仅学习者或经批准的课程审阅者可以读取的存储中。
+4. 不要通过命令行传递凭据或启用 shell 跟踪。根据站点策略移除无关且包含秘密的环境变量。
+5. 切勿提交生成的证据。课程的 `.gitignore` 不是访问控制或脱敏边界。
 
-Before material leaves the approved environment, create a separate summary
-that excludes:
+<a name="shared-viewer-copies"></a>
 
-- hostnames, node lists, job IDs, GPU UUIDs, serial numbers, and account or
-  project identifiers;
-- usernames, home directories, executable paths, internal endpoints, and
-  private repository paths;
-- environment-variable values, tokens, cookies, request headers, credentials,
-  and customer or proprietary data;
-- raw traces, raw logs, and command lines that expose cluster details.
+## 共享查看器副本
 
-Report only the evidence needed for the learning decision: anonymized run ID,
-node count, GPU family, software versions, public workload definition,
-correctness result, aggregate timing, and a written interpretation. Redact by
-creating a new file; do not overwrite the private original.
+成功的性能分析阶段会自动将已验证的原生报告副本交付到安装的 Nsight 查看器目录。这些副本可由现有共享查看器的受众读取；查看器不提供逐用户报告隔离。只提交报告内容已获准向该受众公开的工作负载。私有原始报告、日志和其他结果仍保留在作业目录。检查 `viewer_delivery`，使用作业打印的确切查看器路径；在 `sbatch` 后无需手动复制或修改权限。
 
-## Course-specific safeguards
+<a name="share-summaries-not-raw-artifacts"></a>
 
-- Lab JSON uses a random run ID instead of a Slurm job ID.
-- New result files are created exclusively with owner-only permissions.
-- The normal course validator performs static validation and does not execute
-  CUDA labs or Slurm launchers.
-- The portable tree rejects generated caches, and launchers disable Python
-  bytecode creation before Python starts.
+## 共享摘要，而非原始产物
 
-Live site policy remains authoritative. If an evidence-collection command is
-not approved, record a sanitized blocker and ask the cluster owner rather than
-weakening permissions.
+材料离开批准的环境之前，创建独立摘要，排除：
+ 
+- 主机名、节点列表、作业 ID、GPU UUID、序列号以及账户或项目标识；
+- 用户名、主目录、可执行文件路径、内部端点和私有仓库路径；
+- 环境变量值、令牌、cookie、请求头、凭据及客户或专有数据；
+- 暴露集群详情的原始跟踪记录、原始日志和命令行。
+
+仅报告学习决策所需的证据：匿名化运行 ID、节点数、GPU 系列、软件版本、公开的工作负载定义、正确性结果、聚合计时和文字解释。通过创建新文件进行脱敏；不要覆盖私有原件。
+
+<a name="course-specific-safeguards"></a>
+
+## 课程特定保护措施
+
+- 实验 JSON 使用随机运行 ID，而非 Slurm 作业 ID。
+- 新结果文件仅以所有者独享权限创建。
+- 常规课程验证器执行静态验证，而不执行 CUDA 实验或 Slurm 启动器。
+- 可移植目录树拒绝生成的缓存，启动器会在 Python 启动前禁止生成 Python 字节码。
+
+现场站点策略仍具有最高权威性。如果证据采集命令未获批准，请记录脱敏后的阻塞问题并咨询集群所有者，而不要削弱权限。
+

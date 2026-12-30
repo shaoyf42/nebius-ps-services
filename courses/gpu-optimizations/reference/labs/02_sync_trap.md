@@ -1,8 +1,14 @@
-# Lab 02: Remove unnecessary per-step host synchronization
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-optimizations/reference/labs/02_sync_trap.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Fetching a CUDA scalar into Python can force the host to wait for the GPU. In a repeated loop, those waits can prevent efficient submission of later work.
+<a name="lab-02-remove-unnecessary-per-step-host-synchronization"></a>
 
-## Run
+# 实验 02：移除不必要的逐步主机同步
+
+将 CUDA 标量获取至 Python 可能迫使主机等待 GPU。在重复循环中，这些等待可能阻止后续工作的高效提交。
+
+<a name="run"></a>
+
+## 运行
 
 ```bash
 # Normal execution
@@ -12,11 +18,14 @@ sbatch slurm/02_sync_trap.sbatch --workload small
 sbatch slurm/02_sync_trap.sbatch --workload small --profiler all
 ```
 
-## Check your results
+<a name="check-your-results"></a>
+
+## 检查结果
 
 ```bash
 sacct -j <JOB_ID> --format=JobID,State,ExitCode
 cat results/02_sync_trap/jobs/<JOB_ID>/result.json
 ```
 
-Batching observations can improve execution without changing the mathematical workload, but it changes when information becomes available.
+批量处理观测可以在不改变数学工作负载的情况下改善执行，但会改变信息可用的时刻。
+

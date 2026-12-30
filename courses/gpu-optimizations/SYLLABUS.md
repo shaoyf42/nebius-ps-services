@@ -1,65 +1,77 @@
-# Syllabus
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-optimizations/SYLLABUS.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-For a tensor-reading refresher, use [PyTorch for GPU Performance Engineering](../pytorch-gpu-performance-engineering/index.html), a concise visual course with commented examples and no labs.
+<a name="syllabus"></a>
 
-## Hardware routes
+# 教学大纲
 
-The **base route** uses two workers with one H100 each. Its TCP/IP inter-node path is not representative of GPU-fabric optimization; run single-GPU exercises there.
+如需复习张量阅读方法，请使用 [面向 GPU 性能工程的 PyTorch](../pytorch-gpu-performance-engineering/COURSE.md)，这是一门带注释示例、不含实验的简明可视化课程。
 
-Distributed practical work now belongs to [Advanced Labs: Multi-GPUs Multi-Nodes communication optimization](../advanced-gpu-communication/index.html). That course requires a qualified two-worker, sixteen-H100 cluster, which can also run the local labs with one-GPU allocations. The conceptual lessons here remain useful prerequisites.
+<a name="hardware-routes"></a>
 
-Lab preparation creates private log directories before any `sbatch` submission; Slurm writes `results/<lab>/logs/<job>.out` and `.err`. Result JSON remains the authoritative experiment record. `small` and `large` select workload presets, independently of the baseline/candidate choice. Qualification, modeling and fixed server experiments can use identical effective parameters in both profiles; read the lab guide and result configuration before comparing them.
+## 硬件路线
 
-Before the first experiment, read the [GPU Performance Tools](../gpu-performance-tools/index.html) course. Existing lesson IDs remain stable; distributed lab links use their new advanced-course identities. Each lab applies measure → inspect → predict → change one variable → measure again → explain.
+**基础路线** 使用两个工作节点，各有一块 H100。其 TCP/IP 节点间路径不代表 GPU 互连优化；在此运行单 GPU 实践。
 
-Estimated guided time: **44 hours**, for the conceptual and local practical route; provisioning and queue time are excluded.
+分布式实践现在属于 [高级实验：多 GPU 多节点通信优化](../advanced-gpu-communication/COURSE.md)。该课程需要经过验证的双工作节点、十六块 H100 集群，也可以在单 GPU 资源分配下运行本地实验。此处的概念课仍是有用的先修内容。
 
-## Learning progression
+实验准备会在任何 `sbatch` 提交前建立私有日志目录；Slurm 写入 `results/<lab>/logs/<job>.out` 和 `.err`。结果 JSON 仍是权威实验记录。`small` 和 `large` 选择工作负载预设，独立于基线/候选方案选择。验证、建模和固定服务端实验可在两种配置中使用相同的有效参数；比较前阅读实验指南和结果配置。
 
-Begin with the first lesson's **Objective**, then read **How it works** and its workflow diagram. It defines the subject, explains why it matters and how it works, and walks through a small example before introducing detailed engineering requirements. No prior CUDA or model-training expertise is assumed in that introduction. The specialized courses still use Fundamentals and Optimizations as their practical prerequisites.
+首次实验前阅读 [GPU 性能工具](../gpu-performance-tools/COURSE.md) 课程。现有课程序号保持稳定；分布式实验链接使用新的高级课程标识。每项实验遵循测量 → 检查 → 预测 → 改变一个变量 → 重新测量 → 解释。
 
-Every lesson follows **Objective → How it works → Practice → Mental model**. Before practical work, follow [Lab Preparation](../lab-guide.html#lab-preparation), read the single setup command's completion summary, then follow the lesson route. Each lesson’s Practice section identifies the activity and links to its lab. The lab introduces its purpose, presents its source, and provides Run and Check your results commands. Use the syllabus to distinguish a reading preview from full execution.
+概念与本地实践路线预计指导学习时间：**44 小时**，不含资源供应及排队时间。
 
-Read the conceptual lessons in numbered order: workload and measurement (1–3), local optimization (4–10), communication and scaling (11–12), library-first decisions (13), then fabric topology, GPU memory registration and rank timelines (14–16). Complete local practice on the base cluster. For distributed execution, follow the advanced course’s own lab route, which verifies topology and transport before training or serving experiments.
+<a name="learning-progression"></a>
 
-Follow the numbered conceptual route; distributed practice links open the dedicated advanced course. Lab numbers are identifiers, not the execution order;
-use each lesson's assigned activity and the lab guide's prerequisites. A preview
-means inspecting the explanation or code without running an advanced experiment.
-Return to a repeated lab when the later lesson adds a new interpretation or check.
+## 学习进阶
 
-| Part | Lessons | Practical outcome |
+从第一课的 **目标** 开始，再阅读 **工作原理** 及工作流程图。它定义主题，解释其重要性和工作原理，并在引入详细工程要求前逐步演示一个小例子。该介绍不假定具备 CUDA 或模型训练专业知识。专门课程仍将基础与优化课程作为实践先修知识。
+
+每课遵循 **目标 → 工作原理 → 实践 → 心智模型**。实践前遵循 [实验准备](../README.md#lab-preparation)，阅读单条设置命令的完成摘要，再遵循课程路线。每课的实践部分确定活动并链接到对应实验。实验介绍目的、展示源码，并提供运行及检查结果的命令。根据教学大纲区分阅读预习与完整执行。
+
+依编号顺序阅读概念课：工作负载与测量（1–3）、本地优化（4–10）、通信与扩展（11–12）、库优先决策（13），然后是互连拓扑、GPU 内存注册与 rank 时间线（14–16）。在基础集群上完成本地实践。分布式执行遵循高级课程自己的实验路线，在训练或服务实验前验证拓扑与传输。
+
+遵循编号概念路线；分布式实践链接打开专门的高级课程。实验编号是标识符，而不是执行顺序；使用每课安排的活动与实验指南中的先决条件。预习指检查说明或代码，而非运行高级实验。后续课程增加新的解释或检查时，再回到重复出现的实验。
+
+| 部分 | 课次 | 实践成果 |
 | --- | --- | --- |
-| Experimental contract | 1–3 | Freeze equivalent work, measure correctly and select focused evidence |
-| Local optimization | 4–10 | Tune execution/data paths and diagnose local imbalance |
-| Communication and scaling | 11–12 | Interpret qualified communication paths, fixed-work scaling and overlap |
-| Local integration and decision | 13 | Choose the smallest justified intervention |
-| Advanced GPU fabric | 14–16 | Interpret peer paths, GPU-memory registration and rank timelines |
+| 实验契约 | 1–3 | 固定等价工作量、正确测量并选择针对性证据 |
+| 本地优化 | 4–10 | 调优执行/数据路径并诊断本地不均衡 |
+| 通信与扩展 | 11–12 | 解释已验证的通信路径、固定工作量扩展和重叠 |
+| 本地整合与决策 | 13 | 选择最小且有据可依的干预 |
+| 高级 GPU 互连 | 14–16 | 解释对等路径、GPU 内存注册和 rank 时间线 |
 
-## Lesson-by-lesson route
+<a name="lesson-by-lesson-route"></a>
 
-| Lesson | Topic | Competency to build | Practice at this stage |
+## 逐课路线
+
+| 课次 | 主题 | 需要培养的能力 | 本阶段实践 |
 | --- | --- | --- | --- |
-| 1 | Controlled GPU optimization | Freeze workload, correctness tolerance and the outcome that matters | Baseline worksheet; two-node preflight belongs to Lesson 11 |
-| 2 | Asynchronous performance measurement | Separate elapsed device intervals from synchronized application timing | Labs 01, 02 |
-| 3 | Performance evidence and profiling | Choose a timeline or counter tool to test one hypothesis | Lab 07, then Lab 14 synchronization case; other cases are previews |
-| 4 | Submission overhead and kernel fusion | Reduce dispatch and intermediate work without changing the operation | Lab 03 |
-| 5 | Reusable GPU execution plans | Identify stable addresses and execution needed for graph replay | Lab 04 |
-| 6 | Input readiness and transfer overlap | Keep valid input batches ready while preserving sample ownership | Lab 05, then Lab 19 input overlap |
-| 7 | Tensor layout and memory traffic | Reduce unnecessary copies and improve physical access patterns | Reuse Lab 03 for a traffic ledger; preview Lab 10; pipeline-layout extension |
-| 8 | Memory allocation and ownership | Separate live tensor memory from allocator reserve and lifetime | Lab 12, then Lab 20 output ownership |
-| 9 | Efficient numerical-library execution | Compare library-friendly shapes and precision with explicit correctness gates | Lab 10 |
-| 10 | Parallel imbalance and completion tails | Locate whether completion is limited by lanes, blocks or tail waves | Lab 15 |
-| 11 | GPU communication paths and performance | Verify the transport, read message-size curves and test one job-local change | [Advanced Lab 05](../advanced-gpu-communication/reference/labs/05_transport_readiness.md); [Advanced Lab 09](../advanced-gpu-communication/reference/labs/09_nccl_transport_sweep.md); [Advanced Lab 10](../advanced-gpu-communication/reference/labs/10_nccl_tests_report.md) |
-| 12 | Distributed scaling and communication overlap | Hold global work fixed and identify exposed collective time | [Advanced Lab 12](../advanced-gpu-communication/reference/labs/12_distributed_scaling.md); [Advanced Lab 13](../advanced-gpu-communication/reference/labs/13_collective_overlap.md) |
-| 13 | Choosing an optimization layer | Select a maintained optimization layer and justify a keep/reject decision | Labs 09, 16 |
-| 14 | GPU fabric topology and peer traffic | Validate rank/GPU placement and compare all 56 directed peer paths | [Advanced Lab 01](../advanced-gpu-communication/reference/labs/01_fabric_topology.md); [Advanced Lab 06](../advanced-gpu-communication/reference/labs/06_nvlink_bandwidth.md) |
-| 15 | GPU memory over InfiniBand | Validate transferred bytes, distinguish GPU registration paths and tune queue depth | [Advanced Lab 07](../advanced-gpu-communication/reference/labs/07_rdma_bandwidth.md) |
-| 16 | Communication ownership and rank timelines | Compare collective layouts and correlate PyTorch/Nsight traces across ranks | [Advanced Lab 11](../advanced-gpu-communication/reference/labs/11_collective_layout.md); [Advanced Lab 14](../advanced-gpu-communication/reference/labs/14_distributed_profiling.md) |
+| 1 | 受控 GPU 优化 | 固定工作负载、正确性容差及重要的结果 | 基线工作表；双节点预检属于第 11 课 |
+| 2 | 异步性能测量 | 区分设备经过时间间隔与同步后应用计时 | 实验 01、02 |
+| 3 | 性能证据与性能分析 | 选择时间线或计数器工具验证一个假设 | 实验 07，再做实验 14 的同步案例；其余案例仅预习 |
+| 4 | 提交开销与内核融合 | 不改变操作地减少分派和中间工作 | 实验 03 |
+| 5 | 可复用的 GPU 执行计划 | 识别图重放所需的稳定地址与执行 | 实验 04 |
+| 6 | 输入就绪与传输重叠 | 保持有效输入批次就绪并维持样本所有权 | 实验 05，然后实验 19 的输入重叠 |
+| 7 | 张量布局与内存流量 | 减少不必要拷贝并改进物理访问模式 | 复用实验 03 进行流量台账记录；预习实验 10；流水线布局扩展 |
+| 8 | 内存分配与所有权 | 区分存活张量内存、分配器储备和生命周期 | 实验 12，然后实验 20 的输出所有权 |
+| 9 | 高效的数值库执行 | 通过显式正确性关卡比较适合库的形状与精度 | 实验 10 |
+| 10 | 并行不均衡与完成尾部 | 定位完成时间受线程通道、块还是尾部波次限制 | 实验 15 |
+| 11 | GPU 通信路径与性能 | 验证传输机制，阅读消息大小曲线并测试一个作业内改动 | [高级实验 05](../advanced-gpu-communication/reference/labs/05_transport_readiness.md); [高级实验 09](../advanced-gpu-communication/reference/labs/09_nccl_transport_sweep.md); [高级实验 10](../advanced-gpu-communication/reference/labs/10_nccl_tests_report.md) |
+| 12 | 分布式扩展与通信重叠 | 固定全局工作量并识别暴露的集合通信时间 | [高级实验 12](../advanced-gpu-communication/reference/labs/12_distributed_scaling.md); [高级实验 13](../advanced-gpu-communication/reference/labs/13_collective_overlap.md) |
+| 13 | 选择优化层次 | 选择有维护支持的优化层次并论证保留/拒绝决策 | 实验 09、16 |
+| 14 | GPU 互连拓扑与对等流量 | 验证 rank/GPU 放置并比较所有 56 条有方向的对等路径 | [高级实验 01](../advanced-gpu-communication/reference/labs/01_fabric_topology.md); [高级实验 06](../advanced-gpu-communication/reference/labs/06_nvlink_bandwidth.md) |
+| 15 | 通过 InfiniBand 访问 GPU 内存 | 验证传输字节、区分 GPU 注册路径并调优队列深度 | [高级实验 07](../advanced-gpu-communication/reference/labs/07_rdma_bandwidth.md) |
+| 16 | 通信所有权与 rank 时间线 | 比较集合通信布局并关联跨 rank 的 PyTorch/Nsight 追踪 | [高级实验 11](../advanced-gpu-communication/reference/labs/11_collective_layout.md); [高级实验 14](../advanced-gpu-communication/reference/labs/14_distributed_profiling.md) |
 
-## Readiness checkpoints
+<a name="readiness-checkpoints"></a>
 
-After Lesson 3, describe the bottleneck hypothesis and the evidence that could disprove it. After Lesson 10, explain whether idle time belongs to the local workload or scheduler. In Lesson 11, qualify topology and transport, then interpret the collective size curve before changing one setting. Only then compare one- and two-rank application execution in Lesson 12. The base-route capstone in Lesson 13 integrates local decisions; revisit it with fabric evidence after Lesson 16. The final decision must preserve correctness and include independent repeated runs.
+## 就绪检查点
 
-## Completion
+第 3 课后，描述瓶颈假设及能够推翻它的证据。第 10 课后，解释空闲时间属于本地工作负载还是调度器。第 11 课中验证拓扑和传输机制，然后解释集合通信大小曲线，再改变一个设置。只有此后才在第 12 课比较单 rank 与双 rank 的应用执行。第 13 课的基础路线综合实验整合本地决策；第 16 课后用互连证据重新审视它。最终决策必须保持正确性并包含独立重复运行。
 
-Complete the profiler-backed capstone with a baseline, one controlled change, correctness checks, repeated measurements and a scoped keep/reject decision.
+<a name="completion"></a>
+
+## 完成标准
+
+完成有性能分析器证据支持的综合实验，包括基线、一项受控改动、正确性检查、重复测量及限定范围的保留/拒绝决策。
+

@@ -1,47 +1,38 @@
-# PyTorch for GPU Performance Engineering
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/pytorch-gpu-performance-engineering/COURSE.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Read PyTorch code and recognize the work it asks the GPU to do: calculate,
-move data, use memory or wait. This foundation prepares you for
-[GPU Fundamentals](../gpu-fundamentals/index.html) and later performance labs.
+<a name="pytorch-for-gpu-performance-engineering"></a>
 
-**Before you begin:** basic Python is enough. Reading needs no machine-learning
-background, GPU or setup. Examples use small invented inputs; their outputs
-illustrate calculations, not measured performance. Blocks marked **CUDA example**
-need an NVIDIA GPU and compatible PyTorch environment only if you run them.
+# 面向 GPU 性能工程的 PyTorch
 
-**Reading route:** lessons 1–7 cover tensors; 8–11 cover execution and models;
-12–16 connect them to performance. Scan the definition, diagram and commented
-example, then read the brief performance connection. Allow about three guided
-hours; there are no labs or exercises. Experienced readers can start at
-lesson 16 if they can already explain element-wise work, shared storage,
-gradient modes and GPU completion.
+阅读 PyTorch 代码，识别它要求 GPU 完成的工作：计算、移动数据、使用内存或等待。这些基础知识为学习 [GPU 基础](../gpu-fundamentals/COURSE.md) 和后续性能实验做准备。
 
-**Notation:** bold monospace marks PyTorch APIs such as **`shape`** and
-**`stride()`**. A stride is a layout property; **`stride()`** reads it. Ordinary
-monospace marks example values and variables, such as `[2, 3]` and `x`.
-Axis meanings such as sample and feature come from the application.
+**开始前：** 具备基本 Python 知识即可。阅读不需要机器学习背景、GPU 或环境配置。示例使用少量构造的输入；其输出说明计算过程，而非实测性能。标有 **CUDA 示例** 的代码块，仅在实际运行时需要 NVIDIA GPU 与兼容的 PyTorch 环境。
 
-## 1. A tensor is data with a description
+**阅读路线：** 第 1–7 课讲解张量；第 8–11 课讲解执行与模型；第 12–16 课将它们与性能联系起来。浏览定义、示意图和带注释示例，再阅读简短的性能联系。预计引导式学习约 3 小时；没有实验或练习。已有经验的读者如果能够解释逐元素运算、共享存储、梯度模式和 GPU 执行完成机制，可以从第 16 课开始。
 
-### Objective
+**记号：** 粗体等宽字体标示 PyTorch API，例如 **`shape`** 和 **`stride()`**。步幅（stride）是布局属性；**`stride()`** 读取它。普通等宽字体标示示例值和变量，例如 `[2, 3]` 和 `x`。样本、特征等轴的含义由应用定义。
 
-Read a tensor's **`shape`**, **`dtype`**, **`device`** and element count.
+<a name="1-a-tensor-is-data-with-a-description"></a>
 
-### How it works
+## 1. 张量是带描述的数据
 
-PyTorch is a library for computing with tensors. A tensor is a collection of
-values arranged along dimensions, also called axes. A matrix has two axes:
-rows and columns.
+<a name="objective"></a>
 
-A tensor also has metadata: information describing its values. **`shape`**
-lists the axis sizes, **`dtype`** describes how each value is stored, and
-**`device`** tells you where the values live. The cards below describe the same
-two-row, three-column tensor.
+### 学习目标
 
-![One tensor, three attributes and an element count](reference/diagrams/tensor-description.svg)
+读取张量的 **`shape`**、**`dtype`**、**`device`** 和元素数量。
 
-**`torch.tensor`** creates a tensor from supplied values; **`numel()`** counts
-its elements.
+<a name="how-it-works"></a>
+
+### 工作原理
+
+PyTorch 是用于张量计算的库。张量是一组沿维度（也称为轴）排列的值。矩阵有两个轴：行与列。
+
+张量还有元数据：用于描述其数值的信息。**`shape`** 列出各轴大小，**`dtype`** 描述每个值的存储方式，**`device`** 告诉你值存储在哪里。下方卡片描述同一个两行三列的张量。
+
+![一个张量、三个属性和元素数量](reference/diagrams/tensor-description.svg)
+
+**`torch.tensor`** 根据提供的值创建张量；**`numel()`** 统计其元素数。
 
 ```python
 import torch  # Load the PyTorch library.
@@ -53,29 +44,22 @@ print(x.device)  # Show where the tensor is stored.
 print(x.numel())  # Print the total number of elements in the tensor.
 ```
 
-FP32 means 32-bit floating point, represented by **`torch.float32`**.
-The CPU (central processing unit) runs Python. A GPU (graphics processing unit)
-can run tensor calculations in parallel.
+FP32 指 32 位浮点数，以 **`torch.float32`** 表示。CPU（中央处理器）运行 Python；GPU（图形处理器）可以并行进行张量计算。
 
-These examples use PyTorch's ordinary defaults: decimal values become FP32
-tensors on the CPU. Integer sequences use **`torch.int64`**, a 64-bit integer
-format. **`torch.ones`** and **`torch.zeros`** fill a requested shape with ones
-or zeros; **`torch.arange`** creates an integer sequence, as lesson 2 shows.
+这些示例使用 PyTorch 的普通默认值：小数值成为 CPU 上的 FP32 张量。整数序列使用 64 位整数格式 **`torch.int64`**。**`torch.ones`** 和 **`torch.zeros`** 分别用 1 或 0 填充指定形状；**`torch.arange`** 创建整数序列，如第 2 课所示。
 
-#### Shape and random values
+<a name="shape-and-random-values"></a>
 
-**`torch.rand`** and **`torch.randn`** both take axis sizes. They differ in how
-they choose values:
+#### 形状与随机值
 
-- **`torch.rand`** samples uniformly from 0 up to, but excluding, 1.
-- **`torch.randn`** samples a standard normal distribution: a bell-shaped
-  distribution centered at 0, with standard deviation 1 (a measure of spread).
-  Values can be negative or greater than 1.
+**`torch.rand`** 和 **`torch.randn`** 都接受各轴大小。区别在于选择数值的方式：
 
-The curves show where sampled values are more likely to fall. Both calls
-still create the same number of rows and columns.
+- **`torch.rand`** 在 0 到 1（不含 1）的范围内均匀采样。
+- **`torch.randn`** 从标准正态分布采样：以 0 为中心、标准差为 1（衡量离散程度）的钟形分布。数值可以为负或大于 1。
 
-![Same shape, different sampling rules](reference/diagrams/random-values.svg)
+曲线展示采样值更可能出现的位置。两种调用仍创建相同行列数。
+
+![相同形状，不同采样规则](reference/diagrams/random-values.svg)
 
 ```python
 # Create two rows of three random values from 0 up to, but not including, 1.
@@ -84,47 +68,45 @@ uniform = torch.rand(2, 3)
 normal = torch.randn(2, 3)
 ```
 
-A small random sample need not average to zero. Later examples use fixed
-values when the exact result matters.
+少量随机样本的平均值不一定为零。后续示例在需要确切结果时使用固定值。
 
-**Performance connection:** element count times bytes per element gives the
-tensor's data size. GPU memory capacity is how many bytes fit; memory bandwidth
-is how many bytes can move per second. A tensor can fit in memory yet take
-significant time to read and write.
+**性能联系：** 元素数乘以每个元素的字节数，得到张量的数据大小。GPU 内存容量是能容纳多少字节；内存带宽是每秒能搬运多少字节。张量即使能装入内存，读写也可能耗费大量时间。
 
-### Mental model
+<a name="mental-model"></a>
 
-Read the tensor's sizes, stored number format and location before its operations.
+### 理解要点
 
-## 2. Dimensions are indexed axes with sizes
+在阅读张量的运算之前，先了解它的各轴大小、存储数值格式以及位置。
 
-### Objective
+<a name="2-dimensions-are-indexed-axes-with-sizes"></a>
 
-Use grid, row and column indices to select values, and explain the shapes produced by slicing and reshaping.
+## 2. 维度是有大小、可索引的轴
 
-### How it works
+<a name="objective-1"></a>
 
-An axis is a dimension used to organize values. Its size counts the entries
-along it. A **`shape`** lists these sizes in order. Here, `[2, 3, 4]` describes
-two grids, each with three rows and four columns: `2 * 3 * 4 = 24` values.
+### 学习目标
 
-An index is an integer that chooses an entry along an axis. The plural of
-index is indices. Counting starts at zero, so index `0` chooses the first entry
-and index `1` chooses the second. A grid is a table of values; a grid index is
-the number used to choose one of those tables.
+使用网格、行和列索引选择值，并解释切片与重塑产生的形状。
 
-| Axis number | What its index chooses | Size | Available indices |
+<a name="how-it-works-1"></a>
+
+### 工作原理
+
+轴是用于组织数值的维度。轴大小统计该轴上的条目数。**`shape`** 按顺序列出这些大小。这里 `[2, 3, 4]` 描述两个网格，每个有三行四列：`2 * 3 * 4 = 24` 个值。
+
+索引（index，复数为 indices）是沿某个轴选择条目的整数。从零开始计数，因此索引 `0` 选择第一项，索引 `1` 选择第二项。网格是一张数值表；网格索引用于选取其中一张表。
+
+| 轴编号 | 其索引选择的内容 | 大小 | 可用索引 |
 | --- | --- | --- | --- |
-| 0 | A grid | 2 | `0`, `1` |
-| 1 | A row in that grid | 3 | `0`, `1`, `2` |
-| 2 | A column in that row | 4 | `0`, `1`, `2`, `3` |
+| 0 | 一个网格 | 2 | `0`, `1` |
+| 1 | 该网格中的一行 | 3 | `0`, `1`, `2` |
+| 2 | 该行中的一列 | 4 | `0`, `1`, `2`, `3` |
 
-Read the indices from left to right: grid, row, column. The highlighted cell
-below contains the value `23`.
+从左到右读取索引：网格、行、列。下方高亮单元格包含值 `23`。
 
-![Choose a grid, a row and a column](reference/diagrams/shape-axes.svg)
+![选择一个网格、一行和一列](reference/diagrams/shape-axes.svg)
 
-**`ndim`** reports the number of axes.
+**`ndim`** 返回轴的数量。
 
 ```python
 import torch  # Load the PyTorch library.
@@ -135,83 +117,81 @@ print(x.ndim)  # Count and print the axes: grid, row and column.
 print(x[1, 2, 3])  # Select and print the second grid, third row, fourth column.
 ```
 
-#### Selecting a grid, a row or one value
+<a name="selecting-a-grid-a-row-or-one-value"></a>
 
-Each index narrows the selection. These examples continue with the same `x`:
+#### 选择网格、一行或单个值
 
-| Expression | Selected result | Result shape |
+每个索引都缩小选择范围。下面的示例继续使用同一个 `x`：
+
+| 表达式 | 选择结果 | 结果形状 |
 | --- | --- | --- |
-| `x[0]` | First grid: three rows of four values | `[3, 4]` |
-| `x[0, 1]` | Second row of the first grid: `[4, 5, 6, 7]` | `[4]` |
-| `x[0, 1, 2]` | Third value in that row: `6` | `[]` |
+| `x[0]` | 第一张网格：三行，每行四个值 | `[3, 4]` |
+| `x[0, 1]` | 第一张网格的第二行：`[4, 5, 6, 7]` | `[4]` |
+| `x[0, 1, 2]` | 该行第三个值：`6` | `[]` |
 
-A matrix has two axes, a vector has one, and a scalar tensor holds one value
-with zero axes. Their shapes above are `[3, 4]`, `[4]` and `[]`. A one-element
-vector has **`shape`** `[1]`: one axis containing one value.
+矩阵有两个轴，向量有一个轴，标量张量包含一个值且没有轴。上面三者的形状分别是 `[3, 4]`、`[4]` 和 `[]`。单元素向量的 **`shape`** 为 `[1]`：一个轴包含一个值。
 
-#### Keeping a group with a slice
+<a name="keeping-a-group-with-a-slice"></a>
 
-A slice selects a range of entries and keeps their axis. `0:1` means start at
-index `0` and stop just before index `1`, so it selects the first grid.
+#### 用切片保留一组条目
+
+切片选择一段条目并保留对应轴。`0:1` 表示从索引 `0` 开始，到索引 `1` 之前结束，因此选取第一张网格。
 
 ```python
 print(x[0].shape)  # Select the first grid; show its row and column sizes.
 print(x[0:1].shape)  # Select a group of one grid; keep and show all three axes.
 ```
 
-Both results contain the first grid's twelve values. The arrows show how
-indexing removes the grid axis while slicing keeps it.
+两个结果均包含第一张网格的 12 个值。箭头显示索引如何移除网格轴，而切片如何保留它。
 
-![One grid and a group containing one grid](reference/diagrams/index-versus-slice.svg)
+![一个网格与包含一个网格的组](reference/diagrams/index-versus-slice.svg)
 
-A colon `:` on its own selects every entry on that axis:
+单独的冒号 `:` 选择该轴的所有条目：
 
 ```python
 print(x[:, :, 0])  # Select and print the first column from every row in every grid.
 ```
 
-#### Giving the same values a new shape
+<a name="giving-the-same-values-a-new-shape"></a>
 
-**`reshape`** arranges the same values into new axis sizes while preserving
-their reading order:
+#### 赋予同一组值新的形状
+
+**`reshape`** 将同一组值排列为新的轴大小，同时保留其读取顺序：
 
 ```python
 flat = x.reshape(6, 4)  # Rearrange the same values into six rows of four columns.
 print(flat.shape)  # Show the new row and column sizes.
 ```
 
-Both shapes contain 24 values. Our application supplies the axis meanings: for
-sensor data, `[2, 3, 4]` could mean two sensors, three readings per sensor and
-four measurements per reading.
+两种形状均包含 24 个值。应用决定轴的含义：对于传感器数据，`[2, 3, 4]` 可以表示两个传感器，每个传感器有三次读数，每次读数包含四项测量。
 
-**Performance connection:** grouping the same values into a different shape
-keeps the element count, but can change the work done by later operations.
-Selecting a smaller region can reduce that work; the storage and copy rules
-come in lesson 6.
+**性能联系：** 将同一组值组合成不同形状会保留元素数，但可能改变后续运算执行的工作。选择较小区域可以减少该工作量；存储和复制规则将在第 6 课讲解。
 
-### Mental model
+<a name="mental-model-1"></a>
 
-Shape lists sizes. An index chooses an entry; a slice keeps a range; reshaping gives the same values a new arrangement.
+### 理解要点
 
-## 3. Broadcasting reuses values across axes
+形状列出各轴大小。索引选择一个条目；切片保留一个范围；重塑给相同数值新的排列方式。
 
-### Objective
+<a name="3-broadcasting-reuses-values-across-axes"></a>
 
-Explain how one bias row is added to every row of a matrix.
+## 3. 广播跨轴复用数值
 
-### How it works
+<a name="objective-2"></a>
 
-Broadcasting allows compatible tensors with different shapes to participate
-in element-wise operations without explicitly copying repeated values. An
-element-wise operation acts on corresponding entries. Compare sizes from the
-right: each pair must match, or one size must be 1. A missing leading dimension
-behaves like size 1.
+### 学习目标
 
-Adding a `[3]` bias to a `[2, 3]` matrix reuses the same three values for both
-rows. A bias is simply an offset added to a value. The diagram shows each
-column receiving its matching bias value.
+解释如何将一行偏置加到矩阵的每一行。
 
-![One bias row serves two input rows](reference/diagrams/broadcast.svg)
+<a name="how-it-works-2"></a>
+
+### 工作原理
+
+广播允许不同形状但兼容的张量参与逐元素运算，无须显式复制重复的值。逐元素运算作用于互相对应的条目。从右向左比较轴大小：每一对都必须相同，或其中一个大小为 1。缺少的前导维度按大小 1 处理。
+
+将形状为 `[3]` 的偏置加到 `[2, 3]` 矩阵时，两行复用相同的三个值。偏置就是加到数值上的偏移量。图中展示每列接收其对应的偏置值。
+
+![一行偏置供两行输入使用](reference/diagrams/broadcast.svg)
 
 ```python
 import torch  # Load the PyTorch library.
@@ -222,31 +202,33 @@ y = x + bias  # Add the same column offsets to each row.
 print(y)  # Show the two rows after adding the offsets.
 ```
 
-**Performance connection:** broadcasting reuses the bias without storing an
-extra bias row. It saves repeated storage, but the addition still reads inputs,
-performs six additions and stores six outputs. A small bias can therefore be
-part of a much larger calculation.
+**性能联系：** 广播复用偏置，不存储多余的偏置行。这减少了重复存储，但加法仍需读取输入、完成六次加法并存储六个输出。因此，小偏置也可能参与规模大得多的计算。
 
-### Mental model
+<a name="mental-model-2"></a>
 
-Match sizes from the right, then reuse values along the missing or size-one axes.
+### 理解要点
 
-## 4. Element-wise work and matrix multiplication differ
+从右向左匹配轴大小，然后沿缺少或大小为 1 的轴复用数值。
 
-### Objective
+<a name="4-element-wise-work-and-matrix-multiplication-differ"></a>
 
-Distinguish element-wise multiplication (`*`) from matrix multiplication (`@`).
+## 4. 逐元素运算与矩阵乘法不同
 
-### How it works
+<a name="objective-3"></a>
 
-An element-wise operation acts on corresponding entries. For multiplication,
-`*` multiplies each entry by its partner. Matrix multiplication, written `@`,
-combines a row with a column: multiply matching entries, then add the products.
+### 学习目标
 
-The diagram follows the first output value in each calculation. Only the
-matrix product adds several products together.
+区分逐元素乘法（`*`）与矩阵乘法（`@`）。
 
-![The same inputs can mean different arithmetic](reference/diagrams/multiply.svg)
+<a name="how-it-works-3"></a>
+
+### 工作原理
+
+逐元素运算作用于对应条目。对于乘法，`*` 将每个条目与其对应项相乘。矩阵乘法用 `@` 表示，它将一行与一列组合：对应元素相乘，再将乘积相加。
+
+图中追踪两种计算各自的首个输出值。只有矩阵乘法需要将多个乘积相加。
+
+![相同输入可能对应不同算术](reference/diagrams/multiply.svg)
 
 ```python
 import torch  # Load the PyTorch library.
@@ -257,49 +239,47 @@ print(a * b)  # Multiply matching entries and print the result.
 print(a @ b)  # Multiply rows by columns, sum the products, and print the result.
 ```
 
-For two matrices, the left column count must equal the right row count.
-A `[2, 3]` matrix multiplied by a `[3, 4]` matrix produces `[2, 4]`: two
-output rows and four output columns.
+对于两个矩阵，左矩阵的列数必须等于右矩阵的行数。`[2, 3]` 矩阵乘以 `[3, 4]` 矩阵得到 `[2, 4]`：两行四列的输出。
 
-**Performance connection:** matrix multiplication combines many input values
-per output and can reuse them. Element-wise multiplication does less arithmetic
-per value read. This helps explain two common limits:
+**性能联系：** 矩阵乘法对每个输出组合多个输入值，并可复用它们。逐元素乘法每读取一个值所做的计算更少。这有助于解释两类常见瓶颈：
 
-| Limit | Simple meaning | Typical example on large tensors |
+| 瓶颈 | 简单含义 | 大张量的典型示例 |
 | --- | --- | --- |
-| Memory-bound | Reading and writing values limits speed more than arithmetic does | Element-wise multiplication: few calculations per value moved |
-| Compute-bound | Doing the arithmetic limits speed more than moving values does | A large matrix multiplication that reuses inputs for many calculations |
+| 内存受限 | 数值读写比算术更限制速度 | 逐元素乘法：搬运每个值所需的计算很少 |
+| 计算受限 | 算术比数值搬运更限制速度 | 复用输入进行大量计算的大型矩阵乘法 |
 
-Memory traffic is the bytes read and written. Reducing it can help memory-bound
-work; faster arithmetic can help compute-bound work. These are hypotheses,
-not labels guaranteed by an API.
-Small operations can instead be limited by launch overhead: the time needed
-to submit and start GPU work. The tiny example above teaches arithmetic, not
-which limit a GPU will reach.
+内存流量指读取与写入的字节。减少流量有助于内存受限工作；加快算术有助于计算受限工作。这些是待验证假设，而非 API 所保证的标签。
+小型运算反而可能受启动开销限制，即提交和启动 GPU 工作所需的时间。上方微型示例用于教授算术，而不是说明 GPU 会遇到哪种限制。
 
-### Mental model
+<a name="mental-model-3"></a>
 
-`*` pairs entries. `@` combines rows and columns.
+### 理解要点
 
-## 5. Reductions remove information and axes
+`*` 将条目配对。`@` 将行与列组合。
 
-### Objective
+<a name="5-reductions-remove-information-and-axes"></a>
 
-Calculate one mean per row and explain what **`keepdim`** changes.
+## 5. 规约减少信息和维度
 
-### How it works
+<a name="objective-4"></a>
 
-A reduction combines multiple values into fewer values. Sum, mean and maximum
-are examples.
+### 学习目标
 
-- **`dim`**: Specifies which dimension to reduce.
-- **`mean()`**: Calculates averages, reducing multiple values into fewer values.
-- **`keepdim=True`**: Keeps the reduced dimension with size 1 instead of removing it.
+计算每行的平均值，并解释 **`keepdim`** 改变了什么。
 
-In this matrix, dimension 0 is rows and dimension 1 is columns; `-1` means the
-last dimension. The arrows show each row becoming its mean.
+<a name="how-it-works-4"></a>
 
-![Keep one mean per row](reference/diagrams/reduction.svg)
+### 工作原理
+
+规约将多个值合并为更少的值。例如求和、平均值和最大值。
+
+- **`dim`**：指定要规约的维度。
+- **`mean()`**：计算平均值，将多个值规约为较少的值。
+- **`keepdim=True`**：保留大小为 1 的被规约维度，而非移除它。
+
+在此矩阵中，维度 0 是行，维度 1 是列；`-1` 表示最后一个维度。箭头展示每一行如何变成该行平均值。
+
+![每行保留一个平均值](reference/diagrams/reduction.svg)
 
 ```python
 import torch  # Load the PyTorch library.
@@ -310,38 +290,35 @@ means = x.mean(dim=1, keepdim=True)  # Average across columns; keep that axis wi
 print(x - means)  # Subtract each row's mean from every value in that row and print.
 ```
 
-Without a **`dim`** argument, **`mean()`** combines every value into one scalar
-tensor with shape `[]`.
+不指定 **`dim`** 参数时，**`mean()`** 将所有值合并为形状为 `[]` 的标量张量。
 
-**Performance connection:** a reduction can involve processing a large amount
-of GPU data even when the output contains only one value. A large mean often
-faces a memory-bandwidth limit: it must read every input for relatively little
-arithmetic. Combining partial results also takes work, so output size alone
-does not predict cost.
+**性能联系：** 即便输出仅包含一个值，规约仍可能需要处理大量 GPU 数据。大型平均值运算通常面临内存带宽限制：相对少的算术运算需要读取全部输入。合并部分结果也需要计算，因此不能仅根据输出大小预测成本。
 
-### Mental model
+<a name="mental-model-4"></a>
 
-A reduction combines values. **`keepdim`** keeps the reduced axis in place for later broadcasting.
+### 理解要点
 
-## 6. Views change interpretation; copies move values
+规约合并数值。**`keepdim`** 保持被规约轴的位置，便于后续广播。
 
-### Objective
+<a name="6-views-change-interpretation-copies-move-values"></a>
 
-Use strides to explain shared storage, and distinguish a cheap view from a
-layout copy that may help later GPU work.
+## 6. 视图改变解释方式，复制搬运数值
 
-### How it works
+<a name="objective-5"></a>
 
-A view is a tensor that shares stored values with another tensor. A stride
-is the number of stored elements to jump when moving one position along an
-axis. **`stride()`** reports these steps; it neither moves nor copies values.
-For a `[2, 3]` matrix stored row by row, strides `(3, 1)` mean three elements
-to the next row and one to the next column. Strides count elements, not bytes.
+### 学习目标
 
-**`transpose()`** swaps two axes. Here it changes the shape and strides while sharing
-the original values. The arrows below connect both tensors to that storage.
+使用步幅解释共享存储，并区分开销低的视图和可能有助于后续 GPU 工作的布局复制。
 
-![Two index maps share the same storage](reference/diagrams/views-strides.svg)
+<a name="how-it-works-5"></a>
+
+### 工作原理
+
+视图是与另一张量共享存储值的张量。步幅（stride）是沿某个轴移动一个位置时需要跨越的存储元素数量。**`stride()`** 返回步幅；不移动或复制数值。对于按行存储的 `[2, 3]` 矩阵，步幅 `(3, 1)` 表示到下一行跨越三个元素、到下一列跨越一个元素。步幅以元素计数，而非字节。
+
+**`transpose()`** 交换两个轴。此处它改变形状和步幅，同时共享原有数值。下方箭头将两个张量连接到同一存储。
+
+![两种索引映射共享同一存储](reference/diagrams/views-strides.svg)
 
 ```python
 import torch  # Load the PyTorch library.
@@ -352,92 +329,73 @@ print(x.stride())  # Show storage steps for moving to the next row or column.
 print(y.stride())  # Show the swapped storage steps after transposing.
 ```
 
-The strides change from `(3, 1)` to `(1, 3)`. Reading a row of `y` now jumps
-three storage positions between values. Changing a value through `y` also
-changes the corresponding value in `x`.
+步幅从 `(3, 1)` 变为 `(1, 3)`。读取 `y` 的一行时，每两个值之间跨越三个存储位置。通过 `y` 改变某值也会改变 `x` 中对应的值。
 
-Contiguous means values follow the tensor's logical order in the selected
-memory layout. In the row-by-row layout used here, the transposed `y` is not
-contiguous. **`contiguous()`** copies it into that layout; if a tensor already
-has the requested layout, it returns that tensor without copying:
+连续（contiguous）表示数值在所选内存布局中遵循张量的逻辑顺序。在此处按行布局中，转置后的 `y` 不连续。**`contiguous()`** 将其复制为该布局；如果张量本身已是所需布局，则直接返回该张量，不进行复制：
 
 ```python
 z = y.contiguous()  # Copy the transposed values into row-by-row storage.
 print(z.stride())  # Show the storage steps for the new row-by-row layout.
 ```
 
-The copy stores `0, 3, 1, 4, 2, 5` in order. It has the same values and shape
-as `y`, with strides `(2, 1)` and separate storage.
+该副本按顺序存储 `0, 3, 1, 4, 2, 5`。它与 `y` 的值及形状相同，步幅为 `(2, 1)`，具有独立存储。
 
-**`reshape()`** regroups values in their reading order; **`transpose()`** swaps
-axes. For example, `x.reshape(3, -1)` gives shape `[3, 2]`: `-1` asks PyTorch
-to calculate the missing size from the six values. A reshape shares storage
-when possible and copies otherwise.
+**`reshape()`** 按读取顺序重新组合值；**`transpose()`** 交换轴。例如，`x.reshape(3, -1)` 得到形状 `[3, 2]`：`-1` 令 PyTorch 根据六个值计算缺失的大小。重塑在可能时共享存储，否则复制。
 
-| Concept or API | Simple meaning | Copies data? |
+| 概念或 API | 简单含义 | 是否复制数据？ |
 | --- | --- | --- |
-| View | Another way to access the same stored numbers | No |
-| Stride / **`stride()`** | Steps along each axis / the method that reports them | No |
-| **`transpose()`** | Swap two dimensions, such as rows and columns | No, in this example |
-| Contiguous | Values follow the expected reading order for the chosen layout | A property, not a copying operation |
-| **`contiguous()`** | Return a tensor in the requested contiguous layout | Only if needed |
-| **`reshape()`** | Give values a new shape in their current reading order | Sometimes |
+| 视图 | 访问同一组已存储数值的另一种方式 | 否 |
+| 步幅 / **`stride()`** | 沿各轴移动的步长 / 返回步长的方法 | 否 |
+| **`transpose()`** | 交换两个维度，例如行和列 | 此例中不复制 |
+| 连续 | 数值遵循所选布局的预期读取顺序 | 是属性，不是复制操作 |
+| **`contiguous()`** | 返回所需连续布局的张量 | 仅在需要时 |
+| **`reshape()`** | 按当前读取顺序赋予数值新形状 | 有时复制 |
 
-The method **`view()`** can also change shape without copying, but requires
-compatible strides; it raises an error when the requested shape cannot share
-the storage. **`reshape()`** can make a copy in that case.
+**`view()`** 方法也能不复制而改变形状，但要求步幅兼容；若请求的形状无法共享存储，则报错。这种情况下 **`reshape()`** 可以创建副本。
 
-**Performance connection:** a kernel is a function executed on the GPU. It
-must find and read the stored values.
+**性能联系：** 内核是在 GPU 上执行的函数。它必须找到并读取已存储的值。
 
-- Views and **`transpose()`** are cheap to create because they change metadata,
-  without moving tensor values. **`reshape()`** is similarly cheap when it
-  shares storage.
-- Strides determine the addresses used by later operations. Nearby parallel
-  reads are often more efficient than scattered reads, which matters for
-  memory-bound work. A contiguous layout can help, depending on the kernel.
-- **`contiguous()`** may help later operations, but its copy reads and writes
-  the whole tensor, using GPU time, memory bandwidth and extra storage.
-  Some kernels already handle transposed inputs efficiently; compare the
-  copy plus later computation with computing directly on the view.
+- 视图和 **`transpose()`** 的创建成本很低，因为只改变元数据，不搬运张量数值。**`reshape()`** 在共享存储时也同样低成本。
+- 步幅决定后续运算使用的地址。相邻地址上的并行读取往往比分散读取更有效，对内存受限工作很重要。连续布局可能有所帮助，具体取决于内核。
+- **`contiguous()`** 可能有助于后续运算，但复制会读写整个张量，消耗 GPU 时间、内存带宽及额外空间。一些内核已能高效处理转置输入；请将复制加后续计算与直接在视图上计算作比较。
 
-Creating a view does not remove the arithmetic in later compute-bound work.
+创建视图不会消除后续计算受限工作中的算术运算。
 
-### Mental model
+<a name="mental-model-5"></a>
 
-Shape tells PyTorch how to interpret the numbers. Stride tells it where to find
-them in memory. A view changes the interpretation without moving the numbers.
+### 理解要点
 
-## 7. Dtype changes storage and numerical behavior
+形状告诉 PyTorch 如何解释这些数值。步幅告诉它在内存中如何找到数值。视图改变解释方式，却不搬运数值。
 
-### Objective
+<a name="7-dtype-changes-storage-and-numerical-behavior"></a>
 
-Compare floating-point range, precision and storage, and explain when a smaller
-**`dtype`** may help GPU performance.
+## 7. 数据类型改变存储与数值行为
 
-### How it works
+<a name="objective-6"></a>
 
-A **`dtype`** specifies how each tensor element is stored. Floating-point
-formats represent numbers approximately. FP means floating point; the number
-in FP32 or FP16 gives the total bits per value. BF16 means bfloat16, another
-16-bit format.
+### 学习目标
 
-Range is how large or small a nonzero number the format can represent.
-Precision is how much detail it can retain. Each format below divides its bits
-into three parts:
+比较浮点数的范围、精度和存储，并解释较小的 **`dtype`** 在何时可能改善 GPU 性能。
 
-- One sign bit selects positive or negative.
-- Exponent bits set the scale of the number, controlling its range.
-- Fraction bits store detail within that scale. More fraction bits give finer
-  precision at a similar magnitude.
+<a name="how-it-works-6"></a>
 
-#### Compare the formats
+### 工作原理
 
-E4M3 means four exponent bits and three stored fraction bits; E5M2 and E2M1
-use the same naming rule. The totals include the sign bit. Maximum finite value
-means the largest positive number before any external scaling, excluding infinity.
+**`dtype`** 指定每个张量元素的存储方式。浮点格式近似表示数值。FP 指浮点数；FP32 或 FP16 中的数字表示每个值的总位数。BF16 指 bfloat16，另一种 16 位格式。
 
-| Format | Total bits | Exponent bits | Fraction bits | Maximum finite value |
+范围是该格式能表示的最大或最小非零数值的幅度。精度是它能保留多少细节。下方每种格式均将位数分为三部分：
+
+- 一位符号位选择正负。
+- 指数位确定数值的尺度，控制范围。
+- 尾数位存储该尺度内的细节。尾数位越多，相近量级的数值精度越高。
+
+<a name="compare-the-formats"></a>
+
+#### 对比各格式
+
+E4M3 表示四位指数和三位已存储尾数；E5M2 与 E2M1 使用相同命名规则。总位数包含符号位。最大有限值指未应用任何外部缩放前的最大正数，不含无穷大。
+
+| 格式 | 总位数 | 指数位 | 尾数位 | 最大有限值 |
 | --- | --- | --- | --- | --- |
 | FP64 | 64 | 11 | 52 | ≈ 1.80 × 10³⁰⁸ |
 | FP32 | 32 | 8 | 23 | ≈ 3.40 × 10³⁸ |
@@ -447,35 +405,21 @@ means the largest positive number before any external scaling, excluding infinit
 | FP8 E5M2 | 8 | 5 | 2 | 57,344 |
 | FP4 E2M1 | 4 | 2 | 1 | 6 |
 
-BF16 has nearly FP32's range but much less precision. Compared with FP16, it
-trades three fraction bits for three exponent bits while using the same storage.
-Likewise, E5M2 has a wider range than E4M3FN but less detail.
+BF16 的范围接近 FP32，但精度低得多。与 FP16 相比，它用三位尾数换取三位指数，存储空间相同。类似地，E5M2 比 E4M3FN 范围更宽，但细节更少。
 
-The exact maximum also depends on the format's encoding rules. E4M3 here is
-the E4M3FN variant used by **`torch.float8_e4m3fn`**; other E4M3 variants can
-have different limits. **`torch.float8_e5m2`** names the E5M2 row. The first
-four rows use **`torch.float64`**, **`torch.float32`**, **`torch.float16`** and
-**`torch.bfloat16`**, respectively.
+确切最大值还取决于该格式的编码规则。此处 E4M3 指 **`torch.float8_e4m3fn`** 使用的 E4M3FN 变体；其他 E4M3 变体可能有不同上限。**`torch.float8_e5m2`** 对应 E5M2 行。前四行分别使用 **`torch.float64`**、**`torch.float32`**、**`torch.float16`** 和 **`torch.bfloat16`**。
 
-#### Stored bits and scaling
+<a name="stored-bits-and-scaling"></a>
 
-Eight bits make one byte: FP64 uses eight bytes per value, FP32 four,
-FP16/BF16 two, and FP8 one. Packed FP4 stores two values per byte.
-These counts exclude extra scale data and storage overhead.
+#### 存储位数与缩放
 
-Scaling maps a small stored number to a larger or smaller working value:
-`reconstructed value = stored value × scale`. For example, FP4's stored `6`
-with scale `10` represents `60`. Scaling changes the covered range; it does
-not add fraction bits. The scale must also be stored, often shared by a group
-of values.
+八位组成一字节：FP64 每个值占八字节，FP32 四字节，FP16/BF16 两字节，FP8 一字节。打包的 FP4 每字节存储两个值。这些数量不包括额外的缩放数据和存储开销。
 
-**`torch.float4_e2m1fn_x2`** stores two FP4 values in one byte. PyTorch's FP8
-and FP4 types have limited operation and device support; useful arithmetic
-needs a supported implementation. The example below uses ordinary FP32/BF16
-tensors, where logical bytes equal element count times bytes per element.
-The bars compare storage for the same six values; they do not show speed.
+缩放将较小的存储数值映射为较大或较小的工作值：`reconstructed value = stored value × scale`（重建值 = 存储值 × 缩放系数）。例如，FP4 的存储值 `6` 使用缩放系数 `10` 表示 `60`。缩放改变覆盖的范围，但不增加尾数位。缩放系数也必须存储，常由一组值共享。
 
-![Same shape, different byte counts](reference/diagrams/dtype-bytes.svg)
+**`torch.float4_e2m1fn_x2`** 在一字节内存储两个 FP4 值。PyTorch 的 FP8 与 FP4 类型所支持的运算和设备有限；有效算术需要受支持的实现。下方示例使用普通 FP32/BF16 张量，其中逻辑字节数等于元素数乘以每元素字节数。条形图比较同样六个值的存储量，不展示速度。
+
+![相同的形状，不同的字节数](reference/diagrams/dtype-bytes.svg)
 
 ```python
 import torch  # Load the PyTorch library.
@@ -487,52 +431,41 @@ print(x32.numel() * x32.element_size())
 print(x16.numel() * x16.element_size())  # Calculate and print the bytes used by the BF16 values.
 ```
 
-**`element_size`** returns bytes per element. **`to`** with a different dtype
-converts values into new storage, which can round away detail. For example,
-FP32 can distinguish `1.0001` from `1.0`; BF16 rounds both to `1.0`. Converting
-back to FP32 cannot recover the lost difference.
+**`element_size`** 返回每元素字节数。以不同 dtype 调用 **`to`** 将数值转换到新存储中，舍入可能丢失细节。例如，FP32 可以区分 `1.0001` 与 `1.0`；BF16 将两者均舍入为 `1.0`。转回 FP32 无法找回丢失的差异。
 
-**Performance connection:** fewer stored bits can reduce memory use and
-traffic, helping memory-bound work. Compute-bound work benefits when the GPU
-and kernel support faster arithmetic for that format. Conversion and scaling
-add work and may need extra storage. Check numerical accuracy and measure the
-whole path; half the bits does not guarantee half the runtime.
+**性能联系：** 较少的存储位数可以减少内存占用及流量，有助于内存受限工作。计算受限工作只有在 GPU 和内核支持该格式更快的算术时才能获益。转换与缩放增加工作量，也可能需要额外存储。检查数值精度并测量完整路径；位数减半并不保证运行时间减半。
 
-### Mental model
+<a name="mental-model-6"></a>
 
-Choose a **`dtype`** that preserves the range and precision your calculation
-needs. Fewer bits can reduce GPU memory traffic and speed up supported
-operations; check that the results stay accurate enough and measure the full
-calculation.
+### 理解要点
 
-## 8. Device placement selects where work happens
+选择能保留计算所需范围与精度的 **`dtype`**。减少位数可降低 GPU 内存流量并加速受支持的运算；检查结果是否足够准确，并测量完整计算。
 
-### Objective
+<a name="8-device-placement-selects-where-work-happens"></a>
 
-Trace values between CPU and GPU memory, and distinguish a CPU wait from a
-dependency between GPU operations.
+## 8. 设备放置决定工作在哪里发生
 
-### How it works
+<a name="objective-7"></a>
 
-The CPU runs Python; the GPU runs tensor calculations. CUDA is NVIDIA's GPU
-computing platform. A tensor on a CUDA **`device`** uses the GPU for supported
-operations. **`to`** with `"cuda"` copies a CPU tensor to the GPU and returns it.
+### 学习目标
 
-CUDA work is usually asynchronous: Python can continue before the GPU finishes.
-A stream is an ordered queue of GPU operations. In the same stream,
-multiplication finishes before a following sum uses its result. One PyTorch
-operation may use one or several kernels.
+跟踪 CPU 与 GPU 内存之间的数值移动，并区分 CPU 等待与 GPU 运算之间的依赖。
 
-**`item()`** returns a one-element tensor's value as a Python number. For a CUDA
-tensor, it waits for the result and copies that single value to CPU memory.
-The original tensor stays on the GPU.
+<a name="how-it-works-7"></a>
 
-![A scalar comes back; the tensor stays on the GPU](reference/diagrams/device-execution.svg)
+### 工作原理
 
-The columns show where values are stored. Python variable names and tensor
-metadata are managed on the CPU, even when the tensor's values are on the GPU.
+CPU 运行 Python；GPU 运行张量计算。CUDA 是 NVIDIA 的 GPU 计算平台。位于 CUDA **`device`** 上的张量使用 GPU 执行受支持的运算。使用 `"cuda"` 调用 **`to`** 将 CPU 张量复制到 GPU 并返回该张量。
 
-**CUDA example:**
+CUDA 工作通常是异步的：Python 可以在 GPU 完成前继续运行。流（stream）是 GPU 运算的有序队列。在同一流中，乘法在后续求和使用其结果前完成。一项 PyTorch 运算可能使用一个或多个内核。
+
+**`item()`** 将单元素张量的值作为 Python 数值返回。对于 CUDA 张量，它等到结果完成并将该单个值复制到 CPU 内存。原张量仍留在 GPU。
+
+![标量返回 CPU；张量仍留在 GPU](reference/diagrams/device-execution.svg)
+
+各列展示值的存储位置。即便张量值位于 GPU，Python 变量名和张量元数据也在 CPU 上管理。
+
+**CUDA 示例：**
 
 ```python
 import torch  # Load the PyTorch library.
@@ -545,120 +478,90 @@ value = total.item()  # Wait and copy the result into a Python float; total stay
 print(value)  # Print the Python number 12.0, already in CPU memory.
 ```
 
-Writing `print(total.item())` combines the last two steps: **`item()`** runs
-before Python prints the returned number. Printing `total` directly also reads
-GPU values for display and can require a wait; it leaves `total` on the GPU.
+写成 `print(total.item())` 将最后两个步骤合并：**`item()`** 先执行，再由 Python 打印返回的数值。直接打印 `total` 也会为显示而读取 GPU 数值，可能需要等待；它仍将 `total` 留在 GPU。
 
-Keep operands on compatible devices. Reading **`shape`** or **`dtype`** uses
-metadata on the CPU and does not copy tensor values back.
+将操作数放在兼容的设备上。读取 **`shape`** 或 **`dtype`** 使用 CPU 上的元数据，不将张量值复制回来。
 
-#### CPU waits and GPU dependencies
+<a name="cpu-waits-and-gpu-dependencies"></a>
 
-Synchronization makes work wait until a required operation finishes. Where the
-wait happens matters:
+#### CPU 等待与 GPU 依赖
 
-- **`torch.cuda.synchronize()`** blocks the calling CPU thread until previously
-  submitted GPU work in all streams on the current CUDA device finishes. A
-  **`device`** argument selects another device.
-- **`wait_stream()`**, as in `stream2.wait_stream(stream1)`, lets the calling CPU
-  thread continue. Future work submitted to `stream2` waits for the work already
-  submitted to `stream1` when the call was made.
+同步让工作等待必需的操作完成。等待发生的位置很重要：
 
-These calls order completion; neither copies values to CPU memory. A dependency
-is necessary when one operation needs another's result. Separate streams can
-overlap independent work when hardware resources allow; overlap is not guaranteed.
+- **`torch.cuda.synchronize()`** 阻塞调用它的 CPU 线程，直到当前 CUDA 设备的所有流中此前提交的 GPU 工作完成。**`device`** 参数可选择另一设备。
+- **`wait_stream()`**，如 `stream2.wait_stream(stream1)`，允许调用的 CPU 线程继续。将来提交到 `stream2` 的工作会等待调用时已提交到 `stream1` 的工作完成。
 
-**Performance connection:** aim to:
+这些调用对完成顺序施加约束；两者都不会将值复制到 CPU 内存。当一项运算需要另一项运算的结果时，依赖是必要的。硬件资源允许时，独立的流可以重叠独立工作；但不保证重叠。
 
-1. Let the CPU prepare or submit work while the GPU computes.
-2. Read GPU results on the CPU only when needed, avoiding unnecessary waits.
-3. Keep dependencies required for correctness; avoid ordering independent work
-   unnecessarily.
-4. Supply enough useful work to keep the GPU busy.
+**性能联系：** 目标是：
 
-Repeated **`item()`** calls can pause submission and leave gaps between GPU
-operations. Even a tiny scalar read can cost time through waiting, rather than
-memory bandwidth or arithmetic being the limit. Measure the full workload.
+1. 在 GPU 计算期间让 CPU 准备或提交工作。
+2. 仅在需要时于 CPU 读取 GPU 结果，避免不必要的等待。
+3. 保留正确性所需的依赖；避免对独立工作施加不必要的顺序约束。
+4. 提供足够的有效工作使 GPU 保持忙碌。
 
-### Mental model
+反复调用 **`item()`** 可能暂停提交工作，并在 GPU 运算之间留下空隙。即使极小的标量读回，也可能因等待而耗时，而非受到内存带宽或算术限制。请测量完整工作负载。
 
-Tensor values stay on their device until copied. Reading a GPU result on the CPU
-requires a wait; a stream dependency can order GPU work while the CPU continues.
+<a name="mental-model-7"></a>
 
-## 9. A model is a sequence of tensor operations
+### 理解要点
 
-### Objective
+张量值停留在其设备上，直到被复制。CPU 读取 GPU 结果需要等待；流依赖可以约束 GPU 工作顺序，同时让 CPU 继续执行。
 
-Explain how a linear layer calculates all neuron outputs with matrix
-multiplication, then trace those values and shapes through a small network.
+<a name="9-a-model-is-a-sequence-of-tensor-operations"></a>
 
-### How it works
+## 9. 模型是一系列张量运算
 
-A model transforms input tensors into output tensors. An **`nn.Module`** groups
-that computation and its state. Parameters are tensors the model can learn,
-such as weights and biases. The forward pass is the calculation that produces
-outputs from inputs.
+<a name="objective-8"></a>
 
-A sample is one input example; a batch is a group of samples. A feature is one
-numeric component of an input or output. Here `[2, 3, 4]` means two samples,
-three positions per sample and four features per position.
+### 学习目标
 
-#### One linear layer: multiply, then add bias
+解释线性层如何通过矩阵乘法计算全部神经元输出，然后跟踪这些值与形状在小型网络中的变化。
 
-A linear layer has output units called neurons. Each computes a weighted sum
-of its inputs plus a learned bias. In **`nn.Linear`**`(4, 2)`:
+<a name="how-it-works-8"></a>
 
-- **`in_features=4`** means each input vector has four features.
-- **`out_features=2`** means the layer has two neurons, each producing one feature.
+### 工作原理
 
-Each neuron uses all four inputs. The weights have shape `[2, 4]`: one row of
-four weights per neuron. The bias has shape `[2]`: one bias per neuron. The
-input's last size changes from 4 to 2; the other sizes stay the same.
+模型将输入张量转换为输出张量。**`nn.Module`** 将该计算及其状态组织在一起。参数是模型可以学习的张量，例如权重与偏置。前向传播是从输入计算出输出的过程。
 
-For one input vector, call the inputs `x`, weights `W`, biases `b` and layer
-outputs `y`. Draw `x` and `y` as columns, and the whole layer is `y = Wx + b`:
-matrix multiplication followed by bias addition. Each row of `W` belongs to
-one neuron; each column corresponds to one input feature. For example, w₂₃
-is the weight connecting input 3 to neuron 2.
+样本是一个输入示例；批是多个样本的组合。特征是输入或输出的一个数值分量。此处 `[2, 3, 4]` 表示两个样本，每个样本三个位置，每个位置四个特征。
 
-![A linear layer calculates both neuron outputs together](reference/diagrams/linear-matmul.svg)
+<a name="one-linear-layer-multiply-then-add-bias"></a>
 
-The first row calculates:
+#### 一个线性层：先乘后加偏置
+
+线性层的输出单元称为神经元。每个神经元计算输入的加权和，再加上一个学习得到的偏置。在 **`nn.Linear`**`(4, 2)` 中：
+
+- **`in_features=4`** 表示每个输入向量有四个特征。
+- **`out_features=2`** 表示该层有两个神经元，每个生成一个特征。
+
+每个神经元使用四个输入。权重形状为 `[2, 4]`：每个神经元有一行四个权重。偏置形状为 `[2]`：每个神经元一个偏置。输入最后一轴大小从 4 变为 2，其他大小保持不变。
+
+对于单个输入向量，将输入称为 `x`，权重称为 `W`，偏置称为 `b`，层输出称为 `y`。将 `x` 和 `y` 画成列，整个层即为 `y = Wx + b`：矩阵乘法加偏置。矩阵 `W` 的每行属于一个神经元；每列对应一个输入特征。例如，w₂₃ 是连接输入 3 与神经元 2 的权重。
+
+![线性层同时计算两个神经元的输出](reference/diagrams/linear-matmul.svg)
+
+第一行计算：
 
 y₁ = w₁₁ × x₁ + w₁₂ × x₂ + w₁₃ × x₃ + w₁₄ × x₄ + b₁
 
-The second row calculates y₂ using its own four weights and bias. Matrix
-multiplication collects these weighted sums into one layer calculation.
+第二行使用自己的四个权重与偏置计算 y₂。矩阵乘法将这些加权和汇总到一次层计算中。
 
-For many inputs, put the input vectors in rows of a matrix `X`. PyTorch's
-equivalent expression is `Y = X @ W.T + b`. Here `@` means matrix
-multiplication and `W.T` swaps the weight matrix's rows and columns.
-Our six input vectors form `[6, 4]`; multiplying by the transposed weights
-`[4, 2]` gives `[6, 2]`. Add the same two biases to each row. Keeping the
-original batch and position axes gives `[2, 3, 2]`.
+对于多个输入，将输入向量放在矩阵 `X` 的各行中。PyTorch 的等效表达式是 `Y = X @ W.T + b`。这里 `@` 表示矩阵乘法，`W.T` 交换权重矩阵的行列。我们的六个输入向量构成 `[6, 4]`；乘以转置后的权重 `[4, 2]` 得到 `[6, 2]`。将相同的两个偏置加到每行中。保留原有批次轴和位置轴得到 `[2, 3, 2]`。
 
-#### Pass each layer's results to the next
+<a name="pass-each-layers-results-to-the-next"></a>
 
-ReLU (rectified linear unit) replaces negative values with zero and keeps
-positive values. **`nn.ReLU`** applies it to each neuron output without changing
-the shape. It is a separate operation with no learned weights or biases.
+#### 将各层结果传给下一层
 
-A neural network (NN) combines layers of these calculations. Its input layer
-represents the supplied features, hidden layers produce intermediate features,
-and the output layer produces the final result. Here the two-neuron layer is
-hidden because its values, after ReLU, feed an output layer:
-**`nn.Linear`**`(2, 1)` produces one output feature. The network is `4 → 2 → 1`.
-Each linear layer has its own weights and biases: the first uses `[2, 4]`
-and `[2]`; the second uses `[1, 2]` and `[1]`. The second layer applies the
-same multiply-and-add rule to the two features it receives after ReLU.
+ReLU（修正线性单元）将负值替换为零，保留正值。**`nn.ReLU`** 将其应用于每个神经元输出，不改变形状。它是一项没有可学习权重或偏置的独立运算。
 
-![One network, two views: neurons and tensor shapes](reference/diagrams/module-shapes.svg)
+神经网络（NN）组合这些计算层。输入层表示所提供的特征，隐藏层生成中间特征，输出层生成最终结果。这里的双神经元层是隐藏层，因为它的数值经 ReLU 后再输入输出层：**`nn.Linear`**`(2, 1)` 产生一个输出特征。网络为 `4 → 2 → 1`。各线性层拥有自己的权重与偏置：第一层使用 `[2, 4]` 和 `[2]`；第二层使用 `[1, 2]` 和 `[1]`。第二层对 ReLU 后接收到的两个特征应用相同的乘加规则。
 
-The left view follows one four-feature vector. The right view shows the same
-network applied to all six vectors in `[2, 3, 4]`. Batch size and neuron count
-describe different axes; all six vectors share the same learned weights.
+![一个网络的两种视图：神经元与张量形状](reference/diagrams/module-shapes.svg)
 
-**`nn.Sequential`** passes each module's output to the next in the listed order.
+左图跟踪一个四特征向量。右图展示相同网络应用于 `[2, 3, 4]` 中的全部六个向量。批大小与神经元数描述不同的轴；六个向量共享相同的已学习权重。
+
+**`nn.Sequential`** 按列出的顺序将每个模块的输出传给下一模块。
 
 ```python
 import torch  # Load the PyTorch library.
@@ -672,54 +575,40 @@ y = model(x)  # Apply the same network independently at each of the six position
 print(y.shape)  # Print [2, 3, 1]: two samples, three positions and one output feature.
 ```
 
-The first layer requires four input features; the next linear layer requires
-the two features produced by the hidden layer. Output values depend on the
-initially random weights and biases.
+第一层需要四个输入特征；下一个线性层需要隐藏层产生的两个特征。输出数值取决于初始随机权重和偏置。
 
-The final width depends on the task. This example produces one number per
-position. A language model typically produces a score for each possible next
-token, a unit of text such as a word or word piece. A separate selection step
-chooses one token from those scores; one token does not mean one output neuron.
+最后一轴的宽度取决于任务。此示例每个位置产生一个数值。语言模型通常为每个可能的下一个 token（文本单位，如单词或词片段）生成一个分数。独立的选择步骤从这些分数中选择一个 token；一个 token 并不意味着一个输出神经元。
 
-**Performance connection:** when inputs and parameters are on a GPU, the
-matrix calculation is divided into smaller pieces processed in parallel.
-One layer formula does not guarantee one GPU kernel. More input vectors mean
-more arithmetic and output storage; more input features mean more weights
-and arithmetic. Processing vectors together can reuse weights, increasing
-arithmetic per byte read.
-Small layers may be memory- or launch-bound; sufficiently large matrix work
-can be compute-bound. ReLU does little arithmetic per value and is often
-memory-bound on large tensors. The example above runs on the CPU by default.
+**性能联系：** 当输入与参数位于 GPU 上时，矩阵计算分成较小的部分并行处理。一个层公式不能保证对应一个 GPU 内核。更多输入向量带来更多算术运算与输出存储；更多输入特征意味着更多权重及算术运算。将向量放在一起处理可以复用权重，提高每读取一个字节对应的算术运算量。
+小层可能受内存或启动开销限制；足够大的矩阵计算可以受计算能力限制。ReLU 每个值的算术运算量很小，大张量上通常是内存受限的。上面的示例默认在 CPU 上运行。
 
-### Mental model
+<a name="mental-model-8"></a>
 
-Each linear layer multiplies its inputs by its own weights and adds its biases.
-Its output features feed the next operation. Linear layers change the last
-axis; ReLU keeps the shape. The task determines the final output size.
+### 理解要点
 
-## 10. Training saves information for a backward pass
+每个线性层将输入与自身权重相乘并加上自身偏置。其输出特征传给下一项运算。线性层改变最后一轴；ReLU 保持形状。任务决定最终输出大小。
 
-### Objective
+<a name="10-training-saves-information-for-a-backward-pass"></a>
 
-Explain the forward, loss, backward and parameter-update steps of training.
+## 10. 训练保存用于反向传播的信息
 
-### How it works
+<a name="objective-9"></a>
 
-Training adjusts parameters to reduce a loss: a number that measures prediction
-error. A gradient tells us how a small parameter change affects that loss.
-Autograd (automatic differentiation) records calculations and uses them to
-compute gradients during **`backward`**.
+### 学习目标
 
-An optimizer updates parameters using those gradients. Stochastic gradient
-descent (SGD) subtracts the gradient multiplied by a learning rate, the update's
-scale. The diagram follows one weight from prediction to update.
+解释训练的前向传播、损失、反向传播及参数更新步骤。
 
-![Forward values lead to gradients and an update](reference/diagrams/autograd.svg)
+<a name="how-it-works-9"></a>
 
-**`requires_grad=True`** enables gradient tracking for the weight.
-**`torch.optim.SGD`** supplies the optimizer; **`zero_grad()`** clears old
-gradients, **`grad`** stores the computed gradient, and **`step()`** updates
-the weight.
+### 工作原理
+
+训练调整参数以降低损失，即衡量预测误差的数值。梯度告诉我们参数的微小变化如何影响损失。Autograd（自动微分）记录计算，并在 **`backward`** 期间用它们计算梯度。
+
+优化器使用这些梯度更新参数。随机梯度下降（SGD）减去梯度与学习率的乘积，学习率是更新的尺度。图中追踪一个权重从预测到更新的过程。
+
+![从前向数值到梯度及更新](reference/diagrams/autograd.svg)
+
+**`requires_grad=True`** 为该权重启用梯度跟踪。**`torch.optim.SGD`** 提供优化器；**`zero_grad()`** 清空旧梯度，**`grad`** 存储已计算的梯度，**`step()`** 更新权重。
 
 ```python
 import torch  # Load the PyTorch library.
@@ -733,81 +622,60 @@ loss.backward()  # Calculate the loss gradient and store it in w.grad.
 optimizer.step()  # Subtract the gradient times the learning rate from the weight.
 ```
 
-Here the gradient is `2 * (6 - 4) * 3 = 12`, so the updated weight is
-`2 - 0.1 * 12 = 0.8`. Clear old gradients before each step because
-**`backward`** adds to any gradients already present.
+这里的梯度为 `2 * (6 - 4) * 3 = 12`，所以更新后的权重为 `2 - 0.1 * 12 = 0.8`。每一步之前清空旧梯度，因为 **`backward`** 会累加到已有梯度。
 
-Activations are intermediate values from the forward pass. Autograd saves
-some of them because the backward calculation needs them.
+激活值是前向传播的中间值。Autograd 保存其中一些，因为反向计算需要它们。
 
-**Performance connection:** training adds backward computation and memory for
-saved activations and gradients. Backward rereads saved values and writes
-gradients; the optimizer reads gradients and updates parameters. Each stage
-can have a different limit, and saved tensors also consume memory capacity.
+**性能联系：** 训练增加反向计算，以及保存激活值与梯度所需的内存。反向传播重新读取保存的值并写入梯度；优化器读取梯度并更新参数。每个阶段可能存在不同的瓶颈，保存的张量还会消耗内存容量。
 
-### Mental model
+<a name="mental-model-9"></a>
 
-Forward predicts; loss measures error; backward computes gradients; the optimizer updates parameters.
+### 理解要点
 
-## 11. Switching from training to validation and inference
+前向传播进行预测；损失衡量误差；反向传播计算梯度；优化器更新参数。
 
-### Objective
+<a name="11-switching-from-training-to-validation-and-inference"></a>
 
-Trace training, validation and inference, and explain which steps need known
-answers, gradient recording and parameter updates.
+## 11. 从训练切换到验证与推理
 
-### How it works
+<a name="objective-10"></a>
 
-Training learns weights and biases from examples. Validation checks the model
-on separate examples, often after each epoch: one pass through all training
-batches. Final testing checks the chosen model on a held-out test dataset.
-In supervised learning, all three datasets contain inputs and known answers,
-called targets. The model receives the inputs; the loss function compares its
-predictions with the targets. Only training uses that loss to update parameters.
+### 学习目标
 
-Inference uses the trained model to predict outputs for new inputs. Correct
-answers are usually unavailable, so this prediction step needs no loss.
+跟踪训练、验证与推理流程，并解释哪些步骤需要已知答案、梯度记录及参数更新。
 
-Evaluation mode is the layer setting used for validation, testing and ordinary
-inference. **`model.eval()`** prepares the layers for prediction;
-it does not run a test or choose a dataset.
+<a name="how-it-works-10"></a>
 
-Dropout is an optional layer that helps reduce overfitting: fitting training
-examples too closely to work well on new examples. **`nn.Dropout`** acts on
-tensor values, with different behavior in the two model settings:
+### 工作原理
 
-| Model setting | Dropout behavior |
+训练从样本中学习权重及偏置。验证在独立样本上检查模型，通常在每个 epoch（完整遍历所有训练批次一次）后进行。最终测试在预留的测试数据集上检查选定模型。在监督学习中，这三个数据集均包含输入及已知答案，称为目标值。模型接收输入；损失函数比较预测与目标值。只有训练使用该损失更新参数。
+
+推理使用训练后的模型预测新输入的输出。通常没有正确答案可用，所以预测步骤不需要损失。
+
+评估模式是验证、测试及普通推理的模型层设置。**`model.eval()`** 将模型层设为预测状态；它不会运行测试或选择数据集。
+
+Dropout 是可选层，用于帮助减少过拟合，即模型过于贴合训练样本而无法很好地处理新样本。**`nn.Dropout`** 作用于张量值，在两种模型设置中具有不同行为：
+
+| 模型设置 | Dropout 行为 |
 | --- | --- |
-| **`model.train()`** | Randomly zero some values to help training |
-| **`model.eval()`** | Pass values through unchanged for prediction |
+| **`model.train()`** | 随机将部分值置零以帮助训练 |
+| **`model.eval()`** | 直接传递数值，不作改变，用于预测 |
 
-During training, dropout also rescales the retained values to compensate for
-the dropped values. During ordinary inference, keep dropout inactive so the
-model uses the learned features without randomly discarding some of them.
+训练期间，Dropout 还重新缩放保留的值以补偿被丢弃的值。普通推理期间，让 Dropout 保持不启用，使模型使用已学习的特征，而不随机丢弃其中一部分。
 
-Gradient recording saves operations and values needed for backpropagation.
-A parameter's **`requires_grad=True`** enables tracking for that weight or
-bias; standard learnable layers set this by default. **`loss.backward()`**
-later calculates the gradients that the optimizer uses to update parameters.
+梯度记录保存反向传播需要的运算与值。参数的 **`requires_grad=True`** 启用对应权重或偏置的跟踪；标准可学习层默认如此设置。之后 **`loss.backward()`** 计算梯度，供优化器更新参数。
 
-The two settings have different jobs: **`model.eval()`** prepares layer behavior
-without changing gradient recording. **`torch.inference_mode()`** skips
-recording inside its block, but does not turn off dropout. Use both for the
-validation and inference examples below.
+两种设置具有不同职责：**`model.eval()`** 准备模型层行为，不改变梯度记录。**`torch.inference_mode()`** 跳过其代码块内的记录，但不关闭 Dropout。下方验证及推理示例同时使用两者。
 
-#### Train, then validate each epoch
+<a name="train-then-validate-each-epoch"></a>
 
-Each training batch follows prediction → loss → backpropagation → gradients →
-parameter update. After all training batches, check separate validation batches
-without updating parameters. Arrows in the diagram show this order; start
-training again for the next epoch.
+#### 训练后在每个 epoch 进行验证
 
-![Train on batches, then validate after each epoch](reference/diagrams/training-validation.svg)
+每个训练批次遵循预测 → 损失 → 反向传播 → 梯度 → 参数更新。在所有训练批次完成后，检查独立验证批次，不更新参数。图中箭头展示这个顺序；在下一 epoch 重新开始训练。
 
-Assume `model`, `optimizer` and `loss_fn` are already prepared.
-`training_batches` and `validation_batches` each provide `(inputs, targets)`
-from their separate datasets; `num_epochs` sets how many training passes to run.
-The example prints each validation batch's loss.
+![在批次上训练，然后每个 epoch 后验证](reference/diagrams/training-validation.svg)
+
+假定 `model`、`optimizer` 和 `loss_fn` 已准备好。`training_batches` 与 `validation_batches` 各自从独立数据集提供 `(inputs, targets)`；`num_epochs` 设置训练遍历次数。示例打印每个验证批次的损失。
 
 ```python
 import torch  # Load PyTorch for the gradient-recording context.
@@ -829,18 +697,16 @@ for epoch in range(num_epochs):  # Repeat training and validation for each epoch
             print(loss.item())  # Report this batch's loss without updating weights.
 ```
 
-Outside the **`inference_mode()`** block, ordinary gradient recording resumes.
-The next epoch's **`model.train()`** restores training layer behavior.
-Final testing uses the same evaluation pattern on test batches after model
-selection; keep those test examples out of training and model selection.
+在 **`inference_mode()`** 代码块之外，普通梯度记录恢复。下一 epoch 的 **`model.train()`** 恢复训练的模型层行为。
+最终测试在模型选择之后，对测试批次使用相同的评估模式；这些测试样本不得用于训练或模型选择。
 
-#### Predict on new inputs
+<a name="predict-on-new-inputs"></a>
 
-Use the trained `model` with a batch called `new_inputs`. The arrows now stop
-at predictions: there are no target answers, loss, backward pass or optimizer
-update in this example. Dropout stays inactive and recording stays off.
+#### 对新输入进行预测
 
-![Use the trained model to predict new outputs](reference/diagrams/inference-controls.svg)
+使用已训练的 `model`，输入名为 `new_inputs` 的批次。箭头此时止于预测：此示例没有目标答案、损失、反向传播或优化器更新。Dropout 保持不启用，记录保持关闭。
+
+![使用已训练模型预测新输出](reference/diagrams/inference-controls.svg)
 
 ```python
 import torch  # Load PyTorch for the gradient-recording context.
@@ -851,39 +717,37 @@ with torch.inference_mode():  # Skip recording because no backward pass is neede
 print(predictions)  # Use the predictions without changing weights or biases.
 ```
 
-Use **`inference_mode()`** when these results will not enter later
-gradient-tracked calculations. **`torch.no_grad()`** also skips backward
-recording, with fewer restrictions on using results in later gradient-tracked
-work. Both settings leave existing parameters' **`requires_grad`** flags unchanged.
+当这些结果不会进入后续梯度跟踪计算时，使用 **`inference_mode()`**。**`torch.no_grad()`** 也跳过反向传播记录，对结果用于后续梯度跟踪工作的限制较少。两种设置均不改变现有参数的 **`requires_grad`** 标志。
 
-**Performance connection:** skipping backward recording saves memory and
-tracking work during validation and inference. The forward pass still reads
-weights and performs arithmetic, so memory or compute can still limit it.
+**性能联系：** 在验证和推理中跳过反向传播记录可节省内存与跟踪工作。前向传播仍需读取权重并执行算术，因此仍可能受内存或计算限制。
 
-### Mental model
+<a name="mental-model-10"></a>
 
-Training predicts, measures error and updates weights. Validation and testing
-measure performance; inference produces predictions. **`eval()`** selects layer
-behavior, while **`inference_mode()`** skips recording for backpropagation.
+### 理解要点
 
-## 12. Transfers are part of the input pipeline
+训练进行预测、衡量误差并更新权重。验证与测试衡量表现；推理产生预测。**`eval()`** 选择模型层行为，而 **`inference_mode()`** 跳过反向传播所需的记录。
 
-### Objective
+<a name="12-transfers-are-part-of-the-input-pipeline"></a>
 
-Separate input preparation, copying to the GPU and model computation.
+## 12. 传输是输入流水线的一部分
 
-### How it works
+<a name="objective-11"></a>
 
-An input pipeline prepares data and delivers it to a model. A batch prepared
-in CPU memory must be copied to GPU memory before a CUDA model can use it.
-This copy is called a host-to-device (H2D) transfer; host means CPU here.
+### 学习目标
 
-The arrows show one batch moving through preparation, copying and computation.
-The model needs the copy to finish before it can use the data.
+区分输入准备、复制到 GPU 与模型计算。
 
-![A batch crosses preparation, copy and compute](reference/diagrams/input-pipeline.svg)
+<a name="how-it-works-11"></a>
 
-**CUDA example:**
+### 工作原理
+
+输入流水线准备数据并将其交给模型。CPU 内存中准备的批次，必须先复制到 GPU 内存才能供 CUDA 模型使用。这种复制称为主机到设备（H2D）传输；这里主机指 CPU。
+
+箭头展示一个批次经过准备、复制和计算。模型需要复制完成后才能使用数据。
+
+![一个批次经过准备、复制与计算](reference/diagrams/input-pipeline.svg)
+
+**CUDA 示例：**
 
 ```python
 import torch  # Load the PyTorch library.
@@ -897,78 +761,63 @@ with torch.inference_mode():  # Disable gradient recording for the model call.
     output = model(gpu_batch)  # Compute two output features for each input on the GPU.
 ```
 
-Keep results on the GPU while later GPU operations still need them, avoiding
-unnecessary trips back to the CPU.
+如果后续 GPU 运算仍需要结果，将它们保留在 GPU 上，避免不必要地往返 CPU。
 
-**Performance connection:** a model must wait for its next input. Preparing
-batches uses CPU time; H2D copies use the CPU–GPU link; kernels use GPU memory
-and arithmetic. If delivery is the slow stage, faster model arithmetic can
-leave total latency nearly unchanged. Keeping reused data on the GPU avoids
-paying for the same transfer again.
+**性能联系：** 模型必须等待下一批输入。准备批次消耗 CPU 时间；H2D 复制使用 CPU–GPU 链路；内核使用 GPU 内存和算术能力。如果交付是较慢的阶段，即使加速模型算术，总延迟也可能几乎不变。将复用数据留在 GPU 避免再次支付同样的传输成本。
 
-### Mental model
+<a name="mental-model-11"></a>
 
-Prepare the batch, move it to the right device, then compute.
+### 理解要点
 
-## 13. Live tensors and reserved memory are different
+准备批次、将其移动到适当设备，然后计算。
 
-### Objective
+<a name="13-live-tensors-and-reserved-memory-are-different"></a>
 
-Explain what PyTorch manages automatically and keep a matmul loop from retaining
-unneeded GPU memory.
+## 13. 活跃张量与预留内存不同
 
-### How it works
+<a name="objective-12"></a>
 
-PyTorch normally allocates and reuses GPU memory automatically. You control
-which tensors remain needed and how much work fits at once. Later operations
-or backpropagation may still need a completed calculation's inputs or outputs.
+### 学习目标
 
-#### Why keep a memory pool?
+解释 PyTorch 自动管理的内容，并让矩阵乘法循环不保留不必要的 GPU 内存。
 
-An allocator supplies storage for tensors. PyTorch's usual CUDA caching
-allocator reuses a suitable unused block or requests more memory from CUDA.
-The pool grows as needed; creating one tensor does not reserve the entire GPU.
+<a name="how-it-works-12"></a>
 
-- Allocated memory holds live tensors: weights, inputs, outputs and other
-  values still needed by the program.
-- Reserved memory is the GPU memory held by the allocator. It includes live
-  allocations and unused blocks kept for reuse.
-- Cached capacity means those unused blocks. Spare space can come from a
-  block larger than a request or from a tensor whose storage is no longer needed.
+### 工作原理
 
-The cache is reusable GPU storage, not an extra hardware cache or saved
-calculation results. For `y = x @ w`, PyTorch supplies storage for `y`, often
-from a cached block. Operations can also need working space managed by PyTorch
-or its libraries.
+PyTorch 通常自动分配和复用 GPU 内存。你控制哪些张量仍然需要，以及一次可以容纳多少工作量。后续运算或反向传播仍可能需要已完成计算的输入或输出。
 
-Keeping blocks avoids repeated CUDA allocation work and possible GPU waits.
-The arrows show storage becoming live or reusable, not data copies. Areas are
-schematic.
+<a name="why-keep-a-memory-pool"></a>
 
-![GPU memory moves between live use and cached reuse](reference/diagrams/allocator.svg)
+#### 为什么保留内存池？
 
-#### When is memory released?
+分配器为张量提供存储。PyTorch 常用 CUDA 缓存分配器复用合适的空闲块，或向 CUDA 请求更多内存。内存池按需求增长；创建一个张量不会预留整个 GPU。
 
-Variables, lists, views and autograd's saved values can keep storage alive.
-Local references normally disappear when a function returns; storage becomes
-reusable when nothing still needs it. `del` removes one reference earlier,
-without removing other references. A loop does not create a new Python scope,
-so its last tensor variables survive the loop.
+- 已分配内存（allocated memory）保存活跃张量：程序仍需要的权重、输入、输出及其他值。
+- 预留内存（reserved memory）是分配器持有的 GPU 内存。包括活跃分配及保留用于复用的空闲块。
+- 缓存容量指这些空闲块。剩余空间可能来自比请求更大的块，或者不再需要其存储的张量。
 
-You do not need to free memory or synchronize after each matmul in ordinary
-single-stream code. PyTorch and CUDA stream ordering make reuse safe. Reusable
-storage usually stays in the reserved pool for the next allocation.
+缓存是可复用的 GPU 存储，并非额外的硬件缓存或保存的计算结果。对于 `y = x @ w`，PyTorch 为 `y` 提供存储，通常来自缓存块。运算还可能需要由 PyTorch 或其库管理的工作空间。
 
-#### An everyday matmul batch pattern
+保留内存块可避免反复进行 CUDA 内存分配及潜在 GPU 等待。箭头表明存储从活跃转为可复用或相反，而非数据复制。图中面积仅为示意。
 
-**CUDA example:** keep weights across batches and use a helper to limit GPU
-temporaries' lifetimes. Here the next consumer needs CPU predictions, so
-**`cpu()`** copies them there; keep them on the GPU if the next operation needs
-them there. **`torch.inference_mode()`** skips recording for backpropagation.
+![GPU 内存在活跃使用和缓存复用之间转换](reference/diagrams/allocator.svg)
 
-**`torch.cuda.memory_allocated()`** reports current tensor bytes;
-**`torch.cuda.memory_reserved()`** reports allocator-held bytes. They describe
-this process and device, not all GPU use.
+<a name="when-is-memory-released"></a>
+
+#### 内存何时释放？
+
+变量、列表、视图和 Autograd 保存的值都可能使存储保持活跃。函数返回时局部引用通常消失；当不再有任何内容需要该存储时，它变为可复用。`del` 提前移除一个引用，而不会移除其他引用。循环不创建新的 Python 作用域，所以最后一轮张量变量在循环后仍存在。
+
+普通单流代码无需在每次矩阵乘法后释放内存或同步。PyTorch 和 CUDA 流顺序保证安全复用。可复用存储通常留在预留池中，供下一次分配使用。
+
+<a name="an-everyday-matmul-batch-pattern"></a>
+
+#### 常见矩阵乘法批处理模式
+
+**CUDA 示例：** 在各批次之间保留权重，使用辅助函数限制 GPU 临时张量的生命周期。此处下一消费者需要 CPU 上的预测结果，因此 **`cpu()`** 将其复制到 CPU；若下一运算需要 GPU 上的结果，则将其保留在 GPU。**`torch.inference_mode()`** 跳过反向传播记录。
+
+**`torch.cuda.memory_allocated()`** 报告当前张量字节数；**`torch.cuda.memory_reserved()`** 报告分配器持有的字节数。它们描述当前进程和设备，并非 GPU 全部使用量。
 
 ```python
 import torch  # Load PyTorch.
@@ -990,82 +839,56 @@ print(torch.cuda.memory_allocated())  # Live storage still includes w.
 print(torch.cuda.memory_reserved())  # Cached blocks may remain for the next batch.
 ```
 
-Weights stay live; reserved memory may stay high for reuse. Allocator and
-library state affect the counters, so do not expect exact totals from just
-the visible tensors.
+权重保持活跃；预留内存可能维持高位供复用。分配器及库状态影响计数器，不能期望仅根据可见张量计算出确切总量。
 
-#### Practical memory habits
+<a name="practical-memory-habits"></a>
 
-- Keep only needed tensors. Appending GPU outputs to a growing list keeps their
-  storage live. For logging, store a number such as **`loss.item()`**; when saved
-  predictions belong on the CPU, use `y.detach().cpu()`. **`detach()`** alone
-  shares the same storage and does not release GPU memory. Scalar readback and
-  CPU copies can wait for the GPU; use them only when needed.
-- During training, keep gradient recording on. Autograd normally releases saved
-  intermediates after **`backward()`**; parameters, gradients and optimizer state
-  remain. Clear old gradients with **`optimizer.zero_grad(set_to_none=True)`**
-  before the next optimization step's backward work, except when deliberately
-  accumulating gradients. Avoid **`retain_graph=True`** unless another backward
-  pass through that graph is required.
-- Start with a batch size that leaves room for outputs, operation working space
-  and training state. **`torch.cuda.max_memory_allocated()`** reports the peak
-  tensor allocation since program start or reset. Out of memory (OOM) means an allocation
-  could not be satisfied: first check retained tensors and reduce the batch or
-  problem size. Unused blocks can be fragmented, so their total is not necessarily
-  one block large enough for a new tensor.
-- Leave the cache enabled. **`torch.cuda.empty_cache()`** returns releasable unused
-  blocks to CUDA, which can help another application use the GPU. It cannot free
-  live tensors or make an oversized live workload fit. Use it for an occasional
-  memory handoff, not after every matmul. The
-  default allocator already tries reclaiming cached blocks on allocation failure.
+#### 实用内存习惯
 
-**Performance connection:** removing unnecessary live tensors reduces memory
-capacity pressure. Reusing cached blocks avoids allocation overhead. Neither
-changes the bytes a matmul must read and write: memory-bound is a data-access
-speed limit, while OOM is a capacity failure. Other GPU allocations, such as
-CUDA context state, also exist outside this pool.
+- 只保留需要的张量。将 GPU 输出追加到不断增长的列表，会保持其存储活跃。对于日志，存储数值，例如 **`loss.item()`**；当保存的预测应位于 CPU 时，使用 `y.detach().cpu()`。单独使用 **`detach()`** 仍共享同一存储，不释放 GPU 内存。标量读回及 CPU 复制可能等待 GPU；仅在需要时使用。
+- 训练时保持梯度记录开启。Autograd 通常在 **`backward()`** 后释放保存的中间值；参数、梯度及优化器状态仍保留。在下一优化步骤的反向计算前，通过 **`optimizer.zero_grad(set_to_none=True)`** 清空旧梯度，除非故意累积梯度。除非需要通过该计算图再次反向传播，否则避免 **`retain_graph=True`**。
+- 从能够为输出、运算工作空间及训练状态留出空间的批大小开始。**`torch.cuda.max_memory_allocated()`** 报告自程序启动或重置以来的张量分配峰值。内存不足（OOM）表示无法满足内存分配请求：先检查被保留的张量并减小批次或问题规模。空闲块可能碎片化，因此总大小并不一定代表存在足以容纳新张量的单个块。
+- 保持缓存启用。**`torch.cuda.empty_cache()`** 将可释放的空闲块返还 CUDA，这可以帮助其他应用使用 GPU。它不能释放活跃张量，也不能让过大的活跃工作负载装入内存。偶尔需要将内存交给其他应用时再使用，不要在每次矩阵乘法之后调用。默认分配器在分配失败时已经尝试回收缓存块。
 
-### Mental model
+**性能联系：** 移除不必要的活跃张量可降低内存容量压力。复用缓存块可避免分配开销。两者都不会改变矩阵乘法必须读写的字节数：内存受限是数据访问速度限制，OOM 是容量不足造成的失败。其他 GPU 分配（如 CUDA 上下文状态）也存在于该池之外。
 
-PyTorch manages memory blocks; your code controls tensor lifetimes. Keep what
-the next step needs, release unneeded references, and let the allocator reuse
-its cached storage.
+<a name="mental-model-12"></a>
 
-## 14. Batching groups samples; vectorization processes the batch
+### 理解要点
 
-### Objective
+PyTorch 管理内存块；你的代码控制张量生命周期。保留下一步需要的内容，释放不必要的引用，并让分配器复用其缓存存储。
 
-Separate forming a batch from computing on it, and compare a sample loop with
-an equivalent whole-batch calculation.
+<a name="14-batching-groups-samples-vectorization-processes-the-batch"></a>
 
-### How it works
+## 14. 批处理组合样本，向量化处理整个批次
 
-A sample is one input example. A batch is a group of samples processed together.
-Batching forms that group; vectorization expresses the repeated calculation
-as operations on a whole tensor instead of a Python loop over samples.
+<a name="objective-13"></a>
 
-In `x * 2 + 1`, `x` is already a PyTorch tensor. PyTorch multiplies every element
-by two, then adds one to every element. Python does not automatically split a
-dataset into batches here. The scalar values `2` and `1` apply across the tensor
-through broadcasting, as in lesson 3.
+### 学习目标
 
-Below, each sample has two features. **`torch.stack()`** copies equally shaped
-sample tensors into one tensor with a new axis. Stacking three `[2]` samples
-creates `[3, 2]`: three samples, two features each. That is the explicit batch
-formation step. If `x` was created directly from three rows with
-**`torch.tensor()`**, those rows were already grouped when `x` was created.
+区分形成批次与对批次进行计算，并将逐样本循环与等效的整批计算进行比较。
 
-Compare the two routes below. Arrows show data flow, not measured time. Both
-examples run on the CPU and produce the same three rows in the same order.
+<a name="how-it-works-13"></a>
+
+### 工作原理
+
+样本是一个输入示例。批次是一起处理的一组样本。批处理形成这一组；向量化将重复计算表达为整个张量上的运算，而非对样本进行 Python 循环。
+
+在 `x * 2 + 1` 中，`x` 已是 PyTorch 张量。PyTorch 将每个元素乘以 2，再分别加 1。Python 在此不会自动将数据集分为批次。标量值 `2` 和 `1` 通过广播作用于整个张量，如第 3 课所述。
+
+下方每个样本含两个特征。**`torch.stack()`** 将形状相同的样本张量复制到具有新轴的一个张量。堆叠三个 `[2]` 样本得到 `[3, 2]`：三个样本，每个两个特征。这是显式形成批次的步骤。如果 `x` 通过 **`torch.tensor()`** 直接从三行创建，那么这些行在创建 `x` 时已经组成一组。
+
+比较下方两条路线。箭头展示数据流，而非实测时间。两个示例均在 CPU 上运行，并以相同顺序产生相同的三行结果。
 
 <!-- comparison:start -->
 
-#### Loop: one sample at a time
+<a name="loop-one-sample-at-a-time"></a>
 
-Run the calculation separately for each sample. Stack the finished results
-only to display them as one matrix.
+#### 循环：每次一个样本
 
-![Compute each sample, then collect the results](reference/diagrams/batching-loop.svg)
+分别对每个样本运行计算，仅在所有结果完成后将其堆叠以矩阵形式显示。
+
+![分别计算各样本，再收集结果](reference/diagrams/batching-loop.svg)
 
 ```python
 import torch  # Load PyTorch.
@@ -1083,12 +906,13 @@ print(y)  # Display the three output rows.
 
 <!-- comparison:next -->
 
-#### Batch: all three samples
+<a name="batch-all-three-samples"></a>
 
-Stack the inputs first. Apply the multiplication and addition to the whole
-batch without a Python loop over samples.
+#### 批处理：全部三个样本
 
-![Group the samples, then compute on the batch](reference/diagrams/batching.svg)
+先堆叠输入。将乘法和加法应用到整个批次，不对样本执行 Python 循环。
+
+![将样本分组后，对批次进行计算](reference/diagrams/batching.svg)
 
 ```python
 import torch  # Load PyTorch.
@@ -1104,84 +928,68 @@ print(y)  # Display the three output rows.
 
 <!-- comparison:end -->
 
-Both print `[[3., 5.], [7., 9.], [11., 13.]]` as a tensor. In the batch route,
-**`torch.stack()`** groups the inputs; `x * 2 + 1` computes on that existing
-batch. The loop route groups only its finished outputs. The calculations are
-equivalent because each sample's result is independent of the others.
-A calculation that needs the previous sample's result cannot be replaced by
-this independent-row pattern without changing the algorithm.
+两者都将 `[[3., 5.], [7., 9.], [11., 13.]]` 作为张量打印。在批处理路线中，**`torch.stack()`** 将输入分组；`x * 2 + 1` 对已经形成的批次进行计算。循环路线只将其完成的输出分组。两种计算等效，因为各样本的结果相互独立。
+若某个计算需要前一个样本的结果，就不能在不改变算法的情况下替换为这种独立行模式。
 
-In typical training code, **`DataLoader`** is PyTorch's utility for loading
-samples from a dataset. Setting **`batch_size`**, for example
-`DataLoader(dataset, batch_size=32)`, lets it form batches automatically with
-its standard batching behavior. The training loop then visits batches, and
-`model(inputs)` processes the current batch. The last batch can be smaller.
-Batching does not move tensors to a GPU; device placement is a separate step.
+在典型训练代码中，**`DataLoader`** 是 PyTorch 用于从数据集加载样本的工具。设置 **`batch_size`**，例如 `DataLoader(dataset, batch_size=32)`，使其按照标准批处理行为自动形成批次。训练循环随后遍历批次，`model(inputs)` 处理当前批次。最后一个批次可以较小。批处理不会将张量移至 GPU；设备放置是单独的步骤。
 
-**Performance connection:** the loop requests a multiplication and addition
-three times; the vectorized version requests each once for the whole batch.
-On a GPU, this can reduce repeated Python overhead and kernel launches. The
-expression still contains two operations; one line does not guarantee one
-kernel or a speedup. Grouping also has a cost, and the same six input values
-still need processing. Throughput is work completed per unit time; latency is
-time to finish one request. Larger batches can improve throughput while using
-more memory or making requests wait. Check equal results, then measure.
+**性能联系：** 循环三次请求乘法与加法；向量化版本对整个批次各请求一次。在 GPU 上，这可以减少重复的 Python 开销和内核启动。该表达式仍包含两项运算；一行代码不能保证一个内核或加速。分组也有成本，而且仍需处理同样的六个输入值。吞吐量是单位时间内完成的工作量；延迟是完成一个请求所需的时间。更大的批次可以提高吞吐量，但可能消耗更多内存或让请求等待。先检查结果相等，再测量。
 
-### Mental model
+<a name="mental-model-13"></a>
 
-First group the samples into a batch. Then compute on the batch with tensor
-operations. Forming the batch and calculating its results are separate steps.
+### 理解要点
 
-## 15. Measure GPU time with CUDA events
+先将样本组成批次，再通过张量运算对批次进行计算。形成批次与计算其结果是不同的步骤。
 
-### Objective
+<a name="15-measure-gpu-time-with-cuda-events"></a>
 
-Explain how CUDA events, synchronization and warm-up help measure GPU work.
+## 15. 使用 CUDA event 测量 GPU 时间
 
-### How it works
+<a name="objective-14"></a>
 
-CUDA operations are normally asynchronous: the CPU submits work to the GPU
-and can continue running Python before the GPU finishes. A Python timer around
-`y = x @ x` alone may therefore measure submission time, not completed GPU work.
+### 学习目标
 
-A CUDA stream is an ordered queue of GPU work. A CUDA event is a marker you can
-place in that queue. With timing enabled, two events let you measure the time
-between the GPU reaching the start and end markers.
+解释 CUDA event、同步和预热如何帮助测量 GPU 工作。
 
-#### What each function does
+<a name="how-it-works-14"></a>
 
-| Function | What it does | Use here |
+### 工作原理
+
+CUDA 运算通常是异步的：CPU 将工作提交给 GPU，并可以在 GPU 完成前继续运行 Python。因此，仅在 `y = x @ x` 周围放置 Python 计时器，可能测量到的是提交时间，而非 GPU 工作完成的耗时。
+
+CUDA 流是 GPU 工作的有序队列。CUDA event 是可以放置在该队列中的标记。启用计时后，两个 event 可测量 GPU 到达起始和结束标记之间的时间。
+
+<a name="what-each-function-does"></a>
+
+#### 各函数的作用
+
+| 函数 | 功能 | 此处用途 |
 | --- | --- | --- |
-| **`torch.cuda.Event()`** | Creates an event; set **`enable_timing=True`** for timestamps. Creation alone does not place it in a stream. | Prepare start and end markers. |
-| **`event.record()`** | Places the event in the current CUDA stream. It does not wait for the GPU to reach it. | Mark the start or end of the work. |
-| **`torch.cuda.synchronize()`** | Makes the calling CPU thread wait for previously submitted work in all streams on the current CUDA device. An optional device argument selects another device. | Wait for the work and both markers to finish. |
-| **`start.elapsed_time(end)`** | Returns the time between the two completed events in milliseconds. | Read the measured GPU interval. |
+| **`torch.cuda.Event()`** | 创建 event；设置 **`enable_timing=True`** 以获取时间戳。仅创建并不会把它放入流。 | 准备起始与结束标记。 |
+| **`event.record()`** | 将 event 放入当前 CUDA 流。不等待 GPU 到达该标记。 | 标记工作的开始或结束。 |
+| **`torch.cuda.synchronize()`** | 令调用的 CPU 线程等待当前 CUDA 设备上所有流中此前提交的工作。可选 device 参数可以指定另一设备。 | 等待工作及两个标记完成。 |
+| **`start.elapsed_time(end)`** | 返回两个已完成 event 之间的时间，单位为毫秒。 | 读取测得的 GPU 时间间隔。 |
 
-Events can also coordinate streams. Here we use one stream and focus on timing.
+event 还可协调流。此处仅使用一个流，侧重计时。
 
-#### Why warm up first?
+<a name="why-warm-up-first"></a>
 
-GPU warm-up means running the same operation a few times before measuring it.
-The aim is to reduce first-run effects when you want to measure repeated use:
+#### 为什么先预热？
 
-- CUDA and libraries may need initialization; for example, the matrix library
-  may load on its first call.
-- Memory blocks and operation working space may need allocation.
-- Some operations or configurations need kernel selection, compilation or
-  other preparation. Ordinary matmul does not imply compiling a new kernel
-  on every call.
-- GPU clock speeds can change as the device becomes busy.
+GPU 预热是在测量前运行同一运算几次。当目标是测量重复使用时，预热旨在减少首次运行的影响：
 
-Some setup already happens when the input tensor is created. Warm up with the
-same shapes, dtypes and operation you will measure. Five runs below illustrate
-the pattern; they do not guarantee stable clocks or timings. Measuring the
-first request is a different goal, so retain startup costs when that is what
-matters.
+- CUDA 和相关库可能需要初始化；例如，矩阵运算库可能在第一次调用时加载。
+- 可能需要分配内存块和运算工作空间。
+- 一些运算或配置需要选择内核、编译或其他准备工作。普通矩阵乘法并不意味着每次调用都编译新内核。
+- GPU 的时钟频率可能在设备变忙时变化。
 
-#### A simple matrix-multiplication timer
+创建输入张量时已完成部分准备。使用待测的相同形状、dtype 和运算预热。下方五次运行用于展示这种模式，并不保证时钟频率或耗时稳定。测量首次请求是不同目标，因此当启动成本是关注点时，应保留这些成本。
 
-**CUDA example:** create the inputs, warm up, then time one matrix product.
-All recorded work below uses the same current stream and device.
+<a name="a-simple-matrix-multiplication-timer"></a>
+
+#### 简单的矩阵乘法计时器
+
+**CUDA 示例：** 创建输入、预热，再对一次矩阵乘法计时。下面记录的所有工作使用相同的当前流和设备。
 
 ```python
 import torch  # Load PyTorch.
@@ -1203,99 +1011,77 @@ elapsed_ms = start.elapsed_time(end)  # Read the completed GPU interval in milli
 print(f"GPU time: {elapsed_ms:.2f} ms")  # Display this measurement.
 ```
 
-The first synchronization finishes warm-up. The second makes it safe to read
-the elapsed time. The timer measures the interval between the GPU markers,
-not how long the CPU spends inside **`torch.cuda.synchronize()`**.
+第一次同步完成预热。第二次同步保证可以安全读取经过的时间。计时器测量 GPU 标记间的时间，而非 CPU 在 **`torch.cuda.synchronize()`** 内停留多久。
 
-The diagram follows the timed part only. Read each lane downward: arrows to
-the GPU mean submission; the return arrow means the CPU's wait can finish.
-The shaded GPU area covers the interval between the two timestamps.
-The lanes show an example ordering, not durations or an exact overlap pattern.
+示意图仅追踪计时部分。每条泳道从上到下阅读：指向 GPU 的箭头表示提交；返回箭头意味着 CPU 的等待可以结束。带阴影的 GPU 区域覆盖两个时间戳之间的区间。泳道展示示例顺序，而非耗时或准确的重叠模式。
 
-![CPU submits the work; GPU events mark its timing](reference/diagrams/timing.svg)
+![CPU 提交工作；GPU event 标记其耗时](reference/diagrams/timing.svg)
 
-**`start.record()`** and **`end.record()`** place markers; they do not make the
-CPU wait for GPU completion. **`torch.cuda.synchronize()`** is the explicit CPU
-wait. For a narrower wait, **`end.synchronize()`** waits until the GPU reaches
-that event, rather than waiting for unrelated work across the device.
+**`start.record()`** 与 **`end.record()`** 放置标记；它们不会让 CPU 等待 GPU 完成。**`torch.cuda.synchronize()`** 是显式的 CPU 等待。为了缩小等待范围，**`end.synchronize()`** 等待 GPU 到达该 event，而不是等待整个设备上无关的工作。
 
-#### What does the number include?
+<a name="what-does-the-number-include"></a>
 
-Input creation, warm-up and printing are outside the measured interval.
-The interval can include GPU idle gaps while the CPU submits the work; it is
-not necessarily the sum of kernel execution times. Other GPU activity can
-also affect the result.
+#### 数值包含什么？
 
-One measurement is illustrative. For a steadier comparison, repeat measurements
-with the same shapes, dtypes and computation, and check correctness. You can
-also place several identical calls between the markers and divide the elapsed
-time by the call count to obtain an average.
+创建输入、预热和打印不在测量区间内。区间可能包含 CPU 提交工作期间 GPU 的空闲间隙；不一定等于内核执行时间之和。其他 GPU 活动也可能影响结果。
 
-**Performance connection:** GPU time measures one part of an application.
-Total request latency also includes preparation, transfers and other work.
-Use a wall-clock timer with completion included when that full duration is
-your goal. A timer tells you how long; a profile helps explain why.
+单次测量仅为示范。为了进行更稳定的比较，在相同形状、dtype 与计算下重复测量，并检查正确性。还可在标记之间放置多个相同调用，再将经过时间除以调用次数得到平均值。
 
-### Mental model
+**性能联系：** GPU 时间测量应用的一个部分。总请求延迟还包括准备、传输及其他工作。当目标是完整耗时，应使用包含完成等待的实际时间计时器。计时器告诉你耗时多久，而性能分析帮助解释原因。
 
-Warm up, mark the GPU interval, wait for completion, then read milliseconds.
-CPU submission, GPU execution and CPU waiting are different parts of the flow.
+<a name="mental-model-14"></a>
 
-## 16. torch.compile can combine GPU operations
+### 理解要点
 
-### Objective
+预热、标记 GPU 区间、等待完成，然后读取毫秒数。CPU 提交、GPU 执行、CPU 等待是流程的不同部分。
 
-Explain how **`torch.compile()`** can combine GPU operations, and compare its
-result with ordinary PyTorch execution.
+<a name="16-torchcompile-can-combine-gpu-operations"></a>
 
-### How it works
+## 16. torch.compile 可以合并 GPU 运算
 
-**`torch.compile()`** creates an optimized version of a PyTorch function or
-model. It analyzes tensor operations and generates code for supported parts,
-with the aim of making repeated execution faster. One useful GPU optimization
-is kernel fusion.
+<a name="objective-15"></a>
 
-#### Two operations, potentially one kernel
+### 学习目标
 
-A GPU kernel is a function that runs on the GPU. Kernel fusion combines
-multiple operations into one kernel. Consider these element-wise calculations
-on a CUDA tensor `x`:
+解释 **`torch.compile()`** 如何合并 GPU 运算，并将其结果与普通 PyTorch 执行进行比较。
+
+<a name="how-it-works-15"></a>
+
+### 工作原理
+
+**`torch.compile()`** 创建 PyTorch 函数或模型的优化版本。它分析张量运算并为受支持的部分生成代码，旨在使重复执行更快。一项有用的 GPU 优化是内核融合。
+
+<a name="two-operations-potentially-one-kernel"></a>
+
+#### 两项运算，可能只有一个内核
+
+GPU 内核是在 GPU 上运行的函数。内核融合将多个运算合并为一个内核。考虑 CUDA 张量 `x` 上的这些逐元素计算：
 
 ```python
 a = x * 2  # Multiply every input value by two.
 b = a + 3  # Add three to each multiplied value.
 ```
 
-Ordinary PyTorch execution is called eager execution: operations run as Python
-reaches them. For these two simple CUDA operations, it normally launches two
-kernels:
+普通 PyTorch 执行称为即时执行（eager execution）：当 Python 执行到这些运算时便运行它们。对于这两个简单的 CUDA 运算，通常会启动两个内核：
 
-1. Multiply: read `x`, multiply by 2, and write the intermediate tensor `a`.
-2. Add: read `a`, add 3, and write the output tensor `b`.
+1. 乘法：读取 `x`，乘以 2，并写入中间张量 `a`。
+2. 加法：读取 `a`，加 3，并写入输出张量 `b`。
 
-The intermediate tensor lives in GPU global memory: the main GPU memory used
-for tensor storage. With fusion, one kernel can read `x`, do both calculations
-and write `b`. It avoids storing and rereading a full tensor `a` in global
-memory; temporary values stay inside the calculation.
+中间张量存储在 GPU 全局内存中：即用于张量存储的主要 GPU 内存。使用融合时，一个内核可以读取 `x`、完成两项计算并写入 `b`。这避免在全局内存中保存并重新读取完整张量 `a`；临时值保留在计算内部。
 
-The boxes below show memory and computation; arrows show the flow of values.
-The lower path is a possible fused implementation, not a measured result.
+下方方框展示内存与计算；箭头展示数值流向。下方路径是一种可能的融合实现，而非实测结果。
 
-![Two separate kernels or one fused kernel](reference/diagrams/compilation.svg)
+![两个独立内核或一个融合内核](reference/diagrams/compilation.svg)
 
-Fusion can save one kernel launch and the extra memory traffic for `a`.
-The multiplication and addition still happen. Simply writing `b = x * 2 + 3`
-on one Python line does not fuse them in ordinary eager execution.
+融合可以节省一次内核启动以及 `a` 的额外内存流量。乘法与加法仍会发生。仅将 `b = x * 2 + 3` 写在一行 Python 代码中，并不会在普通即时执行中融合它们。
 
-#### A complete example
+<a name="a-complete-example"></a>
 
-**CUDA example:** running this needs a compatible NVIDIA GPU, CUDA-enabled
-PyTorch and a working compiler backend—the component that generates executable
-code. Reading the example needs no setup.
+#### 完整示例
 
-**`torch.allclose()`** returns `True` when corresponding output values agree
-within numerical tolerances: small allowed differences in floating-point
-results.
+**CUDA 示例：** 运行需要兼容的 NVIDIA GPU、启用 CUDA 的 PyTorch，以及能够正常工作的编译器后端（生成可执行代码的组件）。阅读示例无需设置环境。
+
+当对应输出值在数值容差范围内一致时，**`torch.allclose()`** 返回 `True`；容差是浮点结果允许的微小差异。
 
 ```python
 import torch  # Load PyTorch.
@@ -1312,26 +1098,19 @@ result2 = optimized_function(x)  # Run it; the first call may compile code.
 print(torch.allclose(result1, result2))  # Check agreement for this input; expect True.
 ```
 
-Both versions calculate `x * 2 + 3` and return the same shape as `x`.
-For example, an input value of `4` becomes `11`. The code checks agreement for
-this input; it does not show whether fusion happened or how fast either
-version ran.
+两种版本都计算 `x * 2 + 3` 并返回与 `x` 相同的形状。例如，输入值 `4` 变为 `11`。代码检查该输入上的结果一致性；它没有展示是否发生融合，也没有展示两种版本的运行速度。
 
-#### Compilation takes time too
+<a name="compilation-takes-time-too"></a>
 
-Create the optimized function once and reuse it. The first call can be slow
-because compilation takes time. Later compatible calls can reuse the compiled
-code; changed input shapes or other conditions can trigger compilation again.
+#### 编译也需要时间
 
-**Performance connection:** fewer launches and less intermediate memory traffic
-can help these simple operations, but fusion and speedup are not guaranteed.
-Use lesson 15's warm-up and GPU timing method to compare repeated calls with
-the same inputs, keeping the correctness check outside the timed region.
-Measure first-call latency separately if startup time matters. To confirm the
-kernel count, use a profiler: a tool that records the operations that ran.
+创建优化函数一次并重复使用。由于编译耗时，首次调用可能较慢。后续兼容调用可以复用已编译代码；输入形状或其他条件变化可能再次触发编译。
 
-### Mental model
+**性能联系：** 更少的启动与中间内存流量可能有助于这些简单运算，但不保证融合或加速。使用第 15 课的预热及 GPU 计时方法比较相同输入下的重复调用，将正确性检查留在计时区域外。如果启动时间很重要，则单独测量首次调用延迟。要确认内核数量，使用性能分析器，即记录实际运行运算的工具。
 
-**`torch.compile()`** can reorganize how the same calculation runs. Fusion can
-save launches and intermediate memory traffic; check the result and measure
-the benefit after accounting for compilation time.
+<a name="mental-model-15"></a>
+
+### 理解要点
+
+**`torch.compile()`** 可以重新组织相同计算的运行方式。融合可以节省启动及中间内存流量；检查结果，并在将编译时间纳入考量后测量收益。
+

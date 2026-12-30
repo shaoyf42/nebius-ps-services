@@ -1,28 +1,28 @@
-# Visual plan
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-optimizations/reference/visual-plan.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-The table defines this course's overview diagrams. The
-[visual manifest](visual-manifest.json) links additional detailed diagrams to
-their conceptual lessons. Each figure has an explicit Markdown image marker immediately after its topic-specific explanation inside the declared lesson or lab section,
-with accessible labels, captions, and fit-to-width sizing.
+<a name="visual-plan"></a>
 
-The end-to-end performance-system diagram is inside **How it works** in Lesson 1,
-connecting the introductory CPU preparation, dispatch, transfer, GPU work and
-completion explanation to the limiter model developed later.
+# 可视化计划
 
-| Title | First stage | Second stage | Third stage | Explanation | Lesson | After | Layout | Home |
+该表定义本课程的概览图。 [可视化清单](visual-manifest.json) 将额外详细图与相应概念课程关联。每幅图都在声明的课程或实验部分中，紧跟其主题特定解释之后设置显式 Markdown 图片标记，并具有无障碍标签、说明文字及适应宽度的尺寸。
+
+端到端性能系统图在第 1 课的 **工作原理** 部分中，将介绍中的 CPU 准备、分派、传输、GPU 工作及完成说明与后面建立的限制因素模型联系起来。
+
+| 标题 | 第一阶段 | 第二阶段 | 第三阶段 | 解释 | 课次 | 之后 | 布局 | 位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Causal optimization loop | Freeze baseline | Change one factor | Remeasure and decide | Follow the arrows downward, then return to the baseline for another controlled trial. The workload and correctness contract stay fixed while one factor changes; remeasurement supports a keep, reject or inconclusive decision. | 1 | How it works | cycle | lesson |
-| Profiler evidence funnel | Framework attribution | System timeline | Selected kernel counters | Read downward as an investigation order, narrowing only when the next question needs more detail. Framework events identify operations, the timeline exposes dependencies, and kernel counters explain a selected operation. These are views of execution, not stages the workload passes through. | 3 | How it works | flow | lesson |
-| Asynchronous timing | CPU submits work | GPU executes queued work | Required work completes | Read downward in event order. Submission can finish while device work remains; a CPU timer for the complete operation stops only after the required GPU work finishes. The spacing does not represent duration or prove overlap. | 2 | How it works | timeline | lesson |
-| Launch and fusion | Separate small kernels | Fused computation | Complete application result | Compare the separate and fused implementations, then their application result. Fusion can remove launches and intermediate traffic, but the complete result improves only when those savings exceed added costs. The boxes are comparison topics, not a sequence of kernel execution. | 4 | How it works | comparison | lesson |
-| Input pipeline | Storage and CPU preparation | H2D copy from pinned memory | GPU consumes the batch | Arrows show one batch's dependencies: prepare it, complete its input copy, then consume it. Different batches may overlap with suitable streams, hardware and ownership; this stage map does not itself depict overlap. | 6 | How it works | flow | lesson |
-| Allocator lifetime | Tensor uses storage | Allocator can cache it | Later allocation may reuse it | Read downward through one allocation's lifetime. After the last tensor and asynchronous user release it, eligible storage can remain cached. Reserved bytes include active allocations as well as cached capacity. | 8 | How it works | flow | lesson |
-| Shape and precision | Shape, layout and dtype | Library selects a kernel | Time, memory and error | The arrows connect input properties to implementation selection and its consequences. Padding or casting adds work of its own; a faster selected kernel must still preserve the useful result and repay those costs. | 9 | How it works | flow | lesson |
-| Collective overlap | Backward work | Gradient all-reduce | Exposed communication | Time runs downward in both columns. A ready bucket begins communication before independent backward work ends. Only the unfinished tail then delays the dependent update. Bar lengths are schematic, not measurements. | 12 | How it works | overlap | lesson |
-| Tail diagnosis | Lane divergence | Block or rank skew | Final partial wave | Compare where capacity becomes unused. Divergence affects lanes within a warp, skew affects whole tasks or ranks, and a partial final wave can occur even with equal-duration blocks. Each requires evidence at its own level. | 10 | How it works | comparison | lesson |
-| Library-first decision | Framework or compiler | Maintained library | Narrow custom CUDA gap | Read downward only while an important gap remains. Stop at a maintained option that satisfies the operation and performance contract. The final custom path inherits correctness, coverage and maintenance obligations. | 13 | How it works | flow | lesson |
-| Execution-plan reuse | Warm up and retain buffers | Capture and instantiate | Refresh values and replay | Read downward through preparation and reuse. Warm-up resolves lazy work, capture records an eligible dependency graph, and instantiation prepares an executable plan. Replays reuse its eligible structure and storage addresses while input values may change; replay does not make dependent operations concurrent. | 5 | How it works | flow | lesson |
-| Layout and traffic choices | View: change addressing | Copy: move into new layout | Fusion: avoid intermediates | Compare three mechanisms, not mandatory stages. A view changes strides without moving values; a consumer may require a real layout copy; fusion can keep intermediate values within one kernel. Include the complete producer-to-consumer path before deciding which removes actual traffic. | 7 | How it works | comparison | lesson |
-| GPU fabric topology and peer traffic | GPU A: source or destination | NVLink / NVSwitch path | GPU B: destination or source | Read the bidirectional connectors as possible transfer directions, not simultaneous measured traffic. A→B and B→A are separate cases. Eight GPUs have 8 × 7 = 56 directed pairs; the source and destination never coincide in the peer matrix. | 14 | How it works | topology | lesson |
-| GPU memory over InfiniBand | Host buffer registered to HCA | GPU buffer registered to HCA | HCA transfers over InfiniBand | Compare two memory-registration choices feeding the same network adapter, not a sequence from host memory through GPU memory. The selected path determines the accessible buffer; endpoint validation proves payload correctness, while vendor timing supplies the useful transfer rate. | 15 | How it works | comparison | lesson |
-| Communication ownership and rank timelines | Ranks produce owned values | Compatible collective on every rank | Dependent work waits for completion | Arrows show dependencies for one distributed iteration, not elapsed duration. Independent compute may run while communication is in flight, but a dependent consumer must wait for the required collective result. The last required rank determines completion. | 16 | How it works | flow | lesson |
+| 因果优化循环 | 固定基线 | 改变一个因素 | 重新测量并决策 | 沿箭头向下，然后返回基线进行另一个受控试验。工作负载和正确性契约保持固定，只改变一个因素；重新测量支持保留、拒绝或不确定决策。 | 1 | How it works | cycle | lesson |
+| 性能分析证据漏斗 | 框架归因 | 系统时间线 | 选定内核计数器 | 按调查顺序向下阅读，只在下一问题需要更多细节时缩小范围。框架事件识别操作，时间线揭示依赖，内核计数器解释选定操作。这些是执行视图，不是工作负载经历的阶段。 | 3 | How it works | flow | lesson |
+| 异步计时 | CPU 提交工作 | GPU 执行排队工作 | 必要工作完成 | 按事件顺序向下阅读。提交可能在设备工作仍未完成时结束；完整操作的 CPU 计时器只有在必要 GPU 工作完成后才停止。间距不代表持续时间，也不能证明重叠。 | 2 | How it works | timeline | lesson |
+| 启动与融合 | 独立的小内核 | 融合计算 | 完整应用结果 | 比较独立与融合实现，然后比较其应用结果。融合可移除启动与中间流量，但仅当节省超过增加成本时完整结果才改善。方框是比较主题，而非内核执行顺序。 | 4 | How it works | comparison | lesson |
+| 输入流水线 | 存储与 CPU 准备 | 从页锁定内存进行 H2D 拷贝 | GPU 消费批次 | 箭头显示一个批次的依赖：准备、完成输入拷贝，然后消费。不同批次可以在合适流、硬件及所有权条件下重叠；此阶段图本身未描绘重叠。 | 6 | How it works | flow | lesson |
+| 分配器生命周期 | 张量使用存储 | 分配器可以缓存 | 后续分配可能复用 | 沿一个分配的生命周期向下阅读。最后一个张量及异步使用者释放后，符合条件的存储可保持缓存。已保留字节包括活跃分配和缓存容量。 | 8 | How it works | flow | lesson |
+| 形状与精度 | 形状、布局和 dtype | 库选择内核 | 时间、内存与误差 | 箭头将输入属性连接至实现选择及后果。填充或类型转换增加自身工作；选定的更快内核仍必须保持有用结果并收回这些成本。 | 9 | How it works | flow | lesson |
+| 集合通信重叠 | 反向工作 | 梯度 AllReduce | 暴露通信 | 两列中时间均向下推进。就绪桶在独立反向工作结束前开始通信。此后只有未完成的尾部会延迟依赖更新。条形长度为示意而非测量。 | 12 | How it works | overlap | lesson |
+| 尾部诊断 | 线程通道分歧 | 线程块或 rank 时间偏斜 | 最终部分波次 | 比较容量在哪些位置未被使用。分歧影响线程束中的通道，时间偏斜影响整个任务或 rank，而最终部分波次即使在线程块耗时相等时也可发生。每项都需要各自层次的证据。 | 10 | How it works | comparison | lesson |
+| 库优先决策 | 框架或编译器 | 维护中的库 | 狭窄的自定义 CUDA 缺口 | 仅在仍存在重要缺口时向下阅读。在满足操作与性能契约且有维护支持的选项处停止。最终自定义路径承担正确性、覆盖范围与维护义务。 | 13 | How it works | flow | lesson |
+| 执行计划复用 | 预热并保持缓冲区 | 捕获与实例化 | 更新值并重放 | 沿准备与复用向下阅读。预热解决延迟工作，捕获记录符合条件的依赖图，实例化准备可执行计划。重放复用适用结构和存储地址，而输入值可改变；重放不会使依赖操作并发。 | 5 | How it works | flow | lesson |
+| 布局与流量选择 | 视图：改变寻址 | 拷贝：移至新布局 | 融合：避免中间结果 | 比较三种机制，而非必经阶段。视图改变步幅而不移动值；消费者可能需要真实布局拷贝；融合可以在一个内核内保留中间值。决定哪项移除实际流量前，将完整生产者至消费者路径纳入。 | 7 | How it works | comparison | lesson |
+| GPU 互连拓扑与对等流量 | GPU A：源或目标 | NVLink / NVSwitch 路径 | GPU B：目标或源 | 将双向连接理解为可能的传输方向，而非同时测得的流量。A→B 与 B→A 是独立案例。八块 GPU 具有 8 × 7 = 56 个有方向设备对；对等矩阵中的源与目标绝不重合。 | 14 | How it works | topology | lesson |
+| 通过 InfiniBand 访问 GPU 内存 | 主机缓冲区注册到 HCA | GPU 缓冲区注册到 HCA | HCA 通过 InfiniBand 传输 | 比较向同一网络适配器提供数据的两种内存注册选择，而非从主机内存经过 GPU 内存的序列。选定路径决定可访问的缓冲区；端点验证证明有效载荷正确性，供应商计时提供有用传输速率。 | 15 | How it works | comparison | lesson |
+| 通信所有权与 rank 时间线 | rank 产生其拥有的值 | 每个 rank 执行兼容集合通信 | 依赖工作等待完成 | 箭头表示一次分布式迭代的依赖，而非经过时长。通信在途时独立计算可以运行，但依赖消费者必须等待所需集合通信结果。最后一个必要 rank 决定完成时间。 | 16 | How it works | flow | lesson |
+

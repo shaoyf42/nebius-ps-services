@@ -1,25 +1,26 @@
-# Soperator: A Nebius Slurm cluster running on Kubernetes
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/soperator/README.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-[Read the course](index.html) or [the Markdown lessons](COURSE.md).
+<a name="soperator-a-nebius-slurm-cluster-running-on-kubernetes"></a>
 
-Six lessons introduce Slurm, Soperator's Kubernetes components and the commands
-used to submit and investigate jobs. Worked examples and reading checks explain
-resource requests and the roles of login, controller and worker Pods.
+# Soperator：在 Kubernetes 上运行的 Nebius Slurm 集群
 
-Basic Linux shell knowledge is enough. No cluster, labs or setup are required.
-The HTML includes all teaching and can be saved for offline reading.
+[阅读网页版课程](COURSE.md) 或 [Markdown 课程正文](COURSE.md)。
 
-## Readiness checkpoints
+六课介绍 Slurm、Soperator 在 Kubernetes 上的组件，以及提交和调查作业的命令。示例及阅读检查解释资源申请以及登录、控制器和工作 Pod 的职责。
 
-Before moving on, explain why an accepted batch job may not yet be running,
-why a login shell does not acquire a GPU merely through allocation, and why a
-successful exit alone does not establish application correctness. These are
-useful readiness checks before the GPU courses' practical work.
+具备基础 Linux shell 知识即可。无需集群、实验或准备工作。HTML 包含所有教学内容，也可保存到本地离线阅读。
 
-## Maintain this course
+<a name="readiness-checkpoints"></a>
 
-**For course maintainers.** Edit the Markdown and `reference/course.json`, then
-run the following from the enclosing `courses` directory:
+## 准备情况检查
+
+继续学习前，解释为何已被受理的批处理作业可能仍未运行，为何仅申请资源不会使登录 shell 获得 GPU，以及为何单凭退出成功不能证明应用正确。这些检查有助于为 GPU 实践课程做好准备。
+
+<a name="maintain-this-course"></a>
+
+## 维护本课程
+
+**面向课程维护者。** 修改 Markdown 和 `reference/course.json`，再从上一级 `courses` 目录运行：
 
 ```bash
 python3 tools/build_course_html.py
@@ -27,7 +28,5 @@ python3 tools/validate_all_courses.py
 python3 -m pytest tests/test_text_course.py tests/test_course_catalog.py tests/test_sync_labs.py -q
 ```
 
-Building every course refreshes the shared navigation. The text-only profile
-has its own validator and does not require GPU runtime assets. Keep command
-examples public-safe and distinguish documented syntax from live verification.
-Review publication evidence in [PUBLICATION-REVIEW.md](PUBLICATION-REVIEW.md).
+构建全部课程将刷新共享导航。纯文本配置拥有专用校验器，无需 GPU 运行时资源。确保命令示例适合公开，并区分文档记载的语法与实际验证。发布证据见 [PUBLICATION-REVIEW.md](PUBLICATION-REVIEW.md)。
+

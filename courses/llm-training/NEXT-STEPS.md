@@ -1,100 +1,53 @@
-# Where to Go Next
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-training/NEXT-STEPS.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-These optional directions extend the training
-course without adding required experiments, changing its H100 environment or
-implying production-scale qualification. They include both recent tooling
-and established concepts with evolving implementations. Start with model
-interoperability or numerical recipes; study the distributed topics after
-you can explain the course's checkpoint and parallelism mechanics.
+<a name="where-to-go-next"></a>
 
-Choose one direction and apply the course’s reasoning to a new example.
-Keep its stated scope and qualification limits in your comparison.
+# 下一步学习方向
 
-- **Megatron Bridge and checkpoint interoperability**
+这些可选方向扩展训练课程，但不增加必修实验，不改变 H100 环境，也不意味着已通过生产规模验证。它们包括新近的工具和实现不断发展的成熟概念。先从模型互操作性或数值配方开始；能解释课程中的检查点及并行机制后，再学习分布式主题。
 
-  Megatron Bridge connects Hugging Face model representations with Megatron
-  Core's distributed training representations through checkpoint conversion
-  and training recipes. Moving a model involves more than copying tensor
-  files: configuration, parameter naming and partitioning must preserve the
-  same computation.
-  **Investigate**: Which configuration and numerical checks would demonstrate
-  that a conversion to Megatron and back preserved a model?
-  **Scope**: Evolving NVIDIA tooling; the documentation records a 0.5.0 release
-  on June 22, 2026. Conversion support and memory requirements are model-specific;
-  an available recipe need not fit one or two H100s.
-  [Explore Megatron Bridge](https://docs.nvidia.com/nemo/megatron-bridge/latest/).
+选择一个方向，将课程中的推理方法应用至新的示例。在比较时保持明确的范围与验证限制。
 
-- **Block-scaled low-precision training**
+- **Megatron Bridge 与检查点互操作性**
 
-  A low-precision recipe specifies scaling, rounding and the representations of
-  forward and backward tensors, not just a dtype. Block-scaled formats assign
-  scales to groups of values, introducing additional metadata and layout
-  decisions. This extends the FP8 lesson into the relationship between numerical
-  accuracy, transposition and buffer storage.
-  **Investigate**: Why can transposing a block-scaled tensor require
-  requantization, and which extra buffers belong in the memory budget?
-  **Scope**: Established FP8 foundation with newer formats. Ordinary FP8 paths
-  can target H100; the documented native MXFP8 and NVFP4 training paths target
-  Blackwell. Do not treat those formats as interchangeable H100 settings.
-  [Study Transformer Engine's FP8 and FP4 primer](https://docs.nvidia.com/deeplearning/transformer-engine/user-guide/examples/fp8_primer.html).
+  Megatron Bridge 通过检查点转换和训练配方连接 Hugging Face 模型表示与 Megatron Core 分布式训练表示。迁移模型不仅是复制张量文件：配置、参数命名及划分必须保持相同计算。
+  **研究**：哪些配置和数值检查可以证明转换到 Megatron 并转回之后，模型保持不变？
+  **范围**：不断发展的 NVIDIA 工具；文档记录 2026 年 6 月 22 日发布 0.5.0 版本。转换支持和内存要求因模型而异；可用配方不一定能放入一块或两块 H100。
+  [探索 Megatron Bridge](https://docs.nvidia.com/nemo/megatron-bridge/latest/)。
 
-- **Training resiliency and recovery boundaries**
+- **分块缩放低精度训练**
 
-  Resiliency combines detecting failed or stalled work, preserving recoverable
-  state and restarting from a valid point. It extends checkpoint correctness
-  into an operational question: who detects the failure, coordinates workers
-  and decides which state can be trusted?
-  **Investigate**: How would you distinguish a slow but healthy training step
-  from a hang without repeatedly discarding useful work?
-  **Scope**: Established problem with evolving recovery tooling. Megatron Bridge
-  documents Slurm-only fault-tolerance/preemption integrations and experimental
-  rerun or in-process-restart features. These require independent qualification,
-  not changes to the course's learner-managed scheduler.
-  [Read the training resiliency guide](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/resiliency.html).
+  低精度配方不仅指定数据类型，还指定前向和反向张量的缩放、舍入及表示方式。分块缩放格式为成组数值分配缩放因子，引入额外元数据和布局决策。这将 FP8 课程扩展至数值精确性、转置与缓冲区存储之间的关系。
+  **研究**：为什么转置采用分块缩放的张量可能需要重新量化，哪些额外缓冲区应计入内存预算？
+  **范围**：成熟的 FP8 基础及更新的格式。普通 FP8 路径可面向 H100；文档中的原生 MXFP8 和 NVFP4 训练路径面向 Blackwell。不要将这些格式视为可互换的 H100 设置。
+  [学习 Transformer Engine 的 FP8 与 FP4 入门指南](https://docs.nvidia.com/deeplearning/transformer-engine/user-guide/examples/fp8_primer.html)。
 
-- **DeepEP and specialized expert dispatch**
+- **训练弹性与恢复边界**
 
-  DeepEP provides token-dispatch and combine communication for
-  mixture-of-experts (MoE) models. Replacing a general dispatcher can change
-  communication buffers, routing metadata and overlap while leaving the expert
-  computation conceptually unchanged. The engineering task is to preserve
-  token accounting and training semantics while measuring the complete step.
-  **Investigate**: Which output, gradient and routing checks must remain valid
-  when the dispatcher changes?
-  **Scope**: Evolving implementation. Current upstream requirements include
-  Hopper-compatible hardware and appropriate NVLink/RDMA connectivity. Do not
-  infer support from H100 ownership or a broader integration-page claim; check
-  the exact dispatcher revision and topology.
-  [Read DeepEP's requirements](https://github.com/deepseek-ai/DeepEP) and
-  [NVIDIA's expert-parallel integration guidance](https://docs.nvidia.com/nemo/megatron-bridge/latest/parallelisms.html#deepep-and-hybridep-optimizations).
+  弹性结合检测失败或停滞的工作、保存可恢复状态以及从有效点重启。它将检查点正确性扩展为运维问题：谁检测故障、协调 worker，并决定哪些状态可信？
+  **研究**：如何区分慢但正常的训练步与挂起，而不反复丢弃有效工作？
+  **范围**：成熟问题，恢复工具不断发展。Megatron Bridge 文档介绍仅适用于 Slurm 的容错/抢占集成及实验性的重新运行或进程内重启功能。这些需要独立资格验证，而不是改变本课程由学习者管理的调度器。
+  [阅读训练弹性指南](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/resiliency.html)。
 
-- **Hierarchical context parallelism**
+- **DeepEP 与专用专家分发**
 
-  Hierarchical context parallelism partitions long-context work using different
-  communication patterns within and between GPU groups. It makes network
-  topology part of the execution plan: a fast local group and a slower
-  inter-group link need not use the same exchange strategy.
-  **Investigate**: When would local all-to-all exchange plus inter-group ring
-  communication be preferable to gathering every key/value tensor everywhere?
-  **Scope**: Advanced distributed study with evolving support. Group sizes,
-  sequence divisibility, key/value-head counts and Transformer Engine versions
-  constrain valid configurations. The course's two-rank mechanics lab does not
-  demonstrate production hierarchical scaling.
-  [Study hierarchical context parallelism](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/hierarchical-context-parallel.html).
+  DeepEP 为混合专家（MoE）模型提供 token 分发和合并通信。替换通用分发器会改变通信缓冲区、路由元数据及重叠情况，同时专家计算概念上保持不变。工程任务是在测量完整训练步的同时保持 token 核算和训练语义。
+  **研究**：改变分发器时必须保持哪些输出、梯度及路由检查有效？
+  **范围**：不断发展的实现。当前上游要求包括兼容 Hopper 的硬件及适当的 NVLink/RDMA 连接。不要因拥有 H100 或更广泛集成页面中的声明便推断支持；请检查确切分发器版本和拓扑。
+  [阅读 DeepEP 的要求](https://github.com/deepseek-ai/DeepEP) 与
+  [NVIDIA 的专家并行集成指南](https://docs.nvidia.com/nemo/megatron-bridge/latest/parallelisms.html#deepep-and-hybridep-optimizations)。
 
-- **Hybrid state-space and attention models**
+- **层次化上下文并行**
 
-  A state-space sequence layer summarizes earlier inputs in a state carried
-  from one sequence step to the next. Each new input updates that state and
-  produces an output from it. Mamba uses input-dependent rules to control which
-  information the state retains. Hybrid models combine such layers with
-  attention. Their computation and state requirements differ from those of an
-  all-attention transformer. Studying them
-  tests which activation-memory, recomputation and parallelism assumptions
-  generalize beyond the model used in the labs.
-  **Investigate**: Which stored activations and backward computations change
-  when an attention layer is replaced by a state-space layer?
-  **Scope**: Evolving model recipes, not an equivalent-computation optimization.
-  Changing architecture requires suitable weights or training, and model-specific
-  kernels and parallelism support. No single-H100 fit is implied.
-  [Explore NVIDIA's Nemotron 3 Nano hybrid-architecture guide](https://docs.nvidia.com/nemo/megatron-bridge/latest/models/nemotron/nemotron3-nano.html).
+  层次化上下文并行在 GPU 组内和组间使用不同通信模式来划分长上下文工作。它将网络拓扑纳入执行计划：快速本地组和较慢的组间链路不必采用相同交换策略。
+  **研究**：何时组内 All-to-All 交换加上组间环形通信比在各处汇集所有键/值张量更合适？
+  **范围**：支持能力不断发展的高级分布式研究。组大小、序列整除性、键/值头数及 Transformer Engine 版本限制有效配置。本课程的双 rank 机制实验不能展示生产级层次扩展。
+  [学习层次化上下文并行](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/hierarchical-context-parallel.html)。
+
+- **混合状态空间与注意力模型**
+
+  状态空间序列层在由一个序列步传递到下一个序列步的状态中概括此前输入。每个新输入更新该状态并从中产生输出。Mamba 使用依赖输入的规则控制状态保留的信息。混合模型将这些层与注意力结合。其计算和状态要求不同于全注意力 Transformer。考察它们可检验哪些有关激活值内存、重计算和并行的假设能推广至实验中的模型之外。
+  **研究**：当状态空间层替换注意力层时，哪些保存的激活值及反向计算会发生变化？
+  **范围**：不断发展的模型配方，并非等价计算优化。改变架构需要适合的权重或训练，以及模型专用内核与并行支持。不意味着一块 H100 足以容纳模型。
+  [探索 NVIDIA 的 Nemotron 3 Nano 混合架构指南](https://docs.nvidia.com/nemo/megatron-bridge/latest/models/nemotron/nemotron3-nano.html)。
+

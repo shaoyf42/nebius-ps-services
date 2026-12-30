@@ -1,8 +1,14 @@
-# Lab 06: Compare copy engines and SM peer traffic
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/advanced-gpu-communication/reference/labs/06_nvlink_bandwidth.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-NVLink carries peer GPU traffic; NVSwitch connects the eight GPUs within this worker. In this experiment you will measure a baseline, inspect the evidence, and change one control while keeping useful work fixed.
+<a name="lab-06-compare-copy-engines-and-sm-peer-traffic"></a>
 
-## Run
+# 实验 06：比较复制引擎和 SM 的对等通信流量
+
+NVLink 承载 GPU 间的对等通信流量；NVSwitch 连接此工作节点内的八块 GPU。在本实验中，你将测量基线、检查证据，并在保持有效工作量不变的情况下改变一个控制项。
+
+<a name="run"></a>
+
+## 运行
 
 ```bash
 # Normal execution
@@ -12,11 +18,14 @@ sbatch slurm/06_nvlink_bandwidth.sbatch --workload small --engine ce
 sbatch slurm/06_nvlink_bandwidth.sbatch --workload small --engine ce --profiler all
 ```
 
-## Check your results
+<a name="check-your-results"></a>
+
+## 检查结果
 
 ```bash
 sacct -j <JOB_ID> --format=JobID,State,ExitCode
 cat results/06_nvlink_bandwidth/jobs/<JOB_ID>/result.json
 ```
 
-Check all 56 directed peer paths, and interpret bandwidth within this one-node copy-engine or SM-copy experiment.
+检查全部 56 条有向对等路径，并在此次单节点复制引擎或 SM 复制实验的范围内解释带宽。
+

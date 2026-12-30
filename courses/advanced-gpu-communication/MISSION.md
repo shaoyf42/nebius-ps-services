@@ -1,7 +1,12 @@
-# Course mission
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/advanced-gpu-communication/MISSION.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Train an engineer to distinguish an overloaded GPU from a stalled communication path, quantify the exposed communication cost, and select a justified change for a fixed workload. Training work emphasizes useful tokens per second and the collective tail. Inference work emphasizes first-token latency, streamed delivery and requests meeting latency objectives.
+<a name="course-mission"></a>
 
-Completion means a reproducible causal report: matching baseline and candidate artifacts, numerical or delivery validity, selected dashboard generation, topology and software identity, relevant rank/server traces, one changed control and a bounded decision. Neither a faster synthetic test nor a configuration flag proves production improvement.
+# 课程使命
 
-The course owns distributed practical work. The five GPU foundations courses retain conceptual teaching and local exercises; the Soperator introduction supplies Slurm vocabulary. Provisioning and queue time are excluded from the 64-hour guided estimate. Independent experiments and production convergence studies require additional time.
+培养工程师区分 GPU 过载与通信路径停滞、量化未被重叠隐藏的通信成本，并为固定工作负载选择有依据的调整方案的能力。训练侧重每秒有效 token 数和集合通信尾部耗时；推理侧重首 token 延迟、流式交付以及满足延迟目标的请求。
+
+完成课程意味着提供可复现的因果分析报告：匹配的基线与候选方案产物、数值或交付有效性、所选仪表盘的生成结果、拓扑与软件身份、相关 rank/服务器跟踪记录、唯一改变的控制变量，以及有明确适用范围的决策。更快的合成测试或配置开关都不能证明生产环境得到改善。
+
+本课程承担分布式实践。五门 GPU 基础课程保留概念教学和本地练习；Soperator 入门课程提供 Slurm 相关术语。64 小时的引导式学习时间估算不包括资源准备与排队时间。独立实验与生产环境收敛研究需要额外时间。
+

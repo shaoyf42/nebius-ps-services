@@ -1,136 +1,79 @@
-# Lab mechanisms and evidence
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/llm-inference/reference/lab-mechanisms.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-## Lab 27: watch physical KV blocks change ownership
+<a name="lab-mechanisms-and-evidence"></a>
 
-Objective: explain allocation, growth, completion and recycling using stable
-block identities. The [paged-KV lab](../labs/27_paged_kv.py) models a pool of
-physical blocks and a logical block table per request. It does not allocate
-real engine KV tensors, share prefixes, move data between devices, or benchmark
-an attention kernel. This small model makes ownership visible before a live
-engine hides it behind optimized metadata.
+# 实验机制与证据
 
-### Worked lifecycle
+<a name="lab-27-watch-physical-kv-blocks-change-ownership"></a>
 
-Run the smoke lab with `--block-tokens 16 --total-blocks 4`. Each block stores
-16 token positions for one request's modeled KV allocation. A 17-token request
-needs two blocks: 32 reserved positions, 17 useful positions, 15 unused tail
-positions. Only the final partial block creates internal waste in this model.
+## 实验 27：观察物理 KV 块所有权变化
 
-| Event | Request A | Request B | Request C | Free physical IDs |
+目标：使用稳定的块身份解释分配、增长、完成与循环利用。[分页 KV 实验](../labs/27_paged_kv.py)对物理块池及每个请求的逻辑块表建模。它不分配真实引擎 KV 张量、不共享前缀、不在设备间移动数据，也不测试注意力算子内核性能。在实时引擎用优化后的元数据隐藏所有权之前，这个小模型使所有权清晰可见。
+
+<a name="worked-lifecycle"></a>
+
+### 生命周期示例
+
+使用 `--block-tokens 16 --total-blocks 4` 运行冒烟实验。每块为一个请求的建模 KV 分配保存 16 个 token 位置。17-token 请求需要两个块：32 个预留位置、17 个有用位置、15 个未使用的尾部位置。在本模型中，仅最后一个部分填充的块造成内部浪费。
+
+| 事件 | 请求 A | 请求 B | 请求 C | 空闲物理 ID |
 | --- | --- | --- | --- | --- |
-| Empty pool | — | — | — | 0,1,2,3 |
-| Admit A with 16 tokens | [0] | — | — | 1,2,3 |
-| Admit B with 17 tokens | [0] | [1,2] | — | 3 |
-| Grow A to 17 tokens | [0,3] | [1,2] | — | None |
-| Reject B growth to 65 tokens | [0,3] | [1,2] | — | None |
-| A completes | — | [1,2] | — | 0,3 |
-| Admit C with 17 tokens | — | [1,2] | [0,3] | None |
+| 空池 | — | — | — | 0,1,2,3 |
+| 接纳含 16 个 token 的 A | [0] | — | — | 1,2,3 |
+| 接纳含 17 个 token 的 B | [0] | [1,2] | — | 3 |
+| A 增长到 17 个 token | [0,3] | [1,2] | — | 无 |
+| 拒绝 B 增长到 65 个 token | [0,3] | [1,2] | — | 无 |
+| A 完成 | — | [1,2] | — | 0,3 |
+| 接纳含 17 个 token 的 C | — | [1,2] | [0,3] | 无 |
 
-A's first physical block remains 0 when it grows. Its second logical block
-maps to physical block 3; physical adjacency is unnecessary. On completion,
-both blocks return to the free list. C subsequently receives those exact IDs,
-while B's mapping remains unchanged. This proves recycling more strongly than
-comparing two unrelated totals of free capacity.
+增长时 A 的第一个物理块仍是 0。其第二个逻辑块映射到物理块 3；不要求物理相邻。完成时两个块都返回空闲列表。随后 C 收到这些准确的 ID，而 B 的映射保持不变。这比比较两个无关的空闲容量总量更有力地证明了循环利用。
 
-1. Predict each row before running the lab through the
-   [single-GPU smoke procedure](cluster-smoke-test.md).
-2. Follow `lifecycle_events` in the result. Check ownership uniqueness and
-   that used IDs plus free IDs always partition the configured pool.
-3. Inspect the deliberately rejected growth. The length, existing table and
-   free list must all remain unchanged; partial mutation would leak capacity
-   or leave a request claiming tokens it cannot store.
-4. Repeat with another positive block size and at least four total blocks.
-   Explain how rounding waste changes. The demand worksheet for lengths
-   31,65,127,9 remains a separate arithmetic exercise, not a lifecycle trace.
-5. Inspect live engine memory/cache metrics later; do not treat these Python
-   object counts as measured H100 bytes, allocation overhead, or throughput.
+1. 通过[单 GPU 冒烟流程](cluster-smoke-test.md)运行实验之前，先预测每一行。
+2. 跟踪结果中的 `lifecycle_events`。检查所有权唯一性，并确认已用 ID 加上空闲 ID 始终完整划分配置的内存池。
+3. 检查故意拒绝的增长。长度、现有表及空闲列表必须全部保持不变；部分修改会泄漏容量或使请求声称拥有无法存储的 token。
+4. 使用另一个正的块大小以及至少四个总块重复。解释取整浪费如何变化。长度 31,65,127,9 的需求工作表仍是独立的算术练习，而非生命周期跟踪。
+5. 之后检查真实引擎内存/缓存指标；不要将这些 Python 对象计数视作实测 H100 字节数、分配开销或吞吐量。
 
-Common failure: confusing a request's logical token offset with a physical
-block ID, or allowing two unrelated requests to own one block. Production
-prefix sharing needs reference counts and identity rules not implemented here.
-Review answer: growth appends only needed pages, release returns owned pages,
-and failed reservation is atomic. Paging reduces fixed reservation waste but
-does not remove KV capacity limits.
+常见错误：混淆请求的逻辑 token 偏移与物理块 ID，或允许互不相关的两个请求拥有同一个块。生产环境前缀共享需要本实验未实现的引用计数与身份规则。复习答案：增长只追加所需的页，释放归还所拥有的页，预留失败具有原子性。分页减少固定预留浪费，但不消除 KV 容量限制。
 
-## Lab 28: compare a real policy difference, not two mislabeled chunk sizes
+<a name="lab-28-compare-a-real-policy-difference-not-two-mislabeled-chunk-sizes"></a>
 
-Objective: show why non-preemptible prompt work can delay later requests and
-how chunking creates admission opportunities. The
-[scheduler lab](../labs/28_continuous_batching.py) runs three controlled policies:
-full prefill, 64-token chunks, and a 256-token chunk-size control. Arrivals,
-prompts and outputs are identical. Each dispatch prioritizes ready decode
-tokens before admitting prefill work.
+## 实验 28：比较真实的策略差异，而非两个被错误标记的分块大小
 
-### Understand the model clock
+目标：展示不可抢占的提示词工作为何会延迟后续请求，以及分块如何产生接纳机会。[调度器实验](../labs/28_continuous_batching.py)运行三种受控策略：完整 Prefill、64-token 分块及 256-token 分块大小对照。到达、提示词和输出相同。每次分派优先安排就绪的 Decode token，再接纳 Prefill 工作。
 
-One service quantum supplies 256 abstract token-work units. Prefill and decode
-tokens each cost one unit here. That equality is a teaching simplification:
-real prefill and decode have different shape, memory and compute costs.
-Ordinary chunked dispatches have at most 256 units and last one quantum.
-A full prompt larger than that is admitted alone and runs without interruption
-for `ceil(prompt_tokens / 256)` quanta. Arrivals during any dispatch wait until
-it ends. Tokens become visible at the end, not the beginning, of a dispatch.
+<a name="understand-the-model-clock"></a>
 
-Given request A with 2048 prompt tokens arriving at time zero and request B
-with one prompt token arriving at time one, full prefill occupies time 0–8.
-B cannot be admitted while it runs. Under 64-token chunking, A processes its
-first chunk during 0–1; B can join at time one and start producing tokens shortly
-after its own prefill. Change only the policy. Expected observation: B's first
-token arrives sooner in modeled time, while A may take more dispatches.
-This does not predict a numerical H100 TTFT improvement.
+### 理解模型时钟
 
-The 256-token control still splits a 2048-token prompt into eight chunks. It
-is therefore chunked, not unchunked. Likewise, counting a full 2048-token
-prefill as one unit of elapsed time would give it eight times the service
-capacity for free. The lab charges its occupied quanta explicitly.
+一个服务时间量子提供 256 个抽象 token 工作单位。这里 Prefill 与 Decode token 都花费一个单位。此等价是教学简化：真实 Prefill 和 Decode 的形状、内存和计算成本不同。普通分块分派最多包含 256 个单位，持续一个时间量子。大于此规模的完整提示词被单独接纳，并在 `ceil(prompt_tokens / 256)` 个时间量子内不中断运行。任一分派期间到达的请求需等待分派完成。Token 在分派结束时变得可见，而非分派开始时。
 
-1. Run Lab 28 and inspect each policy's `trace`: start/end, work units, prefill
-   by request, decode requests, and active request IDs.
-2. Sum scheduled work and verify `sum(prompts) + sum(outputs)` and complete
-   request counts for all policies. A policy cannot win by dropping work.
-3. Compare arrival-relative first-token latencies, not just absolute timestamps.
-   A late arrival naturally has a later completion time even without queueing.
-4. Explain the maximum contiguous scheduling interval and the chunk-size
-   control. Request-order prefill selection is simple, not a production fairness
-   algorithm; short requests can wait behind earlier requests.
-5. Run `slurm/34_policy_equivalence_client.sbatch` only in the qualified serving
-   environment to measure actual TTFT, ITL, throughput, quality and memory, using Lesson 7's tool-specific metric definitions.
-   Its independent server restarts and at least three trials per policy are
-   separate evidence from these deterministic mechanics.
+给定请求 A 在时间零到达且含 2048 个提示词 token，请求 B 在时间一到达且含一个提示词 token，完整 Prefill 占用时间 0–8。其运行时 B 无法被接纳。采用 64-token 分块时，A 在 0–1 期间处理其首个分块；B 可以在时间一进入，并在自身 Prefill 后不久开始生成 token。只改变策略。预期观测：B 的首 token 在建模时间中更早到达，而 A 可能需要更多分派。这不是 H100 TTFT 数值改善的预测。
 
-See the official [vLLM optimization guide](https://docs.vllm.ai/en/v0.28.0/configuration/optimization/)
-for the pinned engine's scheduling controls. This simulator is not a replica
-of vLLM's scheduler or a replacement for that live A/B experiment.
+256-token 对照仍将 2048-token 提示词拆分为 8 个分块。因此它是分块的而不是未分块的。同理，将完整的 2048-token Prefill 计作一个时间单位，会使其免费获得 8 倍服务容量。实验明确计入其占用的时间量子。
 
-Review answer: conserve work and offered arrivals, charge occupied service,
-and separate policy mechanics from measured latency. Smaller chunks create more
-decision points but can sacrifice batching efficiency and add real launch and
-scheduler overhead, neither of which is priced by this model.
+1. 运行实验 28，检查各策略的 `trace`：开始/结束、工作单位、各请求的 Prefill、Decode 请求及活跃请求 ID。
+2. 对调度工作求和，验证所有策略的 `sum(prompts) + sum(outputs)` 和完成请求数量。策略不能通过丢弃工作获胜。
+3. 比较相对于到达的首 token 延迟，而非仅绝对时间戳。即使没有排队，较晚到达自然也会较晚完成。
+4. 解释最大连续调度区间及分块大小对照。按请求顺序选择 Prefill 是简单策略，并非生产公平性算法；短请求可能在较早请求后面等待。
+5. 仅在经过验证的服务环境中运行 `slurm/34_policy_equivalence_client.sbatch`，使用第 7 课中特定工具的指标定义，度量实际 TTFT、ITL、吞吐量、质量和内存。其独立服务器重启及每个策略至少三次试验，是独立于这些确定性机制的证据。
 
-## Keep mechanics, serving and diagnostics separate
+参见官方 [vLLM 优化指南](https://docs.vllm.ai/en/v0.28.0/configuration/optimization/)，了解固定版本引擎的调度控制。此模拟器不是 vLLM 调度器的复制品，也不是该真实 A/B 实验的替代品。
 
-- Lab 15's streaming client measures closed-loop request latency and requests/s;
-  it does not establish open-loop overload, token throughput or SLO goodput.
-  Its optional AIPerf experiment has separate native exports.
-- Labs 33–34 put greedy-equivalence evidence on their dashboards; latency and
-  throughput come from native AIPerf exports. Lab 34 compares three fresh-server
-  correctness probes and three trials per policy in counterbalanced order.
-- Labs 20 and 34 hold batch-invariant execution and `TRITON_ATTN` fixed. Lab 34
-  also fixes eager mode; keep the exact-output gate and do not generalize to
-  compiled serving performance.
-- Lab 30 requires a nonempty text response, not just a healthy endpoint. Its
-  launcher owns startup, the bounded probe and cleanup.
-- Lab 36 is a CPU cache-retention model: it measures neither TTFT nor storage
-  throughput and does not qualify GPU Direct Storage.
-- Lab 32's capstone accepts three independent unprofiled mechanics trials with
-  matching environments; it makes no serving claim.
+复习答案：保持工作量及给定到达量守恒，计入占用的服务，并将策略机制与实测延迟区分开。更小的分块会产生更多决策点，却可能牺牲组批效率，并增加真实的启动和调度器开销；此模型没有对这些成本计价。
 
-Compute captures in Labs 09, 17 and 23 cover a selected first-invocation matrix
-operation, not the whole decode or speculative path. Lab 10's diagnostic
-`--in-process` mode places engine work in its NVTX range; use the normal engine
-process mode for clean throughput comparisons. Its Compute job requests extra
-host memory for kernel replay while keeping the GPU count and workload fixed.
+<a name="keep-mechanics-serving-and-diagnostics-separate"></a>
 
-For the chunked-prefill campaign, inspect request activity in every policy's
-server report. Captures begin after readiness and end after the trial; the
-existence of a report alone does not prove it contains the measured requests.
+## 保持机制、服务和诊断相互独立
+
+- 实验 15 的流式客户端度量闭环请求延迟及 requests/s；并不能证明开环过载、token 吞吐量或 SLO 有效吞吐量。可选 AIPerf 实验有独立的原生导出结果。
+- 实验 33–34 在仪表板上呈现贪心等效性证据；延迟与吞吐量来自原生 AIPerf 导出。实验 34 比较每种策略三次全新服务器正确性探测和三次试验，并均衡顺序。
+- 实验 20 和 34 固定批次不变执行和 `TRITON_ATTN`。实验 34 还固定 eager 模式；保留精确输出门槛，不要将结论泛化到编译服务性能。
+- 实验 30 要求非空文本响应，而不仅是端点健康。其启动器负责启动、有界探测及清理。
+- 实验 36 是 CPU 缓存保留模型：既不度量 TTFT，也不度量存储吞吐量，且不验证 GPU Direct Storage。
+- 实验 32 的综合项目接受三次独立、不进行性能剖析、环境一致的机制试验；不提出服务结论。
+
+实验 09、17 和 23 中的 Compute 捕获覆盖选定的首次调用矩阵运算，而非整个 Decode 或推测路径。实验 10 的诊断 `--in-process` 模式将引擎工作放在其 NVTX 范围内；使用正常引擎进程模式进行干净的吞吐量比较。其 Compute 任务要求额外主机内存进行算子内核重放，同时保持 GPU 数量和工作负载固定。
+
+对于分块 Prefill 测试活动，检查每种策略服务器报告中的请求活动。捕获在就绪后开始，在试验后结束；仅有报告存在不能证明它包含实测请求。
+

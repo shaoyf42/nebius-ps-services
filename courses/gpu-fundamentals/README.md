@@ -1,62 +1,65 @@
-# GPU Fundamentals
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-fundamentals/README.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-[Read the course](index.html) · Estimated guided time: **21 hours**.
+<a name="gpu-fundamentals"></a>
 
-Build a mental model of GPU execution, memory, precision and communication.
-Read [GPU Performance Tools](../gpu-performance-tools/index.html) and
-[PyTorch for GPU Performance Engineering](../pytorch-gpu-performance-engineering/index.html)
-first; basic Python and Linux knowledge are enough to begin.
+# GPU 基础
 
-## Learning route
+[阅读课程](COURSE.md) · 预计指导学习时间：**21 小时**。
 
-Follow the lessons in order: CPU/GPU cooperation and timing, the software and
-execution stack, memory and occupancy, then access patterns, precision,
-roofline and read-only health. Lab numbers identify files, not execution order.
+建立 GPU 执行、内存、精度与通信的心智模型。
+首先阅读 [GPU 性能工具](../gpu-performance-tools/COURSE.md) 和
+[面向 GPU 性能工程的 PyTorch](../pytorch-gpu-performance-engineering/COURSE.md)；
+掌握基础 Python 和 Linux 知识即可开始。
 
-- After Lesson 3, explain the CPU-to-device path and a trustworthy timer.
-- After Lesson 7, distinguish memory layout, active lanes and block residency.
-- After Lesson 10, derive a roofline bound before comparing measurements.
+<a name="learning-route"></a>
 
-## Before the first lab
+## 学习路线
 
-Use one full, non-MIG H100 per local lab. A qualified advanced cluster can
-also provide these one-GPU allocations. Follow the
-[Lab Guide](../lab-guide.html#lab-preparation), check
-[Versions and environment](VERSIONS.md), then run from this course directory.
-Complete Lab 10 successfully before submitting Lab 01:
+依次学习 CPU/GPU 协作和计时、软件栈和执行栈、内存与占用率，再学习访问模式、精度、Roofline 和只读健康检查。实验编号用于识别文件，而非执行顺序。
+
+- 第 3 课后，解释 CPU 到设备的路径和可信的计时器。
+- 第 7 课后，区分内存布局、活动通道和线程块驻留。
+- 第 10 课后，先推导 Roofline 上界，再比较测量值。
+
+<a name="before-the-first-lab"></a>
+
+## 首次实验之前
+
+每个本地实验使用一张完整的非 MIG H100。符合条件的高级集群也可提供这种单 GPU 分配。遵循[实验指南](../README.md#lab-preparation)，查看[版本与环境](VERSIONS.md)，然后从本课程目录运行。
+成功完成实验 10 后，再提交实验 01：
 
 ```bash
 sbatch slurm/10_compatibility_stack.sbatch --workload small
 sbatch slurm/01_cpu_gpu_crossover.sbatch --workload small
 ```
 
-For Lab 01 diagnostics, add `--profiler all` to run Systems followed by Compute.
-Check both stage statuses and report paths in the exact job's `result.json`;
-profiled timings are diagnostic and do not replace the normal benchmark.
+实验 01 诊断时，添加 `--profiler all` 先运行 Systems，再运行 Compute。
+在准确对应的作业 `result.json` 中检查两个阶段的状态和报告路径；
+性能分析期间的计时用于诊断，不能代替普通基准测试。
 
-After reading through Lesson 12, complete
-[Advanced Lab 02](../advanced-gpu-communication/reference/labs/02_collective_readiness.md),
-check its placement and correctness results, then run
-[Advanced Lab 08](../advanced-gpu-communication/reference/labs/08_distributed_collectives.md).
-This assignment requires shared preparation and the advanced course's qualified
-sixteen-H100 fabric; two one-GPU TCP workers do not qualify that path.
-Optimization, a training or inference specialization, and Advanced Labs 01 and
-03–07 are not prerequisites for these two labs. Return here afterward to complete
-Fundamentals.
+阅读第 12 课后，完成
+[高级实验 02](../advanced-gpu-communication/reference/labs/02_collective_readiness.md)，
+检查其放置和正确性结果，再运行
+[高级实验 08](../advanced-gpu-communication/reference/labs/08_distributed_collectives.md)。
+本任务要求共享准备以及高级课程符合条件的十六张 H100 互联结构；两个单 GPU TCP 工作节点不满足该路径要求。
+优化课程、训练或推理专项课程，以及高级实验 01 和 03–07 都不是这两个实验的前置条件。之后回到这里完成基础课程。
 
-## Completion
+<a name="completion"></a>
 
-Complete the local labs with their correctness checks. Explain a measured
-result using timing, hardware and health evidence, keeping observation,
-inference and unverified hypothesis separate.
+## 完成标准
 
-Use [Where to Go Next](NEXT-STEPS.md) for optional reading after the core route.
+完成本地实验及其正确性检查。结合计时、硬件和健康证据解释测量结果，区分观察、推断和未经验证的假设。
 
-## Reference guides
+核心路线之后，可使用[下一步学什么](NEXT-STEPS.md)进行可选阅读。
 
-- [Versions and environment](VERSIONS.md): runtime identities and qualification limits.
-- [Readiness checks](reference/cluster-smoke-test.md): checks before interpreting results.
-- [Lab mechanisms and evidence](reference/lab-mechanisms.md): worked interpretation and scope.
-- [Benchmark worksheet](reference/benchmark-record.md): compare equivalent work.
-- [Evidence and privacy](reference/evidence-security.md): retain raw results privately and share sanitized summaries.
-- [Glossary](GLOSSARY.md): terms used throughout the course.
+<a name="reference-guides"></a>
+
+## 参考指南
+
+- [版本与环境](VERSIONS.md)：运行时标识和认证范围。
+- [就绪检查](reference/cluster-smoke-test.md)：解读结果前的检查。
+- [实验机制与证据](reference/lab-mechanisms.md)：解读示例和范围。
+- [基准测试记录表](reference/benchmark-record.md)：比较等量工作。
+- [证据与隐私](reference/evidence-security.md)：私下保存原始结果并共享脱敏摘要。
+- [术语表](GLOSSARY.md)：贯穿课程的术语。
+

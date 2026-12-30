@@ -1,61 +1,57 @@
-# Benchmark record
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-optimizations/reference/benchmark-record.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Record the immutable workload, correctness criterion, independent variable,
-software and H100 environment, timer boundary, warm-up, raw sample summary,
-memory, profiler evidence, observation, inference, and keep/reject decision.
+<a name="benchmark-record"></a>
 
-Microbenchmarks must use CUDA events and an end-to-end wall-time check.
-Distributed trials must include per-rank work, topology, message volume, and
-exposed communication. Never publish one best sample as the result.
+# 基准测试记录
 
-## Comparison worksheet
+记录不可变工作负载、正确性标准、自变量、软件与 H100 环境、计时边界、预热、原始样本概要、内存、性能分析器证据、观测、推断及保留/拒绝决策。
 
-Copy this worksheet into the private experiment record before changing one
-factor. Fill both columns for equivalent work; mark unavailable evidence
-explicitly. Retain raw artifacts privately and publish only separately reviewed
-aggregates following [evidence-security.md](evidence-security.md).
+微基准测试必须使用 CUDA 事件及端到端墙钟时间检查。分布式试验必须包含每 rank 工作量、拓扑、消息数据量及暴露通信。绝不要发布单个最佳样本作为结果。
 
-| Field | Baseline | Candidate / observation |
+<a name="comparison-worksheet"></a>
+
+## 比较工作表
+
+改变一个因素前，将此工作表复制到私有实验记录。对等价工作填写两列；明确标注不可用证据。私下保留原始工件，仅按照 [evidence-security.md](evidence-security.md) 发布经过单独审查的汇总结果。
+
+| 字段 | 基线 | 候选方案 / 观测 |
 | --- | --- | --- |
-| Date and random course run ID (keep artifact location private) | To record | To record |
-| Lab, source/commit identity, exact arguments, single change | To record | To record |
-| H100 SKU, node/rank count, MIG state, topology class (no asset IDs) | To record | To record |
-| Approved environment lock or immutable image; driver/CUDA/framework/NCCL/Slurm versions | To record | To record |
-| Input shapes, layouts, dtype, seeds, batch/workload semantics | To record | To record |
-| Primary metric, timer, included operations, completion condition, correctness/quality tolerances | To record | To record |
-| Warm-up, measured iterations, three independent trial IDs and order | To record | To record |
-| Correctness result and maximum error; missing/non-finite data | To record | To record |
-| Raw timing distribution, minimum, median, p90/p95 and dispersion | To record | To record |
-| Baseline allocated memory, peak allocated/reserved memory, incremental peak | To record | To record |
-| Sanitized profiler observation, selected range/kernel, tool version | To record | To record |
-| Supporting observation and disconfirming control | To record | To record |
-| Decision: keep, reject, or investigate; limitation and next experiment | To record | To record |
-| Suspected limiter and measured critical-path fraction | To record | To record |
-| Exposed collective time, fixed total work, scaling efficiency | To record | To record |
-| Copy-ready gaps, allocation lifetime, compile/capture/replay costs | To record | To record |
-| Labs 19/20 stream mode, slots, batches, work/sink, whole-loop distribution and final-drain correctness; separate timeline overlap and pool capacity | To record | To record |
+| 日期与随机课程运行 ID（工件位置保持私密） | 待记录 | 待记录 |
+| 实验、源码/提交标识、精确参数、单一改动 | 待记录 | 待记录 |
+| H100 SKU、节点/rank 数量、MIG 状态、拓扑类别（无资产 ID） | 待记录 | 待记录 |
+| 已批准环境锁定文件或不可变镜像；驱动/CUDA/框架/NCCL/Slurm 版本 | 待记录 | 待记录 |
+| 输入形状、布局、dtype、随机种子、批次/工作负载语义 | 待记录 | 待记录 |
+| 主要指标、计时器、包含的操作、完成条件、正确性/质量容差 | 待记录 | 待记录 |
+| 预热、测量迭代、三个独立试验 ID 和顺序 | 待记录 | 待记录 |
+| 正确性结果及最大误差；缺失/非有限数据 | 待记录 | 待记录 |
+| 原始计时分布、最小值、中位数、p90/p95 及离散程度 | 待记录 | 待记录 |
+| 基线已分配内存、峰值已分配/已保留内存、增量峰值 | 待记录 | 待记录 |
+| 脱敏性能分析观测、选定范围/内核、工具版本 | 待记录 | 待记录 |
+| 支持观测和证伪对照 | 待记录 | 待记录 |
+| 决策：保留、拒绝或调查；限制及下一实验 | 待记录 | 待记录 |
+| 可疑限制因素与实测关键路径占比 | 待记录 | 待记录 |
+| 暴露集合通信时间、固定总工作量、扩展效率 | 待记录 | 待记录 |
+| 拷贝就绪间隙、分配生命周期、编译/捕获/重放成本 | 待记录 | 待记录 |
+| 实验 19/20：流模式、槽位、批次、工作/接收端、全循环分布与最终排空正确性；单独记录时间线重叠和池容量 | 待记录 | 待记录 |
 
-A faster result is accepted only when its declared correctness, workload,
-timed operations, and environment constraints all hold. Record rejected
-hypotheses and slower candidates; they are useful evidence for the next choice.
+只有在所声明的正确性、工作负载、计时操作和环境约束都满足时，才接受更快结果。记录被否定的假设和较慢的候选方案；它们对下一次选择是有用证据。
 
-## Networking comparison addendum
+<a name="networking-comparison-addendum"></a>
 
-Before a tuning run, record the effective site configuration privately, then
-freeze one profile difference. Record IP interface and RDMA HCA selection
-separately; do not publish their identifying names or raw logs.
+## 网络比较补充表
 
-| Networking evidence | Baseline | Candidate |
+调优运行前私下记录有效站点配置，再固定一项配置差异。分别记录 IP 接口与 RDMA HCA 选择；不要发布其可识别名称或原始日志。
+
+| 网络证据 | 基线 | 候选方案 |
 | --- | --- | --- |
-| Platform capability versus selected transport versus qualified GDR path | To record | To record |
-| Benchmark source, per-node binary hashes, MPI mode, NCCL headers and loaded library | To record | To record |
-| Message bytes, float/sum, buffer mode, rank count, validation enabled | To record | To record |
-| Time unit, algbw, normalized busbw, both incorrect-element counts | To record | To record |
-| Three independent per-size values, median and range across runs | To record | To record |
-| Diagnostic versus timing run, exit status and complete size curve | To record | To record |
-| Single job-local override and unchanged QP splitting/interface policy | To record | To record |
-| Follow-up application time and exposed collective time | To record | To record |
+| 平台能力与选定传输机制及已验证 GDR 路径的区分 | 待记录 | 待记录 |
+| 基准测试源码、各节点二进制哈希、MPI 模式、NCCL 头文件及加载库 | 待记录 | 待记录 |
+| 消息字节、float/sum、缓冲区模式、rank 数量、是否启用验证 | 待记录 | 待记录 |
+| 时间单位、algbw、归一化 busbw、两种错误元素计数 | 待记录 | 待记录 |
+| 各大小的三个独立测量值、跨运行的中位数与范围 | 待记录 | 待记录 |
+| 诊断与计时运行的区分、退出状态及完整大小曲线 | 待记录 | 待记录 |
+| 单一作业局部覆盖设置及保持不变的 QP 拆分/接口策略 | 待记录 | 待记录 |
+| 后续应用时间及暴露集合通信时间 | 待记录 | 待记录 |
 
-A parsed log proves only the validated content. A benchmark run does not prove
-fabric administration, remote binary parity or application benefit. Keep
-negative or inconclusive results and missing evidence visible.
+已解析日志只能证明其已验证内容。基准测试运行不能证明互连网络管理、远端二进制一致性或应用收益。保持负面或不确定结果以及缺失证据可见。
+

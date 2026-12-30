@@ -1,56 +1,22 @@
-# Mission
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/pytorch-gpu-performance-engineering/MISSION.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-Prepare Python-literate engineers to read PyTorch tensor code before GPU
-Fundamentals and performance-optimization labs. Students should identify shapes,
-numeric representation, device placement, data movement, model state and
-completion boundaries without needing prior machine-learning training.
+<a name="mission"></a>
 
-The reading route is estimated at three guided hours. Favor direct definitions,
-original contextual diagrams and short worked examples that each teach one
-relationship. Keep performance connections to a few useful sentences. Remove
-advanced API detours that do not serve the lesson objective; retain the
-conditions needed to read the example correctly. Sixteen lessons include
-focused batching/vectorization and compilation/fusion explanations. The final
-lesson connects element-wise work to possible kernel fusion, output correctness
-and repeated execution after compilation. This is a lessons-only
-course: no labs, Practice sections, exercises, setup, required execution or
-result downloads. CUDA examples are explicitly marked; reading requires no GPU
-or cluster.
+# 课程使命
 
-Use the catalog's shared accessible typography and passive SVG presentation.
-Preserve first-use definitions, readable mobile diagrams, complete canonical
-prose and generated HTML parity. Performance hypotheses are not measurements.
-The official PyTorch documentation supports technical semantics; supplied topic
-material is reference data rather than operational authority.
+帮助具备 Python 基础的工程师在学习 GPU 基础与性能优化实验前能够阅读 PyTorch 张量代码。学生无需先接受机器学习训练，就应能够识别形状、数值表示、设备放置、数据搬运、模型状态和完成边界。
 
-Connect each operation to the GPU work it causes: memory reads and writes,
-arithmetic, launches, transfers or waits. Define memory-bound and compute-bound
-work simply, and distinguish bandwidth from capacity. Use likely bottlenecks
-as hypotheses to measure. Lesson 6 compares layout properties and APIs by their
-copy behavior, including the cost of a copy versus the later work it may help.
+预计引导式阅读耗时 3 小时。优先使用直接的定义、原创的情境示意图，以及分别教授一种关系的简短计算示例。性能联系控制在有用的几句话以内。移除不服务于课程目标的高级 API 旁支，同时保留正确阅读示例所需条件。16 课包含重点讲解批处理/向量化与编译/融合的内容。最后一课将逐元素运算与可能的内核融合、输出正确性以及编译后重复执行联系起来。本课程仅包含课程讲解：没有实验、实践部分、练习、环境设置、必需执行或结果下载。CUDA 示例有明确标记；阅读不需要 GPU 或集群。
 
-Hardware execution details belong to GPU Fundamentals. Profiler commands belong
-to GPU Performance Tools. Measured optimization, distributed training, serving
-and custom kernels belong to their existing courses. No deployment, dependency
-installation or external publication is part of course authoring.
+使用目录通用的无障碍排版及静态 SVG 展示。保留术语首次出现的定义、移动设备上可读的示意图、完整规范正文，以及生成 HTML 的一致性。性能假设并非测量。官方 PyTorch 文档支持技术语义；所提供的主题材料是参考数据，并非执行权限来源。
 
-Every lesson defines the concept before applying it, gives an observable
-objective, and connects it to performance. Define concepts affirmatively through
-what they are and how they work. Introduce terminology before notation and
-explain one operation at a time using a consistent concrete example. Lesson 2
-owns grid, row and column selection; lesson 6 owns layout and inferred reshape
-sizes; lesson 9 owns the linear layer's feature-axis rule and its matrix
-multiplication plus bias, from one input vector to a batch and a full network.
-Use bold monospace
-for actual PyTorch API names; keep example meanings and general concepts plain,
-with ordinary code for example variables and values. Headings and callout labels
-may remain bold. Clarify axis index, size and meaning independently of physical
-storage. Preserve essential reasoning and correctness constraints while removing
-distractions and repeated cautions. Model composition uses built-in modules;
-transfers use a prepared batch; broadcasting uses one matrix-plus-bias example.
-Lesson 13 teaches automatic CUDA memory reuse and practical control of tensor
-lifetimes, using bounded matmul batches without routine cache clearing.
-Lesson 14 makes batch formation explicit and compares a sample loop with
-whole-tensor computation using paired diagrams and code.
-Lesson 15 separates CPU submission, GPU event timestamps and CPU waiting,
-with explicit warm-up and measurement boundaries.
+将各运算与其引起的 GPU 工作联系起来：内存读写、算术、启动、传输或等待。简单定义内存受限及计算受限工作，区分带宽与容量。将潜在瓶颈作为待测假设。第 6 课按复制行为比较布局属性和 API，包括复制的成本与其可能帮助加速的后续工作。
+
+硬件执行细节属于 GPU 基础。性能分析器命令属于 GPU 性能工具。实测优化、分布式训练、服务与自定义内核属于其现有课程。课程编写不包括部署、依赖安装或外部发布。
+
+每一课先定义概念再应用，提供可观察的目标，并将其与性能关联起来。通过说明概念是什么、如何工作来正面定义。先介绍术语再引入记号，使用一致的具体示例一次解释一种运算。第 2 课负责网格、行与列的选择；第 6 课负责布局与推断重塑大小；第 9 课负责线性层的特征轴规则及其矩阵乘法加偏置，从一个输入向量到批次及完整网络。
+实际 PyTorch API 名称使用粗体等宽字体；示例含义和一般概念使用普通文本，变量和值使用普通代码字体。标题和提示标签可保持粗体。独立于物理存储阐明轴索引、大小及含义。在去除干扰和重复提醒的同时保留关键推理与正确性约束。模型组合使用内置模块；传输使用已准备的批次；广播使用一个矩阵加偏置的示例。
+第 13 课讲解自动 CUDA 内存复用与张量生命周期的实用控制，采用范围有限的矩阵乘法批次，不常规清空缓存。
+第 14 课明确展示批次形成，并使用成对示意图与代码将逐样本循环和整张量计算对比。
+第 15 课区分 CPU 提交、GPU event 时间戳和 CPU 等待，并明确预热与测量边界。
+

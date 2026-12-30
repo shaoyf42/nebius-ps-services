@@ -1,94 +1,98 @@
-# Glossary
+> 中文译本（非官方）｜[对应英文原文](https://github.com/nebius/nebius-ps-services/blob/5adb8b405d02ff76437a75143ab371f2dcf06c8f/courses/gpu-fundamentals/GLOSSARY.md)｜Copyright 2025 Nebius B.V.，Apache-2.0。原命令和代码保留，技术细节以原文为准。
 
-- **Arithmetic intensity** — Floating-point operations divided by bytes transferred at a specified memory level. State whether bytes are estimated from the algorithm or measured by a profiler.
-- **BF16** — Bfloat16, a 16-bit floating-point format with a wide exponent range and fewer significand bits than FP32.
-- **Block** — A group of CUDA threads scheduled together on one streaming multiprocessor; a block does not split across SMs.
-- **Coalescing** — Combining warp memory requests into efficient transactions.
-- **Collective** — A coordinated communication operation, such as all-reduce, involving every rank in a specified group.
-- **Compute capability 9.0** — The H100 hardware feature level and resource limits used by these courses; distinct from the CUDA Toolkit version.
-- **Contiguous layout** — A tensor layout whose values follow its declared contiguous memory order, without gaps or rearranged strides.
-- **CPU / host** — The general-purpose processor and its execution environment, responsible for program control and for submitting GPU work.
-- **CPU timer** — A host-side clock used to measure elapsed time; GPU completion must be established before stopping it when timing a complete GPU request.
-- **CTA** — Cooperative thread array, CUDA's architectural term for a thread block.
-- **CUDA Core** — A general arithmetic execution resource used by CUDA workloads; it is not a synonym for a thread.
-- **CUDA event** — A marker recorded in a CUDA stream to track completion or establish dependencies; timing-enabled events also record timestamps for elapsed-time measurement.
-- **CUDA stream** — An ordered sequence of device operations; callers must respect dependencies across streams and buffer lifetimes until completion.
-- **D2H** — Device-to-host transfer; copying data from GPU memory to CPU-accessible memory.
-- **DCGM** — NVIDIA Data Center GPU Manager; provides GPU health and telemetry facilities.
-- **Divergence** — A warp executing different control-flow paths for different active lanes, usually serializing the paths.
-- **DMA** — Direct memory access; transfer hardware moves data without CPU instructions copying each byte.
-- **Dot product** — The sum of products of matching entries in two sequences; matrix multiplication combines one row and one column this way.
-- **ECC** — Error-correcting code; distinguishes corrected memory errors from errors that could not be corrected.
-- **ECN / CNP / PFC** — Explicit congestion notification / congestion notification packet / priority flow control; respectively, congestion marking, sender notification and selected-priority pausing mechanisms used in coordinated network designs.
-- **Eligible warp** — A resident warp whose next instruction is ready to issue; residency alone does not make a warp eligible.
-- **Fabric** — The connected links and switches carrying traffic among endpoints.
-- **FLOP / FLOP/s** — Floating-point operation / floating-point operations per second; a work count and a rate, respectively.
-- **FMA** — Fused multiply-add, a × b + c with one final rounding; conventionally counted as two FLOPs.
-- **FP16** — 16-bit floating point with a smaller exponent range than BF16; numerical range and rounding affect which workloads can use it safely.
-- **FP32** — 32-bit floating point, commonly used for parameters, accumulations and numerical references; storage dtype alone does not identify the arithmetic path.
-- **FP64** — 64-bit floating point, offering greater precision and range at a different storage and hardware-throughput cost.
-- **FP8** — Eight-bit floating-point formats whose range and precision depend on the selected format and scaling recipe.
-- **GEMM** — General matrix multiplication, often expressed as C = alpha × A × B + beta × C.
-- **Global memory** — CUDA device-wide address space for data accessible to threads across blocks, normally backed by HBM and serviced through caches.
-- **GPC** — Graphics processing cluster, also called GPU processing cluster in the Hopper architecture description; a top-level hardware group containing TPCs, with enabled counts varying by H100 product.
-- **GPU / device** — A parallel processor that executes supported kernels; it accelerates suitable workloads, not arbitrary CPU instructions automatically.
-- **GPU-resident tensor** — A tensor whose data is stored in GPU memory, independently of whether a kernel is currently using it.
-- **GPUDirect RDMA** — Supported direct access between a network adapter and GPU memory, avoiding a host payload-staging buffer.
-- **Grid** — All thread blocks launched for one kernel invocation.
-- **H2D** — Host-to-device transfer; copying data from CPU-accessible memory to GPU memory.
-- **HBM** — High-bandwidth memory, the device memory that stores tensors, temporary buffers and other device allocations.
-- **HCA** — Host channel adapter, an RDMA endpoint adapter term; its device name is distinct from an IP-interface name.
-- **ILP** — Instruction-level parallelism; independent instructions within one thread that can make progress without waiting on one another’s results.
-- **InfiniBand** — A switched network architecture supporting RDMA with compatible adapters, links and a subnet manager.
-- **Issued warp** — An eligible warp selected by a scheduler to issue an instruction in the current scheduling opportunity.
-- **JIT** — Just-in-time compilation, such as translating compatible PTX when loading GPU code.
-- **Kernel** — A function launched for parallel execution on the GPU.
-- **L1 / L2 cache** — Hardware-managed storage that can serve repeated accesses with less traffic to lower memory levels; L1 is local to an SM and L2 is shared across SMs.
-- **Lane** — A thread position within a warp, numbered 0–31; positions without a thread in a partial warp are unused.
-- **Latency hiding** — Issuing eligible work from another resident warp while a warp waits for a dependency.
-- **Layout** — The mapping from logical tensor indices to storage addresses.
-- **Local memory** — Thread-private CUDA address space normally backed by device memory; register spills can create local-memory traffic.
-- **MIG** — Multi-Instance GPU, hardware partitioning that exposes isolated GPU instances.
-- **MPS** — Multi-Process Service, NVIDIA software that coordinates work from multiple CUDA processes.
-- **NCCL** — NVIDIA Collective Communications Library, software implementing GPU collectives and point-to-point communication using available topology-aware paths.
-- **NIC** — Network interface controller connecting a host to a network.
-- **Nsight Compute** — A kernel profiler used for selected-kernel metrics, including roofline, traffic, instruction, scheduler, stall, and occupancy evidence.
-- **Nsight Systems** — A system profiler used to inspect the temporal relationship among CPU work, CUDA APIs, kernels, copies, synchronization, NVTX ranges, and communication.
-- **NUMA** — Non-uniform memory access; host-memory cost depends on CPU/socket locality.
-- **NVLink** — A high-bandwidth interconnect between supported GPU endpoints; not a generic server-network configuration switch.
-- **NVSwitch** — Switching hardware connecting endpoints within a supported NVLink fabric; different from an InfiniBand switch.
-- **NVTX** — NVIDIA Tools Extension Library; annotation API for named markers and ranges. Nsight Systems displays these labels; Nsight Compute can use ranges to select GPU work. Annotations neither synchronize nor measure GPU execution by themselves.
-- **Occupancy** — Active (resident) warps per SM relative to its maximum supported active warps. Theoretical occupancy is a resource limit; achieved occupancy is measured during execution.
-- **Pinned memory** — Page-locked host memory that enables efficient DMA and is required for truly asynchronous host-to-device copies in common CUDA paths.
-- **PTX** — Parallel Thread Execution, NVIDIA’s virtual instruction-set representation that a compatible driver can translate.
-- **PyTorch Profiler** — The framework profiler that attributes CPU and CUDA activity, calls, shapes, memory, and stacks to PyTorch operators.
-- **Queue pair (QP)** — Associated send and receive work queues used by an RDMA adapter.
-- **Rank** — The identity of one participating process within a distributed process group.
-- **RDMA** — Remote direct memory access using supported network hardware and registered memory; not assumed by this course.
-- **Register** — Fast storage holding values used by a thread during kernel execution.
-- **Registration** — Establishing the memory region, permissions and mapping that an adapter may use for data transfer.
-- **Relative L2 error** — The Euclidean norm of an output error divided by the reference norm, with a declared convention for a zero reference; distinct from an L2 hardware cache.
-- **Resident thread** — A thread assigned to an SM that keeps its register values and tracks its progress through the kernel. It remains resident while its warp waits for data or its next turn to execute.
-- **RoCE** — RDMA over Converged Ethernet; RoCEv2 carries its transport over UDP/IP on a qualified Ethernet fabric.
-- **Roofline model** — A model that relates attainable work rate to arithmetic intensity, a bandwidth ceiling, and a compute ceiling.
-- **Row remapping / page retirement** — GPU memory reliability mechanisms and associated status; supported fields depend on hardware and driver. Record the status through read-only checks; do not attempt repairs in a lab.
-- **SASS** — The machine instructions executed by a specific NVIDIA GPU architecture.
-- **Shared memory** — Explicitly managed, block-scoped on-chip storage; on H100 its capacity shares a physical resource with L1, so it is not an extra serial cache level.
-- **SIMT** — Single-instruction, multiple-thread execution in which a warp issues an instruction for active lanes.
-- **SM** — Streaming multiprocessor, the GPU unit that schedules warps and contains registers, shared memory, and execution resources.
-- **SMSP** — Streaming multiprocessor subpartition; one of four H100 SM scheduling and execution subdivisions, with a warp scheduler, dispatch resources, register-file partition and associated execution resources.
-- **Stride** — The step in stored elements associated with increasing an index by one along a tensor axis.
-- **Subnet manager** — The operator-owned InfiniBand service responsible for discovering and configuring subnet paths.
-- **Synchronization** — A dependency or wait that ensures required work has completed before dependent work proceeds.
-- **Tail wave** — A final partially filled scheduling wave that leaves resources idle.
-- **Tensor** — An array of numbers with a shape, data type and device placement.
-- **Tensor Core** — Specialized matrix-multiply-accumulate hardware used only when an eligible operation, dtype, shape, and software kernel select it.
-- **Tensor view** — A tensor interpretation that shares underlying storage with another tensor instead of copying its values.
-- **TF32** — TensorFloat-32, a Tensor Core compute mode for selected FP32 matrix operations, not a tensor storage dtype.
-- **Thread-block cluster** — A group of thread blocks guaranteed to be co-scheduled on one GPC, supporting cluster synchronization and distributed shared memory on Hopper.
-- **Tile** — A rectangular piece of a matrix processed as a unit of work; its elements need not map one-to-one to threads.
-- **TPC** — Texture processing cluster; an H100 hardware group containing two SMs within a GPC.
-- **Triton program** — One instance of a Python-authored Triton kernel launched over a grid; it typically processes a tile of logical tensor elements and uses a mask for any out-of-range tail.
-- **Warm-up** — Representative untimed work before measurement to reduce initialization and other first-run effects.
-- **Warp** — 32 CUDA threads scheduled as an execution group on current NVIDIA GPUs covered by this course.
-- **Xid** — An NVIDIA driver error classification that guides investigation; the code alone is not a diagnosis.
+<a name="glossary"></a>
+
+# 术语表
+
+- **算术强度（Arithmetic intensity）** — 浮点运算次数除以在指定内存层次传输的字节数。需说明字节数是从算法估算还是由性能分析工具测得。
+- **BF16** — Bfloat16，一种 16 位浮点格式，指数范围宽，有效数位比 FP32 少。
+- **线程块（Block）** — 在同一个流式多处理器上共同调度的一组 CUDA 线程；线程块不会跨多个 SM 拆分。
+- **合并访问（Coalescing）** — 将线程束的内存请求合并为高效的事务。
+- **集合通信（Collective）** — 协调的通信操作，如 AllReduce，涉及指定组中的每个 rank。
+- **计算能力 9.0（Compute capability 9.0）** — 这些课程使用的 H100 硬件特性级别和资源限制；不同于 CUDA Toolkit 版本。
+- **连续布局（Contiguous layout）** — 张量的值按照声明的连续内存顺序排列，不存在间隙或重排后的步长。
+- **CPU / 主机（host）** — 通用处理器及其执行环境，负责程序控制和提交 GPU 工作。
+- **CPU 计时器（CPU timer）** — 用于测量经过时间的主机侧时钟；测量完整的 GPU 请求时，必须确认 GPU 完成后才能停止计时。
+- **CTA** — 协作线程阵列（Cooperative thread array），CUDA 对线程块的架构术语。
+- **CUDA Core** — CUDA 工作负载使用的通用算术执行资源；不是线程的同义词。
+- **CUDA 事件（CUDA event）** — 在 CUDA 流中记录、用于跟踪完成或建立依赖关系的标记；启用计时的事件也记录时间戳以测量经过时间。
+- **CUDA 流（CUDA stream）** — 有序的设备操作序列；调用者必须遵守跨流依赖以及缓冲区直到工作完成的生命周期。
+- **D2H** — 设备到主机传输；将数据从 GPU 内存复制到 CPU 可访问内存。
+- **DCGM** — NVIDIA 数据中心 GPU 管理器；提供 GPU 健康监控和遥测功能。
+- **分歧（Divergence）** — 线程束的不同活动通道执行不同控制流路径，通常使路径串行执行。
+- **DMA** — 直接内存访问；传输硬件移动数据，而无需 CPU 指令逐字节复制。
+- **点积（Dot product）** — 两个序列中对应元素的乘积之和；矩阵乘法以这种方式组合一行和一列。
+- **ECN / CNP / PFC** — 显式拥塞通知 / 拥塞通知包 / 基于优先级的流量控制；分别为协同网络设计中的拥塞标记、发送端通知与选定优先级暂停机制。
+- **就绪线程束（Eligible warp）** — 下一条指令已可发射的驻留线程束；仅凭驻留不能使线程束就绪。
+- **互联结构（Fabric）** — 承载端点间流量的互连链路和交换机。
+- **FLOP / FLOP/s** — 浮点运算 / 每秒浮点运算次数；分别是工作量和速率。
+- **FMA** — 融合乘加，a × b + c，仅在最后舍入一次；按惯例计为两个 FLOP。
+- **FP16** — 指数范围比 BF16 小的 16 位浮点；数值范围和舍入影响哪些工作负载可安全使用它。
+- **FP32** — 32 位浮点，常用于参数、累加和数值参考；仅凭存储 dtype 无法确定算术路径。
+- **FP64** — 64 位浮点，以不同的存储和硬件吞吐成本提供更高精度与更大范围。
+- **FP8** — 8 位浮点格式，范围和精度取决于选定格式及缩放策略。
+- **GEMM** — 通用矩阵乘法，通常表示为 C = alpha × A × B + beta × C。
+- **全局内存（Global memory）** — CUDA 设备范围内可供不同线程块线程访问数据的地址空间，通常由 HBM 支持并通过缓存提供访问服务。
+- **GPC** — 图形处理集群，在 Hopper 架构描述中也称 GPU 处理集群；包含 TPC 的顶层硬件组，启用数量随 H100 产品而变化。
+- **GPU / 设备（device）** — 执行受支持内核的并行处理器；加速适合的工作负载，而非自动加速任意 CPU 指令。
+- **GPU 驻留张量（GPU-resident tensor）** — 数据存储在 GPU 内存中的张量，不论内核当前是否使用它。
+- **GPUDirect RDMA** — 网络适配器和 GPU 内存之间受支持的直接访问，避免主机有效载荷中转缓冲区。
+- **网格（Grid）** — 一次内核调用所启动的所有线程块。
+- **H2D** — 主机到设备传输；将数据从 CPU 可访问内存复制到 GPU 内存。
+- **HBM** — 高带宽内存，用于存储张量、临时缓冲区和其他设备分配的设备内存。
+- **HCA** — 主机通道适配器，RDMA 端点适配器的术语；其设备名称与 IP 接口名称不同。
+- **ILP** — 指令级并行；同一线程中的独立指令无需等待彼此的结果即可推进。
+- **InfiniBand** — 一种支持 RDMA 的交换式网络架构，使用兼容的适配器、链路和子网管理器。
+- **已发射线程束（Issued warp）** — 当前调度机会中被调度器选中发射指令的就绪线程束。
+- **JIT** — 即时编译，例如加载 GPU 代码时翻译兼容的 PTX。
+- **内核（Kernel）** — 启动后在 GPU 上并行执行的函数。
+- **L1 / L2 缓存（cache）** — 硬件管理的存储，可在减少对下级内存流量的情况下服务重复访问；L1 在 SM 内部，L2 在 SM 之间共享。
+- **通道（Lane）** — 线程在线程束中的位置，编号 0–31；不完整线程束中没有线程的位置未被使用。
+- **延迟隐藏（Latency hiding）** — 当一个线程束等待依赖时，发射来自另一个驻留线程束的就绪工作。
+- **布局（Layout）** — 从张量逻辑索引到存储地址的映射。
+- **局部内存（Local memory）** — 线程私有的 CUDA 地址空间，通常由设备内存支持；寄存器溢出可以产生局部内存流量。
+- **MIG** — 多实例 GPU（Multi-Instance GPU），暴露隔离 GPU 实例的硬件分区机制。
+- **MPS** — 多进程服务（Multi-Process Service），协调多个 CUDA 进程工作的 NVIDIA 软件。
+- **NCCL** — NVIDIA 集合通信库，利用可用且感知拓扑的路径，实现 GPU 集合通信和点对点通信的软件。
+- **NIC** — 网络接口控制器，将主机连接到网络。
+- **Nsight Compute** — 内核性能分析工具，用于选定内核的指标，包括 Roofline、流量、指令、调度器、停顿和占用率证据。
+- **Nsight Systems** — 系统性能分析工具，用于检查 CPU 工作、CUDA API、内核、复制、同步、NVTX 范围和通信的时间关系。
+- **NUMA** — 非统一内存访问；主机内存访问成本取决于 CPU/插槽的局部性。
+- **NVLink** — 受支持 GPU 端点间的高带宽互联；并非通用服务器网络配置开关。
+- **NVSwitch** — 在受支持 NVLink 互联结构内连接端点的交换硬件；不同于 InfiniBand 交换机。
+- **NVTX** — NVIDIA 工具扩展库；提供具名标记与范围的注释 API。Nsight Systems 展示这些标签；Nsight Compute 可用范围选择 GPU 工作。注释本身既不进行同步，也不测量 GPU 执行。
+- **占用率（Occupancy）** — 每个 SM 中活动（驻留）线程束数与其支持的最大活动线程束数的比。理论占用率是资源上限；实测占用率在执行过程中测得。
+- **固定内存（Pinned memory）** — 页锁定主机内存，支持高效 DMA，在常见 CUDA 路径中是真正异步主机到设备复制的必要条件。
+- **PTX** — 并行线程执行（Parallel Thread Execution），兼容驱动可以翻译的 NVIDIA 虚拟指令集表示。
+- **PyTorch Profiler** — 框架性能分析器，将 CPU 和 CUDA 活动、调用、形状、内存及调用栈归属于 PyTorch 算子。
+- **队列对（Queue pair，QP）** — RDMA 适配器使用的一对相关发送和接收工作队列。
+- **Rank** — 分布式进程组中一个参与进程的标识。
+- **RDMA** — 使用受支持网络硬件和已注册内存的远程直接内存访问；本课程不假定具备 RDMA。
+- **寄存器（Register）** — 保存内核执行过程中线程所使用数值的快速存储。
+- **注册（Registration）** — 建立适配器可用于数据传输的内存区域、权限和映射。
+- **相对 L2 误差（Relative L2 error）** — 输出误差的欧几里得范数除以参考范数，需声明零参考值的处理约定；与 L2 硬件缓存不同。
+- **驻留线程（Resident thread）** — 分配到某个 SM 的线程，该 SM 保存其寄存器值并跟踪它在内核中的进度。线程束等待数据或等待下一次执行机会期间仍保持驻留。
+- **RoCE** — 融合以太网上的 RDMA；RoCEv2 在符合条件的以太网互联结构上通过 UDP/IP 承载其传输协议。
+- **Roofline 模型（Roofline model）** — 将可达到的工作速率与算术强度、带宽上限和计算上限关联的模型。
+- **行重映射 / 页退役（Row remapping / page retirement）** — GPU 内存可靠性机制及其关联状态；受支持字段取决于硬件和驱动。通过只读检查记录状态；不要尝试在实验中修复。
+- **SASS** — 特定 NVIDIA GPU 架构执行的机器指令。
+- **共享内存（Shared memory）** — 显式管理、以块为作用域的片上存储；在 H100 上其容量与 L1 共享物理资源，因此不是额外的串行缓存层次。
+- **SIMT** — 单指令多线程执行，线程束为活动通道发射一条指令。
+- **SM** — 流式多处理器，调度线程束并包含寄存器、共享内存与执行资源的 GPU 单元。
+- **SMSP** — 流式多处理器子分区，H100 SM 的四个调度与执行子分区之一，具有线程束调度器、分派资源、寄存器文件分区与相关执行资源。
+- **步长（Stride）** — 沿张量某轴将索引增加 1 时，存储元素上的步进量。
+- **子网管理器（Subnet manager）** — 由运维者管理的 InfiniBand 服务，负责发现和配置子网路径。
+- **同步（Synchronization）** — 确保必要工作完成后依赖工作才能继续的依赖关系或等待。
+- **尾部波次（Tail wave）** — 只填充部分容量的最后一个调度波次，使资源闲置。
+- **张量（Tensor）** — 具有形状、数据类型和设备放置的数值数组。
+- **Tensor Core** — 专用矩阵乘累加硬件，仅在符合条件的操作、dtype、形状和软件内核选择时使用。
+- **张量视图（Tensor view）** — 与另一个张量共享底层存储而非复制其数值的张量解释方式。
+- **TF32** — TensorFloat-32，用于特定 FP32 矩阵运算的 Tensor Core 计算模式，而非张量存储 dtype。
+- **线程块集群（Thread-block cluster）** — 保证在一个 GPC 上共同调度的线程块组，在 Hopper 上支持集群同步与分布式共享内存。
+- **分块（Tile）** — 作为单个工作单元处理的矩阵矩形片段；其中元素不必与线程一一对应。
+- **TPC** — 纹理处理集群；H100 中 GPC 内包含两个 SM 的硬件组。
+- **Triton 程序（Triton program）** — 在网格上启动的、以 Python 编写的 Triton 内核的一个实例；通常处理逻辑张量元素的一个 tile，并对超范围的尾部使用掩码。
+- **预热（Warm-up）** — 测量前运行的、有代表性且不计时的工作，以减少初始化等首次运行影响。
+- **线程束（Warp）** — 在本课程涵盖的当前 NVIDIA GPU 上，作为一个执行组进行调度的 32 个 CUDA 线程。
+- **Xid** — 指引排查的 NVIDIA 驱动错误分类；错误代码本身不是诊断结论。
+
