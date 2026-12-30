@@ -7,7 +7,7 @@
 - 环境：P102-100，SM61，CUDA 12.9，驱动 R580；nvcc C++20，利用已安装的旧版 Nsight Systems 所带的 NVTX3 头文件。
 - 已在真实 P102 单卡通过 9 个完整机制的原生 CUDA small 和 large 实验（01–07、11、12），以及 2 个部分机制（08、09）。08 不具备硬件 cp.async，09 仅运行真实 cuBLAS SGEMM 和 bias/ReLU 基线路径，CUTLASS Sm80 fused epilogue 未执行。
 - 推理 27 分页 KV、28 连续批处理和 36 KV 分层留存的纯 CPU 模型均已在家用机器实测通过，不依赖 PyTorch/GPU。
-- PyTorch CUDA 12.6 的候选版本是 2.14.0+cu126；下载与实际 SM61 kernel 验证尚未完成。不能将 Python 适配候选视为已运行。
+- PyTorch CUDA 12.6 的候选版本是 2.14.0+cu126。2026-12-30：cuDNN 9.10.2.21 已装入隔离环境，但安装器在 nvidia-cusparselt-cu12 0.7.1（287.2 MB）下载时超时（退出码 124），自动回归等待脚本退出码 4，未执行实际 SM61 kernel smoke 或 39 个 Python 小规模候选实验。此为环境下载未完成，不代表 SM61 不兼容；不能将 Python 适配候选视为已运行。
 - 全部 110 个实验 ID 已纳入 catalog：51 个单机或 CPU 核心机制（9 native、36 Python、6 CPU，其中有 3 个原 CPU/另有 3 个提取 CPU 机制），8 个部分机制（2 native、6 Python），12 个**仅在两张卡均空闲且 NCCL 兼容后**尝试的单机双卡机制，39 个暂无本地替代实现。71 个候选源已生成检查，Python 语法通过；不是 71 个实际已通过。
 
 ## 运行方式
