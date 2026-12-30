@@ -173,14 +173,14 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <h3>应用如何到达 GPU</h3>
 <p>跟踪一个批次从存储或输入源出发，在主机 RAM 中进行 CPU 准备，传输至设备内存，经框架分派、排队执行内核，直到输出被消费。CPU 通过 CUDA 软件栈发送启动命令，而传输操作移动数据。启动不会自动重新发送每个张量；已经驻留在设备上的数据可以被后续内核使用。CPU 可能在 GPU 完成之前继续提交工作，因此包围 Python 调用的时间戳不一定表示获得可用结果的耗时。</p>
 <figure class="detail-diagram" id="detail-end-to-end-gpu-performance-system" data-diagram-source="courses/gpu-optimizations/reference/diagrams/end-to-end-gpu-performance-system.svg"><svg viewBox="0 0 1200 650" role="img" aria-labelledby="detail-end-to-end-gpu-performance-system-perf-system-title detail-end-to-end-gpu-performance-system-perf-system-desc">
-<title id="detail-end-to-end-gpu-performance-system-perf-system-title">End-to-end GPU performance system</title>
-<desc id="detail-end-to-end-gpu-performance-system-perf-system-desc">A request or training step moves through input preparation, CPU launch, transfer, GPU kernels, synchronization or communication, and completion. A lower panel maps kernel work to bandwidth and compute ceilings.</desc>
+<title id="detail-end-to-end-gpu-performance-system-perf-system-title">端到端 GPU 性能系统</title>
+<desc id="detail-end-to-end-gpu-performance-system-perf-system-desc">一次请求或训练步经历输入准备、CPU 启动内核、数据传输、GPU 内核执行、同步或通信直至完成。下方区域将内核工作映射到带宽与计算性能上限。</desc>
 <defs>
 <marker id="detail-end-to-end-gpu-performance-system-perf-system-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
 </marker>
 </defs>
-<text x="40" y="45" font-size="20" font-weight="700">Critical-path stages</text>
+<text x="40" y="45" font-size="20" font-weight="700">关键路径阶段</text>
 <g text-anchor="middle">
 <rect x="35" y="80" width="165" height="76" rx="10" fill="#eef5fc" stroke="#245880"/>
 <rect x="235" y="80" width="165" height="76" rx="10" fill="#eef5fc" stroke="#245880"/>
@@ -188,18 +188,18 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="635" y="80" width="165" height="76" rx="10" fill="#e0f0e6" stroke="#206757"/>
 <rect x="835" y="80" width="165" height="76" rx="10" fill="#fff7e7" stroke="#86500e"/>
 <rect x="1035" y="80" width="130" height="76" rx="10" fill="#eee5f5" stroke="#654886"/>
-<text x="117" y="111">input</text>
-<text x="117" y="137" class="diagram-label">CPU / storage</text>
-<text x="317" y="111">dispatch</text>
-<text x="317" y="137" class="diagram-label">Python + launch</text>
-<text x="517" y="111">transfer</text>
-<text x="517" y="137" class="diagram-label">PCIe / fabric</text>
-<text x="717" y="111">GPU kernels</text>
-<text x="717" y="137" class="diagram-label">memory + compute</text>
-<text x="917" y="111">sync / collective</text>
-<text x="917" y="137" class="diagram-label">exposed waits</text>
-<text x="1100" y="111">complete</text>
-<text x="1100" y="137" class="diagram-label">user metric</text>
+<text x="117" y="111">输入</text>
+<text x="117" y="137" class="diagram-label">CPU / 存储</text>
+<text x="317" y="111">下发</text>
+<text x="317" y="137" class="diagram-label">Python + 启动</text>
+<text x="517" y="111">传输</text>
+<text x="517" y="137" class="diagram-label">PCIe / 互连</text>
+<text x="717" y="111">GPU 内核</text>
+<text x="717" y="137" class="diagram-label">内存 + 计算</text>
+<text x="917" y="111">同步 / 集合通信</text>
+<text x="917" y="137" class="diagram-label">未隐藏的等待</text>
+<text x="1100" y="111">完成</text>
+<text x="1100" y="137" class="diagram-label">用户指标</text>
 </g>
 <g stroke="#245880" stroke-width="3" marker-end="url(#detail-end-to-end-gpu-performance-system-perf-system-arr)">
 <line x1="200" y1="118" x2="235" y2="118"/>
@@ -208,26 +208,26 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <line x1="800" y1="118" x2="835" y2="118"/>
 <line x1="1000" y1="118" x2="1035" y2="118"/>
 </g>
-<text x="600" y="205" text-anchor="middle" fill="#52626b">A timeline reveals which stages are exposed, overlapped, serialized, or absent.</text>
-<text x="40" y="275" font-size="20" font-weight="700">Kernel ceiling model</text>
+<text x="600" y="205" text-anchor="middle" fill="#52626b">时间线揭示哪些阶段暴露在关键路径上、相互重叠、串行或并未出现。</text>
+<text x="40" y="275" font-size="20" font-weight="700">内核性能上限模型</text>
 <line x1="135" y1="565" x2="1110" y2="565" stroke="#24343d" stroke-width="3"/>
 <line x1="135" y1="565" x2="135" y2="320" stroke="#24343d" stroke-width="3"/>
 <path d="M165 535 L670 350 H1080" fill="none" stroke="#245880" stroke-width="6"/>
 <circle cx="365" cy="462" r="12" fill="#86500e"/>
 <circle cx="855" cy="350" r="12" fill="#206757"/>
 <circle cx="530" cy="510" r="12" fill="#923c49"/>
-<text x="365" y="500" text-anchor="middle" class="diagram-label">bandwidth-side candidate</text>
-<text x="855" y="390" text-anchor="middle" class="diagram-label">compute-side candidate</text>
-<text x="530" y="540" text-anchor="middle" class="diagram-label">below both: inspect gaps, dependencies, parallelism</text>
-<text x="650" y="620" text-anchor="middle">arithmetic intensity: useful operations per measured byte</text>
-<text x="45" y="450" transform="rotate(-90 45 450)" text-anchor="middle">useful work rate</text>
-<text x="440" y="380" transform="rotate(-20 440 380)" fill="#245880">memory ceiling</text>
-<text x="900" y="330" fill="#245880">compute ceiling</text>
-</svg><figcaption><strong>端到端 GPU 性能系统</strong><p>A request or training step moves through input preparation, CPU launch, transfer, GPU kernels, synchronization or communication, and completion. A lower panel maps kernel work to bandwidth and compute ceilings.</p></figcaption></figure>
+<text x="365" y="500" text-anchor="middle" class="diagram-label">带宽受限的候选</text>
+<text x="855" y="390" text-anchor="middle" class="diagram-label">计算受限的候选</text>
+<text x="530" y="540" text-anchor="middle" class="diagram-label">低于两种上限：检查空隙、依赖与并行度</text>
+<text x="650" y="620" text-anchor="middle">算术强度：每实测字节对应的有效运算量</text>
+<text x="45" y="450" transform="rotate(-90 45 450)" text-anchor="middle">有效工作速率</text>
+<text x="440" y="380" transform="rotate(-20 440 380)" fill="#245880">内存上限</text>
+<text x="900" y="330" fill="#245880">计算上限</text>
+</svg><figcaption><strong>端到端 GPU 性能系统</strong><p>一次请求或训练步经历输入准备、CPU 启动内核、数据传输、GPU 内核执行、同步或通信直至完成。下方区域将内核工作映射到带宽与计算性能上限。</p></figcaption></figure>
 <p>按以下顺序调查：定义期望结果及正确性限制；复现具有代表性的基线；分离 CPU、传输、设备、输入和通信时间；选择一个可能的限制阶段；改变一个因素；重复相同工作；仅在完整结果满足限制且有所改善时接受。时间线在初期往往比详细内核计数器更有用，因为它显示哪些阶段真实暴露在完成路径上。</p>
 <figure class="overview-diagram" id="diagram-1-causal-optimization-loop" data-after="How it works" data-diagram-kind="cycle"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-1-causal-optimization-loop-title diagram-1-causal-optimization-loop-desc">
 <title id="diagram-1-causal-optimization-loop-title">因果优化循环</title>
-<desc id="diagram-1-causal-optimization-loop-desc">沿箭头向下，然后返回基线进行另一个受控试验。工作负载和正确性契约保持固定，只改变一个因素；重新测量支持保留、拒绝或不确定决策。 Diagram concepts: 固定基线; 改变一个因素; 重新测量并决策.</desc>
+<desc id="diagram-1-causal-optimization-loop-desc">沿箭头向下，然后返回基线进行另一个受控试验。工作负载和正确性契约保持固定，只改变一个因素；重新测量支持保留、拒绝或不确定决策。 图示概念：固定基线；改变一个因素；重新测量并决策。</desc>
 <defs><marker id="arrow-1" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">固定基线</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">改变一个因素</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">重新测量并决策</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-1)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-1)"/><path class="arrows" d="M328 355 H345 V65 H328" fill="none" marker-end="url(#arrow-1)"/>
 </svg><figcaption><strong>因果优化循环</strong><p>沿箭头向下，然后返回基线进行另一个受控试验。工作负载和正确性契约保持固定，只改变一个因素；重新测量支持保留、拒绝或不确定决策。</p></figcaption></figure>
@@ -242,8 +242,8 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>只有基线和候选方案执行等价工作时，比较才有意义。形状、dtype、随机种子、序列长度、批次语义和输出容差定义该工作；预热、编译状态、重复次数和环境定义其运行条件。重复采样可显示正常波动；仅取最佳样本会掩盖这种波动。</p>
 <p>首先验证的解释应将某种资源与观察到的延迟联系起来。算术需求可能受计算能力限制；重复传输可能受数据移动限制；缓慢提交可能使设备等待；通信或输入准备可能延迟依赖工作。为便于诊断，本课程将这些延迟归为计算、内存/数据移动、主机/启动、通信或输入/存储限制。这是一种教学分类，并非 NVIDIA 性能分析器的指标名称集合。内存容量回答工作负载能否装下。分歧、布局、碎片化和不均衡描述可能造成这些限制的机制，而不是可以互换的瓶颈名称。</p>
 <figure class="detail-diagram" id="detail-five-primary-gpu-performance-bottleneck-classes" data-diagram-source="courses/gpu-optimizations/reference/diagrams/five-primary-gpu-performance-bottleneck-classes.svg"><svg viewBox="0 0 1150 520" role="img" aria-labelledby="detail-five-primary-gpu-performance-bottleneck-classes-limit-title detail-five-primary-gpu-performance-bottleneck-classes-limit-desc">
-<title id="detail-five-primary-gpu-performance-bottleneck-classes-limit-title">Five primary GPU performance bottleneck classes</title>
-<desc id="detail-five-primary-gpu-performance-bottleneck-classes-limit-desc">This course groups possible bottlenecks into five diagnostic categories. The boxes represent compute, memory/data movement, launch or CPU, communication, and input or storage bottlenecks. A lower band lists cross-cutting mechanisms, while memory capacity is separated as a feasibility constraint.</desc>
+<title id="detail-five-primary-gpu-performance-bottleneck-classes-limit-title">GPU 性能瓶颈的五大类别</title>
+<desc id="detail-five-primary-gpu-performance-bottleneck-classes-limit-desc">本课程将潜在瓶颈归为五类诊断方向。方框分别代表计算、内存或数据搬运、内核启动或 CPU、通信、输入或存储瓶颈。下方列出跨类别的共同机制，并将内存容量作为单独的可行性约束。</desc>
 <g text-anchor="middle">
 <rect x="25" y="70" width="205" height="105" rx="12" fill="#e0f0e6" stroke="#206757"/>
 <rect x="250" y="70" width="205" height="105" rx="12" fill="#e0edfa" stroke="#245880"/>
@@ -251,35 +251,35 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="700" y="70" width="205" height="105" rx="12" fill="#eee5f5" stroke="#654886"/>
 <rect x="925" y="70" width="200" height="105" rx="12" fill="#f9e8eb" stroke="#923c49"/>
 <g font-weight="700">
-<text x="127" y="112">compute</text>
-<text x="352" y="98"><tspan x="352">memory /</tspan><tspan x="352" dy="20">data movement</tspan></text>
-<text x="577" y="112">launch / CPU</text>
-<text x="802" y="112">communication</text>
-<text x="1025" y="105">input / storage</text>
+<text x="127" y="112">计算</text>
+<text x="352" y="98"><tspan x="352">内存 /</tspan><tspan x="352" dy="20">数据搬运</tspan></text>
+<text x="577" y="112">内核启动 / CPU</text>
+<text x="802" y="112">通信</text>
+<text x="1025" y="105">输入 / 存储</text>
 </g>
 <g class="diagram-small">
-<text x="127" y="143">math throughput ceiling</text>
-<text x="352" y="142"><tspan x="352">bandwidth · latency</tspan><tspan x="352" dy="19">· useful bytes</tspan></text>
-<text x="577" y="143">submission gaps + sync</text>
-<text x="802" y="143">exposed rank-to-rank work</text>
-<text x="1025" y="137">data, preprocessing,</text>
-<text x="1025" y="157">weights, checkpoints</text>
+<text x="127" y="143">运算吞吐上限</text>
+<text x="352" y="142"><tspan x="352">带宽 · 延迟</tspan><tspan x="352" dy="19">· 有效字节</tspan></text>
+<text x="577" y="143">下发间隙 + 同步</text>
+<text x="802" y="143">未隐藏的 rank 间工作</text>
+<text x="1025" y="137">数据、预处理、</text>
+<text x="1025" y="157">权重、检查点</text>
 </g>
 <rect x="55" y="235" width="1040" height="105" rx="12" fill="#eef5fc" stroke="#52626b"/>
-<text x="575" y="270" font-weight="700">Cross-cutting mechanisms that refine the diagnosis</text>
-<text x="575" y="305" class="diagram-label">transfers · layout and coalescing · insufficient waves · divergence · synchronization · imbalance · throttling</text>
+<text x="575" y="270" font-weight="700">细化诊断的跨类别机制</text>
+<text x="575" y="305" class="diagram-label">传输 · 布局与合并访问 · 波次不足 · 分支发散 · 同步 · 不均衡 · 降频</text>
 <rect x="250" y="390" width="650" height="80" rx="12" fill="#fff" stroke="#86500e" stroke-width="2"/>
-<text x="575" y="422" font-weight="700">Separate feasibility question: does the workload fit?</text>
-<text x="575" y="451" class="diagram-label">Course categories; use profiler metrics to test each diagnosis.</text>
+<text x="575" y="422" font-weight="700">单独判断可行性：工作负载能装下吗？</text>
+<text x="575" y="451" class="diagram-label">这是教学分类；用性能分析指标验证每项诊断。</text>
 </g>
-</svg><figcaption><strong>GPU 性能的五类主要瓶颈</strong><p>This course groups possible bottlenecks into five diagnostic categories. The boxes represent compute, memory/data movement, launch or CPU, communication, and input or storage bottlenecks. A lower band lists cross-cutting mechanisms, while memory capacity is separated as a feasibility constraint.</p></figcaption></figure>
+</svg><figcaption><strong>GPU 性能的五类主要瓶颈</strong><p>本课程将潜在瓶颈归为五类诊断方向。方框分别代表计算、内存或数据搬运、内核启动或 CPU、通信、输入或存储瓶颈。下方列出跨类别的共同机制，并将内存容量作为单独的可行性约束。</p></figcaption></figure>
 <p>证伪对照是为证明某个解释可能错误而设计的比较。如果输入准备似乎导致 GPU 供给不足，则使用已经驻留于 GPU 的输入重复等价设备工作。如果空闲间隙仍然存在，输入准备本身便不足以解释它们。对照缩小原因范围，却不能代替完整应用测量。</p>
 <p>有用的假设既预测支持证据，也提出能够推翻它的对照。例如，如果输入准备是原因，则从驻留输入开始应消除相关等待。较高的利用率读数或耗时较长的内核本身无法建立这种因果联系。</p>
 <p>阿姆达尔定律限制可能获得的总体收益。若一个阶段占串行延迟的 10%，将其消除后仍剩下其他 90%。总延迟最多下降 10%，最大加速比约为 1.11×。改进较小阶段无法消除其他地方花费的时间。</p>
 <p>多数虚假加速源于改变工作负载、省略必要同步、只预热一个候选方案或接受数值不同的结果。有用的结果还必须对端到端关键路径产生影响。</p>
 <figure class="detail-diagram" id="detail-evidence-driven-optimization-loop" data-diagram-source="courses/gpu-optimizations/reference/diagrams/evidence-driven-optimization-loop.svg"><svg viewBox="0 0 1000 390" role="img" aria-labelledby="detail-evidence-driven-optimization-loop-loop-title detail-evidence-driven-optimization-loop-loop-desc">
-<title id="detail-evidence-driven-optimization-loop-loop-title">Evidence-driven optimization loop</title>
-<desc id="detail-evidence-driven-optimization-loop-loop-desc">Six boxes form a loop from baseline through correctness, timing, classification, one change, and remeasurement.</desc>
+<title id="detail-evidence-driven-optimization-loop-loop-title">证据驱动的优化闭环</title>
+<desc id="detail-evidence-driven-optimization-loop-loop-desc">六个方框构成闭环：建立基线、验证正确性、计时、分类、单项变更、重新测量。</desc>
 <defs>
 <marker id="detail-evidence-driven-optimization-loop-loop-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
@@ -294,12 +294,12 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="60" y="105" width="250" height="62" rx="12"/>
 </g>
 <g text-anchor="middle" font-weight="700">
-<text x="500" y="50"><tspan x="500">1. Freeze workload</tspan><tspan x="500" dy="24">+ metric</tspan></text>
-<text x="815" y="143">2. Prove correctness</text>
-<text x="815" y="268">3. Measure + profile</text>
-<text x="500" y="343">4. Classify the limiter</text>
-<text x="185" y="268">5. Change one thing</text>
-<text x="185" y="131"><tspan x="185">6. Remeasure</tspan><tspan x="185" dy="24">and decide</tspan></text>
+<text x="500" y="50"><tspan x="500">1. 固定工作负载</tspan><tspan x="500" dy="24">和指标</tspan></text>
+<text x="815" y="143">2. 验证正确性</text>
+<text x="815" y="268">3. 测量与分析</text>
+<text x="500" y="343">4. 分类瓶颈</text>
+<text x="185" y="268">5. 只改一项</text>
+<text x="185" y="131"><tspan x="185">6. 重新测量</tspan><tspan x="185" dy="24">并作出决定</tspan></text>
 </g>
 <g fill="none" stroke="#245880" stroke-width="4" marker-end="url(#detail-evidence-driven-optimization-loop-loop-arr)">
 <path d="M640 57 C720 60 750 80 780 105"/>
@@ -309,7 +309,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <path d="M185 230 L185 167"/>
 <path d="M230 105 C280 55 320 55 360 55"/>
 </g>
-</svg><figcaption><strong>证据驱动的优化循环</strong><p>Six boxes form a loop from baseline through correctness, timing, classification, one change, and remeasurement.</p></figcaption></figure>
+</svg><figcaption><strong>证据驱动的优化循环</strong><p>六个方框构成闭环：建立基线、验证正确性、计时、分类、单项变更、重新测量。</p></figcaption></figure>
 <p><span id="try-a-small-example"></span></p>
 <h3>尝试一个小例子</h3>
 <p>假设一个请求在 CPU 上准备数据耗时 6 毫秒，执行 GPU 工作耗时 4 毫秒，两者无重叠。将 GPU 工作耗时减半后，总耗时为 8 毫秒而非 5 毫秒。如果下一批次的准备可以安全地与当前批次设备工作重叠，稳态吞吐量可能转而由更慢的阶段限制；首个请求延迟与缓冲区所有权仍需单独检查。选择技术前先绘制两种时间线。</p>
@@ -325,7 +325,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>GPU 操作有两个相关时刻：CPU 提交它，以及设备完成所需工作。在第一个时刻停止主机计时器，只测量提交时间。要测量可用结果，停止点必须包括第二个时刻及请求中的其他依赖。</p>
 <figure class="overview-diagram" id="diagram-3-asynchronous-timing" data-after="How it works" data-diagram-kind="timeline"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-3-asynchronous-timing-title diagram-3-asynchronous-timing-desc">
 <title id="diagram-3-asynchronous-timing-title">异步计时</title>
-<desc id="diagram-3-asynchronous-timing-desc">按事件顺序向下阅读。提交可能在设备工作仍未完成时结束；完整操作的 CPU 计时器只有在必要 GPU 工作完成后才停止。间距不代表持续时间，也不能证明重叠。 Diagram concepts: CPU 提交工作; GPU 执行排队工作; 必要工作完成.</desc>
+<desc id="diagram-3-asynchronous-timing-desc">按事件顺序向下阅读。提交可能在设备工作仍未完成时结束；完整操作的 CPU 计时器只有在必要 GPU 工作完成后才停止。间距不代表持续时间，也不能证明重叠。 图示概念：CPU 提交工作；GPU 执行排队工作；必要工作完成。</desc>
 <defs><marker id="arrow-3" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">CPU 提交工作</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">GPU 执行排队工作</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">必要工作完成</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-3)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-3)"/>
 </svg><figcaption><strong>异步计时</strong><p>按事件顺序向下阅读。提交可能在设备工作仍未完成时结束；完整操作的 CPU 计时器只有在必要 GPU 工作完成后才停止。间距不代表持续时间，也不能证明重叠。</p></figcaption></figure>
@@ -345,7 +345,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>可信计时证明减速存在，但很少能解释原因。工具选择应遵循假设，只有在证据要求时才从广泛的语义上下文深入到单个内核。</p>
 <figure class="overview-diagram" id="diagram-2-profiler-evidence-funnel" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-2-profiler-evidence-funnel-title diagram-2-profiler-evidence-funnel-desc">
 <title id="diagram-2-profiler-evidence-funnel-title">性能分析证据漏斗</title>
-<desc id="diagram-2-profiler-evidence-funnel-desc">按调查顺序向下阅读，只在下一问题需要更多细节时缩小范围。框架事件识别操作，时间线揭示依赖，内核计数器解释选定操作。这些是执行视图，不是工作负载经历的阶段。 Diagram concepts: 框架归因; 系统时间线; 选定内核计数器.</desc>
+<desc id="diagram-2-profiler-evidence-funnel-desc">按调查顺序向下阅读，只在下一问题需要更多细节时缩小范围。框架事件识别操作，时间线揭示依赖，内核计数器解释选定操作。这些是执行视图，不是工作负载经历的阶段。 图示概念：框架归因；系统时间线；选定内核计数器。</desc>
 <defs><marker id="arrow-2" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">框架归因</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">系统时间线</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">选定内核计数器</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-2)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-2)"/>
 </svg><figcaption><strong>性能分析证据漏斗</strong><p>按调查顺序向下阅读，只在下一问题需要更多细节时缩小范围。框架事件识别操作，时间线揭示依赖，内核计数器解释选定操作。这些是执行视图，不是工作负载经历的阶段。</p></figcaption></figure>
@@ -354,8 +354,8 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <h3>选择能够回答问题的视图</h3>
 <p>PyTorch Profiler 将 Python 算子、形状、内存分配和已安排的训练步骤联系起来；短暂的活动窗口与有语义的 NVTX 范围使追踪易于解释。Nsight Systems 在统一时间线上展示 CPU 线程、CUDA 应用程序编程接口（API）调用、内核、拷贝、集合通信和空隙；先检查时间线，再检查汇总表。Nsight Compute 重放选定内核以采集指令、内存、调度器和 Roofline 指标；重放开销意味着其运行不是验收计时。<code>nvidia-smi</code> 和 DCGM 提供设备状态；NVIDIA Collective Communications Library（NCCL）Tests 隔离集合通信；<code>nvbandwidth</code> 隔离受支持的传输路径；服务负载工具负责请求级分布。工具可用性与计数器权限由集群所有者管理；学习者在已分配资源内验证，如果要求的范围不可用，应明确报告失败。</p>
 <figure class="detail-diagram" id="detail-tool-scope-from-service-objective-to-selected-kernel" data-diagram-source="courses/gpu-optimizations/reference/diagrams/tool-scope-from-service-objective-to-selected-kernel.svg"><svg viewBox="0 0 1150 560" role="img" aria-labelledby="detail-tool-scope-from-service-objective-to-selected-kernel-tool-map-title detail-tool-scope-from-service-objective-to-selected-kernel-tool-map-desc">
-<title id="detail-tool-scope-from-service-objective-to-selected-kernel-tool-map-title">Tool scope from service objective to selected kernel</title>
-<desc id="detail-tool-scope-from-service-objective-to-selected-kernel-tool-map-desc">A vertical diagnostic ladder moves from inference load and end-to-end metrics through device telemetry, framework operators, system timeline, and one selected kernel. Side labels show the artifact produced at each level.</desc>
+<title id="detail-tool-scope-from-service-objective-to-selected-kernel-tool-map-title">从服务目标到选定内核：工具的作用范围</title>
+<desc id="detail-tool-scope-from-service-objective-to-selected-kernel-tool-map-desc">纵向诊断阶梯从推理负载与端到端指标开始，依次查看设备遥测、框架算子、系统时间线，最后定位到一个选定内核。侧边标签标示每一层产生的分析证据。</desc>
 <defs>
 <marker id="detail-tool-scope-from-service-objective-to-selected-kernel-tool-map-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
@@ -363,20 +363,20 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </defs>
 <g text-anchor="middle">
 <rect x="250" y="35" width="650" height="70" rx="12" fill="#eef5fc" stroke="#52626b"/>
-<text x="575" y="66" font-weight="700">AIPerf or application benchmark</text>
-<text x="575" y="91" class="diagram-label">TTFT · ITL · end-to-end latency · request/token throughput</text>
+<text x="575" y="66" font-weight="700">AIPerf 或应用基准测试</text>
+<text x="575" y="91" class="diagram-label">TTFT · ITL · 端到端延迟 · 请求/token 吞吐</text>
 <rect x="300" y="130" width="550" height="70" rx="12" fill="#f9e8eb" stroke="#923c49"/>
-<text x="575" y="160" font-weight="700">nvidia-smi and DCGM</text>
-<text x="575" y="185" class="diagram-label">health · power · clocks · memory · interval SM/DRAM/fabric activity</text>
+<text x="575" y="160" font-weight="700">nvidia-smi 与 DCGM</text>
+<text x="575" y="185" class="diagram-label">健康 · 功耗 · 频率 · 内存 · SM/DRAM/互连区间活动</text>
 <rect x="350" y="225" width="450" height="70" rx="12" fill="#e0f0e6" stroke="#206757"/>
 <text x="575" y="255" font-weight="700">PyTorch Profiler + NVTX</text>
-<text x="575" y="280" class="diagram-label">operators · shapes · calls · allocations · semantic phases</text>
+<text x="575" y="280" class="diagram-label">算子 · 形状 · 调用 · 分配 · 语义阶段</text>
 <rect x="380" y="320" width="390" height="70" rx="12" fill="#e0edfa" stroke="#245880"/>
 <text x="575" y="350" font-weight="700">Nsight Systems</text>
-<text x="575" y="375" class="diagram-label">CPU/GPU timeline · gaps · copies · sync · NCCL</text>
+<text x="575" y="375" class="diagram-label">CPU/GPU 时间线 · 空隙 · 拷贝 · 同步 · NCCL</text>
 <rect x="450" y="415" width="250" height="70" rx="12" fill="#eee5f5" stroke="#654886"/>
 <text x="575" y="445" font-weight="700">Nsight Compute</text>
-<text x="575" y="470" class="diagram-label">one kernel · counters · roofline</text>
+<text x="575" y="470" class="diagram-label">单个内核 · 计数器 · Roofline</text>
 </g>
 <g stroke="#245880" stroke-width="3" marker-end="url(#detail-tool-scope-from-service-objective-to-selected-kernel-tool-map-arr)">
 <line x1="575" y1="105" x2="575" y2="130"/>
@@ -384,8 +384,8 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <line x1="575" y1="295" x2="575" y2="320"/>
 <line x1="575" y1="390" x2="575" y2="415"/>
 </g>
-<text x="575" y="530" text-anchor="middle" fill="#52626b">Descend only when the broader artifact identifies a stable, material question for the next layer.</text>
-</svg><figcaption><strong>从服务目标到选定内核的工具范围</strong><p>A vertical diagnostic ladder moves from inference load and end-to-end metrics through device telemetry, framework operators, system timeline, and one selected kernel. Side labels show the artifact produced at each level.</p></figcaption></figure>
+<text x="575" y="530" text-anchor="middle" fill="#52626b">只有上层证据发现稳定且重要的问题，才深入下一层。</text>
+</svg><figcaption><strong>从服务目标到选定内核的工具范围</strong><p>纵向诊断阶梯从推理负载与端到端指标开始，依次查看设备遥测、框架算子、系统时间线，最后定位到一个选定内核。侧边标签标示每一层产生的分析证据。</p></figcaption></figure>
 <p>使用 <a href="../gpu-performance-tools/index.html#course-overview" target="_blank" rel="noopener noreferrer">GPU 性能工具</a> 指南了解初始工具地图：其中区分设备健康、连续遥测、框架归因、系统时间线、内核计数器和负载生成。它还解释受保护的 DCGM Exporter/Prometheus 采集、计数器争用、NCCL Tests 与 nvbandwidth 的区别，以及标准化基准测试上下文。读取这些接口并不意味着获得重新配置集群监控或网络的许可。使用能够区分当前假设且成本最低的观测方式，再缩小范围后采集昂贵的内核细节。</p>
 <p><span id="follow-a-submitted-operation-onto-the-device"></span></p>
 <h3>跟踪提交的操作直到设备</h3>
@@ -408,7 +408,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>多种改动针对这种延迟的不同部分。将独立项进行批处理或将 Python 循环向量化，可以用每次调用表达更多工作。现有融合算子组合原本需要多个内核的计算。融合可将中间值留在内核中，既消除启动，也消除临时张量的写入和重读。移除不必要的 <code>.item()</code> 则避免另一种成本：在主机上等待设备值。</p>
 <figure class="overview-diagram" id="diagram-4-launch-and-fusion" data-after="How it works" data-diagram-kind="comparison"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-4-launch-and-fusion-title diagram-4-launch-and-fusion-desc">
 <title id="diagram-4-launch-and-fusion-title">启动与融合</title>
-<desc id="diagram-4-launch-and-fusion-desc">比较独立与融合实现，然后比较其应用结果。融合可移除启动与中间流量，但仅当节省超过增加成本时完整结果才改善。方框是比较主题，而非内核执行顺序。 Diagram concepts: 独立的小内核; 融合计算; 完整应用结果.</desc>
+<desc id="diagram-4-launch-and-fusion-desc">比较独立与融合实现，然后比较其应用结果。融合可移除启动与中间流量，但仅当节省超过增加成本时完整结果才改善。方框是比较主题，而非内核执行顺序。 图示概念：独立的小内核；融合计算；完整应用结果。</desc>
 <defs><marker id="arrow-4" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">独立的小内核</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">融合计算</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">完整应用结果</tspan></text>
 </svg><figcaption><strong>启动与融合</strong><p>比较独立与融合实现，然后比较其应用结果。融合可移除启动与中间流量，但仅当节省超过增加成本时完整结果才改善。方框是比较主题，而非内核执行顺序。</p></figcaption></figure>
@@ -430,7 +430,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>计划不仅引用操作，也引用存储。在此 PyTorch 工作流程中，捕获期间的内存分配使用图私有内存池，且引用的虚拟地址在重放时必须保持有效。常见安排是将新值拷贝至稳定输入缓冲区，重放图，再从稳定输出缓冲区消费结果。即使缓冲区与执行结构仍然兼容，数值也可以改变。</p>
 <figure class="overview-diagram" id="diagram-11-execution-plan-reuse" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-11-execution-plan-reuse-title diagram-11-execution-plan-reuse-desc">
 <title id="diagram-11-execution-plan-reuse-title">执行计划复用</title>
-<desc id="diagram-11-execution-plan-reuse-desc">沿准备与复用向下阅读。预热解决延迟工作，捕获记录符合条件的依赖图，实例化准备可执行计划。重放复用适用结构和存储地址，而输入值可改变；重放不会使依赖操作并发。 Diagram concepts: 预热并保持缓冲区; 捕获与实例化; 更新值并重放.</desc>
+<desc id="diagram-11-execution-plan-reuse-desc">沿准备与复用向下阅读。预热解决延迟工作，捕获记录符合条件的依赖图，实例化准备可执行计划。重放复用适用结构和存储地址，而输入值可改变；重放不会使依赖操作并发。 图示概念：预热并保持缓冲区；捕获与实例化；更新值并重放。</desc>
 <defs><marker id="arrow-11" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">预热并保持缓冲区</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">捕获与实例化</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">更新值并重放</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-11)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-11)"/>
 </svg><figcaption><strong>执行计划复用</strong><p>沿准备与复用向下阅读。预热解决延迟工作，捕获记录符合条件的依赖图，实例化准备可执行计划。重放复用适用结构和存储地址，而输入值可改变；重放不会使依赖操作并发。</p></figcaption></figure>
@@ -450,7 +450,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>跟踪一个批次经过生产阶段：读取数据源、解码、必要时进行分词或数据增强、整理样本、准备主机存储并将张量拷贝到 GPU。GPU 消费者只有在输入就绪时才能开始。如果准备速度慢于消费速度，就绪队列会耗尽，GPU 即使具有高效内核也必须等待。</p>
 <figure class="overview-diagram" id="diagram-5-input-pipeline" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-5-input-pipeline-title diagram-5-input-pipeline-desc">
 <title id="diagram-5-input-pipeline-title">输入流水线</title>
-<desc id="diagram-5-input-pipeline-desc">箭头显示一个批次的依赖：准备、完成输入拷贝，然后消费。不同批次可以在合适流、硬件及所有权条件下重叠；此阶段图本身未描绘重叠。 Diagram concepts: 存储与 CPU 准备; 从页锁定内存进行 H2D 拷贝; GPU 消费批次.</desc>
+<desc id="diagram-5-input-pipeline-desc">箭头显示一个批次的依赖：准备、完成输入拷贝，然后消费。不同批次可以在合适流、硬件及所有权条件下重叠；此阶段图本身未描绘重叠。 图示概念：存储与 CPU 准备；从页锁定内存进行 H2D 拷贝；GPU 消费批次。</desc>
 <defs><marker id="arrow-5" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">存储与 CPU 准备</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">从页锁定内存进行 H2D 拷贝</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">GPU 消费批次</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-5)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-5)"/>
 </svg><figcaption><strong>输入流水线</strong><p>箭头显示一个批次的依赖：准备、完成输入拷贝，然后消费。不同批次可以在合适流、硬件及所有权条件下重叠；此阶段图本身未描绘重叠。</p></figcaption></figure>
@@ -458,29 +458,29 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>页锁定内存使主机页面保持驻留，以便适当的直接内存访问（DMA）传输利用其稳定的后备存储，而不必先暂存可分页数据。锁页有成本且消耗主机资源。预分配或加载器管理的锁页路径可能摊销该成本；在热点循环中为每批次进行锁页可能抵消节省。</p>
 <p>非阻塞拷贝允许 CPU 继续工作，但同一流中的拷贝和内核仍按顺序执行。实际拷贝/计算重叠需要独立的流、独立工作、适当硬件和显式依赖。设备缓冲区在输入拷贝完成前不能读取，在其计算完成前不能覆盖。主机源数据也必须保持不变，直至拷贝停止读取它。保持张量存活可防止释放内存，却不能防止过早的原地修改。</p>
 <figure class="detail-diagram" id="detail-h2d-slot-ownership" data-diagram-source="courses/gpu-optimizations/reference/diagrams/h2d-slot-ownership.svg"><svg viewBox="0 0 400 600" style="max-width: 460px; margin-inline: auto" role="img" aria-labelledby="h2d-slot-ownership-title h2d-slot-ownership-desc">
-<title id="h2d-slot-ownership-title">Input slots protect copy and compute</title>
-<desc id="h2d-slot-ownership-desc">Follow one paired host/device slot downward. Its previous computation must finish before refill. The host source stays unchanged until the copy completes; computation waits for that completion. Only finished computation permits the next reuse. The return arrow repeats this ownership cycle. Other slots may overlap independent work; heights are not measurements.</desc>
+<title id="h2d-slot-ownership-title">输入槽位保护拷贝与计算</title>
+<desc id="h2d-slot-ownership-desc">沿图向下追踪一对主机侧与设备侧槽位。填充前必须等待上一轮计算完成。主机源缓冲区保持不变直到拷贝结束；计算等待该拷贝完成。只有计算结束才允许下一次复用。返回箭头表示重复此所有权循环。其他槽位可以重叠执行独立工作；图形高度不是测量值。</desc>
 <defs><marker id="h2d-slot-ownership-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#206757"/></marker></defs>
 <g transform="translate(20 0)" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#24343d">
 <rect x="14" y="12" width="332" height="103" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="180" y="56" text-anchor="middle">1. Wait for prior</text>
-<text x="180" y="85" text-anchor="middle">slot computation</text>
+<text x="180" y="56" text-anchor="middle">1. 等待上一轮</text>
+<text x="180" y="85" text-anchor="middle">槽位计算完成</text>
 <path d="M180 116 V148" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#h2d-slot-ownership-arrow)"/>
 <rect x="14" y="151" width="332" height="103" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="180" y="195" text-anchor="middle">2. Fill pinned host</text>
-<text x="180" y="224" text-anchor="middle">and enqueue H2D</text>
+<text x="180" y="195" text-anchor="middle">2. 填充固定页主存</text>
+<text x="180" y="224" text-anchor="middle">并提交 H2D</text>
 <path d="M180 255 V287" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#h2d-slot-ownership-arrow)"/>
 <rect x="14" y="290" width="332" height="103" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="180" y="334" text-anchor="middle">3. Copy completes;</text>
-<text x="180" y="363" text-anchor="middle">compute may read</text>
+<text x="180" y="334" text-anchor="middle">3. 拷贝完成；</text>
+<text x="180" y="363" text-anchor="middle">计算可以读取</text>
 <path d="M180 394 V426" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#h2d-slot-ownership-arrow)"/>
 <rect x="14" y="429" width="332" height="103" rx="12" fill="#eef8f2" stroke="#245880" stroke-width="2"/>
-<text x="180" y="473" text-anchor="middle">4. Compute finishes;</text>
-<text x="180" y="502" text-anchor="middle">slot may be reused</text>
+<text x="180" y="473" text-anchor="middle">4. 计算完成；</text>
+<text x="180" y="502" text-anchor="middle">槽位可复用</text>
 </g>
 <path d="M368 480 H382 V64 H368" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#h2d-slot-ownership-arrow)"/>
-<text x="200" y="575" text-anchor="middle" font-size="20">Reuse for the next batch</text>
-</svg><figcaption><strong>输入槽位保护拷贝与计算</strong><p>Follow one paired host/device slot downward. Its previous computation must finish before refill. The host source stays unchanged until the copy completes; computation waits for that completion. Only finished computation permits the next reuse. The return arrow repeats this ownership cycle. Other slots may overlap independent work; heights are not measurements.</p></figcaption></figure>
+<text x="200" y="575" text-anchor="middle" font-size="20">复用以处理下一批</text>
+</svg><figcaption><strong>输入槽位保护拷贝与计算</strong><p>沿图向下追踪一对主机侧与设备侧槽位。填充前必须等待上一轮计算完成。主机源缓冲区保持不变直到拷贝结束；计算等待该拷贝完成。只有计算结束才允许下一次复用。返回箭头表示重复此所有权循环。其他槽位可以重叠执行独立工作；图形高度不是测量值。</p></figcaption></figure>
 <p>批次就绪时间戳、队列深度、空闲间隙和阶段时长可以区分这些等待。合成输入移除真实存储路径；驻留输入还移除主机准备及传输。两者的不同效果帮助定位延迟。工作进程预取、异步主机提交和设备重叠解决不同问题。数据加载库（DALI）或其他加速流水线只有在解决已证实的阶段问题且保持相同输入语义时才有用。</p>
 <p>增加工作进程可能将瓶颈转移到存储、CPU 调度、内存、进程间传输或共享文件系统争用。也可能重复或重排样本，从而改变训练工作负载。</p>
 </div><div class="practice"><h3>实践</h3><p>运行实验 05 定位输入等待，再运行实验 19 测试有界输入拷贝重叠，避免过早复用缓冲区。</p>
@@ -497,7 +497,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>布局在算子间增加另一种可能成本。生产者可能返回无拷贝的视图，而消费者需要不同的物理排列，并在内部物化该排列。逐操作核算流量使这些成本可见：输入读取、输出写入、临时写入与重读、打包拷贝和后续复用。内核与内存分配证据随后可区分真实拷贝与仅元数据的视图。</p>
 <figure class="overview-diagram" id="diagram-12-layout-and-traffic-choices" data-after="How it works" data-diagram-kind="comparison"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-12-layout-and-traffic-choices-title diagram-12-layout-and-traffic-choices-desc">
 <title id="diagram-12-layout-and-traffic-choices-title">布局与流量选择</title>
-<desc id="diagram-12-layout-and-traffic-choices-desc">比较三种机制，而非必经阶段。视图改变步幅而不移动值；消费者可能需要真实布局拷贝；融合可以在一个内核内保留中间值。决定哪项移除实际流量前，将完整生产者至消费者路径纳入。 Diagram concepts: 视图：改变寻址; 拷贝：移至新布局; 融合：避免中间结果.</desc>
+<desc id="diagram-12-layout-and-traffic-choices-desc">比较三种机制，而非必经阶段。视图改变步幅而不移动值；消费者可能需要真实布局拷贝；融合可以在一个内核内保留中间值。决定哪项移除实际流量前，将完整生产者至消费者路径纳入。 图示概念：视图：改变寻址；拷贝：移至新布局；融合：避免中间结果。</desc>
 <defs><marker id="arrow-12" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">视图：改变寻址</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">拷贝：移至新布局</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">融合：避免中间结果</tspan></text>
 </svg><figcaption><strong>布局与流量选择</strong><p>比较三种机制，而非必经阶段。视图改变步幅而不移动值；消费者可能需要真实布局拷贝；融合可以在一个内核内保留中间值。决定哪项移除实际流量前，将完整生产者至消费者路径纳入。</p></figcaption></figure>
@@ -520,36 +520,36 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>当张量不再需要时，PyTorch 缓存分配器可以为后续分配保留其存储。<code>memory_allocated</code> 描述分配器已知的存活张量存储；<code>memory_reserved</code> 包含活跃存储以及分配器持有的容量。它们是相互重叠的量，而不是两项应相加的内存账单。因此，释放张量后已保留内存仍然较高可能是正常复用行为。</p>
 <figure class="overview-diagram" id="diagram-6-allocator-lifetime" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-6-allocator-lifetime-title diagram-6-allocator-lifetime-desc">
 <title id="diagram-6-allocator-lifetime-title">分配器生命周期</title>
-<desc id="diagram-6-allocator-lifetime-desc">沿一个分配的生命周期向下阅读。最后一个张量及异步使用者释放后，符合条件的存储可保持缓存。已保留字节包括活跃分配和缓存容量。 Diagram concepts: 张量使用存储; 分配器可以缓存; 后续分配可能复用.</desc>
+<desc id="diagram-6-allocator-lifetime-desc">沿一个分配的生命周期向下阅读。最后一个张量及异步使用者释放后，符合条件的存储可保持缓存。已保留字节包括活跃分配和缓存容量。 图示概念：张量使用存储；分配器可以缓存；后续分配可能复用。</desc>
 <defs><marker id="arrow-6" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">张量使用存储</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">分配器可以缓存</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">后续分配可能复用</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-6)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-6)"/>
 </svg><figcaption><strong>分配器生命周期</strong><p>沿一个分配的生命周期向下阅读。最后一个张量及异步使用者释放后，符合条件的存储可保持缓存。已保留字节包括活跃分配和缓存容量。</p></figcaption></figure>
 <p>空闲容量并不一定具有可用的形状。非活跃分割块和不匹配的尺寸类别可能使新请求无法高效分配。分配重试和内存快照有助于区分这种压力与真正存活的张量。<code>empty_cache()</code> 可以释放符合条件的未使用缓存存储，但不能释放仍有活跃引用的张量。只有在别名与 autograd 不需要先前值时，原地改动才安全。训练特有的检查点和状态分片针对长生命周期的其他成因。</p>
 <p>输出流水线将生命周期延伸到 GPU 内核之外。设备到主机拷贝必须在 CPU 读取目标之前完成。随后 CPU 消费者也必须完成，主机缓冲区才能被复用。设备源在拷贝停止读取它之前必须保持有效。有界缓冲池仅在这些所有者释放槽位后才归还槽位；没有空闲槽位时，反压触发等待，而不是分配无限增长的队列。</p>
 <figure class="detail-diagram" id="detail-d2h-output-ownership" data-diagram-source="courses/gpu-optimizations/reference/diagrams/d2h-output-ownership.svg"><svg viewBox="0 0 400 600" style="max-width: 460px; margin-inline: auto" role="img" aria-labelledby="d2h-output-ownership-title d2h-output-ownership-desc">
-<title id="d2h-output-ownership-title">Output ownership lasts through consumption</title>
-<desc id="d2h-output-ownership-desc">Follow one output slot downward. The copy stream waits for GPU production, then copies into pinned host storage. The CPU reads only after copy completion. The return arrow permits another output only after the CPU consumer finishes. Buffer lifetime and readiness are separate from submitting an event marker.</desc>
+<title id="d2h-output-ownership-title">输出缓冲区的所有权持续到消费完成</title>
+<desc id="d2h-output-ownership-desc">沿图向下追踪一个输出槽位。拷贝流先等待 GPU 产出，再复制到固定页主机内存。CPU 只在拷贝结束后才读取。返回箭头表示只有 CPU 消费者结束后才允许复用槽位产生下一份输出。缓冲区的生命周期和数据就绪状态不同于提交事件标记。</desc>
 <defs><marker id="d2h-output-ownership-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#206757"/></marker></defs>
 <g transform="translate(20 0)" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#24343d">
 <rect x="14" y="12" width="332" height="103" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="180" y="56" text-anchor="middle">1. GPU produces;</text>
-<text x="180" y="85" text-anchor="middle">record ready</text>
+<text x="180" y="56" text-anchor="middle">1. GPU 产出；</text>
+<text x="180" y="85" text-anchor="middle">记录就绪事件</text>
 <path d="M180 116 V148" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#d2h-output-ownership-arrow)"/>
 <rect x="14" y="151" width="332" height="103" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="180" y="195" text-anchor="middle">2. Copy stream waits;</text>
-<text x="180" y="224" text-anchor="middle">copy to pinned host</text>
+<text x="180" y="195" text-anchor="middle">2. 拷贝流等待；</text>
+<text x="180" y="224" text-anchor="middle">复制到固定页主存</text>
 <path d="M180 255 V287" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#d2h-output-ownership-arrow)"/>
 <rect x="14" y="290" width="332" height="103" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="180" y="334" text-anchor="middle">3. Copy completes;</text>
-<text x="180" y="363" text-anchor="middle">CPU may read</text>
+<text x="180" y="334" text-anchor="middle">3. 拷贝完成；</text>
+<text x="180" y="363" text-anchor="middle">CPU 可以读取</text>
 <path d="M180 394 V426" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#d2h-output-ownership-arrow)"/>
 <rect x="14" y="429" width="332" height="103" rx="12" fill="#eef8f2" stroke="#245880" stroke-width="2"/>
-<text x="180" y="473" text-anchor="middle">4. Consumer finishes;</text>
-<text x="180" y="502" text-anchor="middle">slot may be reused</text>
+<text x="180" y="473" text-anchor="middle">4. 消费完成；</text>
+<text x="180" y="502" text-anchor="middle">槽位可复用</text>
 </g>
 <path d="M368 480 H382 V64 H368" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#d2h-output-ownership-arrow)"/>
-<text x="200" y="575" text-anchor="middle" font-size="20">Reuse for the next batch</text>
-</svg><figcaption><strong>输出所有权持续至消费结束</strong><p>Follow one output slot downward. The copy stream waits for GPU production, then copies into pinned host storage. The CPU reads only after copy completion. The return arrow permits another output only after the CPU consumer finishes. Buffer lifetime and readiness are separate from submitting an event marker.</p></figcaption></figure>
+<text x="200" y="575" text-anchor="middle" font-size="20">复用以处理下一批</text>
+</svg><figcaption><strong>输出所有权持续至消费结束</strong><p>沿图向下追踪一个输出槽位。拷贝流先等待 GPU 产出，再复制到固定页主机内存。CPU 只在拷贝结束后才读取。返回箭头表示只有 CPU 消费者结束后才允许复用槽位产生下一份输出。缓冲区的生命周期和数据就绪状态不同于提交事件标记。</p></figcaption></figure>
 <p>容量和带宽是不同的问题。减小已保留内存可能无法加快一个步骤；缩短一个较大存活区间则可能在内核时间不变时实现更大有用批次。</p>
 <p>CUDA 内存池和流顺序分配在框架层之下显式控制复用与顺序，却不会减少存活张量字节数。</p>
 </div><div class="practice"><h3>实践</h3><p>使用实验 12 区分存活与已保留内存，再用实验 20 验证何时可安全复用输出缓冲区。</p>
@@ -568,7 +568,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>具有代表性的形状、批次、dtype 和布局可在不改变模型语义的前提下揭示这些选择。对齐要求取决于库、版本和操作，而非某个通用倍数。时间、内存和输出误差共同描述结果。推理课程中的注意力特有后端选择及缩放点积注意力（SDPA）实验建立在此模型基础上。</p>
 <figure class="overview-diagram" id="diagram-7-shape-and-precision" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-7-shape-and-precision-title diagram-7-shape-and-precision-desc">
 <title id="diagram-7-shape-and-precision-title">形状与精度</title>
-<desc id="diagram-7-shape-and-precision-desc">箭头将输入属性连接至实现选择及后果。填充或类型转换增加自身工作；选定的更快内核仍必须保持有用结果并收回这些成本。 Diagram concepts: 形状、布局和 dtype; 库选择内核; 时间、内存与误差.</desc>
+<desc id="diagram-7-shape-and-precision-desc">箭头将输入属性连接至实现选择及后果。填充或类型转换增加自身工作；选定的更快内核仍必须保持有用结果并收回这些成本。 图示概念：形状、布局和 dtype；库选择内核；时间、内存与误差。</desc>
 <defs><marker id="arrow-7" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">形状、布局和 dtype</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">库选择内核</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">时间、内存与误差</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-7)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-7)"/>
 </svg><figcaption><strong>形状与精度</strong><p>箭头将输入属性连接至实现选择及后果。填充或类型转换增加自身工作；选定的更快内核仍必须保持有用结果并收回这些成本。</p></figcaption></figure>
@@ -586,14 +586,14 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>在线程束内部，分歧分支以不同的活跃线程通道掩码运行。当另一条路径的指令执行时，一条路径上的线程通道不会执行有用工作。跨线程块时，数据依赖的工作、争用或不等的分块可能造成整个线程块具有不同持续时间。即使两者都导致执行容量未被利用，它们仍是不同成因。</p>
 <p>不完整的最终波次完全不需要各块持续时间不同。假设较早的波次填满所有可用驻留块槽位，但只剩下少数线程块。这些块仍需运行，直到网格完成，其他槽位一直闲置。比较网格大小与并发块容量可解释这种调度尾部。均匀工作量对照有助于将它与单个执行缓慢的线程块区分。</p>
 <figure class="detail-diagram" id="detail-kernel-geometry-residency-and-wave-tails" data-diagram-source="courses/gpu-optimizations/reference/diagrams/kernel-geometry-residency-and-wave-tails.svg"><svg viewBox="0 0 1200 620" role="img" aria-labelledby="detail-kernel-geometry-residency-and-wave-tails-kernel-balance-title detail-kernel-geometry-residency-and-wave-tails-kernel-balance-desc">
-<title id="detail-kernel-geometry-residency-and-wave-tails-kernel-balance-title">Kernel geometry, residency, and wave tails</title>
-<desc id="detail-kernel-geometry-residency-and-wave-tails-kernel-balance-desc">This simplified wave model groups blocks by concurrent resident capacity across four example SMs. Actual blocks can start as resources become available. Register, shared-memory, thread, and block limits determine resident blocks, while a partial final wave leaves some SMs idle.</desc>
+<title id="detail-kernel-geometry-residency-and-wave-tails-kernel-balance-title">内核启动几何、驻留与波次尾部</title>
+<desc id="detail-kernel-geometry-residency-and-wave-tails-kernel-balance-desc">这个简化的波次模型按四个示例 SM 的并发驻留容量组织线程块。实际线程块可在资源可用时启动。寄存器、共享内存、线程和线程块资源限制共同决定驻留线程块数；最后不满的波次会让部分 SM 闲置。</desc>
 <defs>
 <marker id="detail-kernel-geometry-residency-and-wave-tails-kernel-balance-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
 </marker>
 </defs>
-<text x="35" y="45" font-size="20" font-weight="700">Grid blocks</text>
+<text x="35" y="45" font-size="20" font-weight="700">网格线程块</text>
 <g fill="#e0edfa" stroke="#245880">
 <rect x="35" y="70" width="70" height="45" rx="7"/>
 <rect x="115" y="70" width="70" height="45" rx="7"/>
@@ -619,7 +619,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <text x="790" y="98">B9</text>
 </g>
 <path d="M420 125 V170" fill="none" stroke="#245880" stroke-width="3" marker-end="url(#detail-kernel-geometry-residency-and-wave-tails-kernel-balance-arr)"/>
-<text x="35" y="200" font-size="20" font-weight="700">Example residency: two blocks per SM</text>
+<text x="35" y="200" font-size="20" font-weight="700">驻留示例：每个 SM 两个线程块</text>
 <g text-anchor="middle">
 <rect x="35" y="225" width="245" height="205" rx="12" fill="#eef5fc" stroke="#245880"/>
 <rect x="315" y="225" width="245" height="205" rx="12" fill="#eef5fc" stroke="#245880"/>
@@ -641,31 +641,31 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="915" y="285" width="165" height="45" rx="7"/>
 <rect x="915" y="345" width="165" height="45" rx="7"/>
 </g>
-<text x="157" y="313">wave 1: B0</text>
-<text x="157" y="373">wave 1: B1</text>
-<text x="437" y="313">wave 1: B2</text>
-<text x="437" y="373">wave 1: B3</text>
-<text x="717" y="313">wave 1: B4</text>
-<text x="717" y="373">wave 1: B5</text>
-<text x="997" y="313">wave 1: B6</text>
-<text x="997" y="373">wave 1: B7</text>
+<text x="157" y="313">波次 1：B0</text>
+<text x="157" y="373">波次 1：B1</text>
+<text x="437" y="313">波次 1：B2</text>
+<text x="437" y="373">波次 1：B3</text>
+<text x="717" y="313">波次 1：B4</text>
+<text x="717" y="373">波次 1：B5</text>
+<text x="997" y="313">波次 1：B6</text>
+<text x="997" y="373">波次 1：B7</text>
 </g>
 <g text-anchor="middle">
 <rect x="240" y="470" width="300" height="70" rx="10" fill="#fff7e7" stroke="#86500e"/>
-<text x="390" y="498" font-weight="700">partial final wave</text>
-<text x="390" y="523" class="diagram-label">B8 and B9 use only part of the GPU</text>
+<text x="390" y="498" font-weight="700">最后一个不满波次</text>
+<text x="390" y="523" class="diagram-label">B8 和 B9 仅使用部分 GPU</text>
 <rect x="650" y="470" width="340" height="95" rx="10" fill="#fff" stroke="#245880"/>
-<text x="820" y="498" font-weight="700">resident-block limits</text>
-<text x="820" y="525" class="diagram-label">threads · registers · shared memory</text>
-<text x="820" y="548" class="diagram-label">block limit · architectural limit</text>
+<text x="820" y="498" font-weight="700">驻留线程块限制</text>
+<text x="820" y="525" class="diagram-label">线程 · 寄存器 · 共享内存</text>
+<text x="820" y="548" class="diagram-label">线程块限制 · 架构限制</text>
 </g>
-<text x="600" y="605" text-anchor="middle" fill="#52626b">Waves model capacity; actual blocks can start as resources become available.</text>
-</svg><figcaption><strong>内核几何结构、驻留与波次尾部</strong><p>This simplified wave model groups blocks by concurrent resident capacity across four example SMs. Actual blocks can start as resources become available. Register, shared-memory, thread, and block limits determine resident blocks, while a partial final wave leaves some SMs idle.</p></figcaption></figure>
+<text x="600" y="605" text-anchor="middle" fill="#52626b">波次用于描述容量；实际线程块可在资源可用时启动。</text>
+</svg><figcaption><strong>内核几何结构、驻留与波次尾部</strong><p>这个简化的波次模型按四个示例 SM 的并发驻留容量组织线程块。实际线程块可在资源可用时启动。寄存器、共享内存、线程和线程块资源限制共同决定驻留线程块数；最后不满的波次会让部分 SM 闲置。</p></figcaption></figure>
 <p>跨 rank 时，某个工作进程可能比同伴更晚到达集合通信。其他进程观察到的通信时间因此包括等待它到达的时间。逐 rank 时间线区分这种时间偏斜与传输本身。活跃线程通道指标、线程块工作量分布和 rank 时间线回答不同问题，不应相互替代。Bank 冲突、寄存器、溢出及占用率可以解释内核行为；实现底层修复属于自定义 CUDA 内核课程。</p>
 <p>这些问题都可能让执行资源空闲，但产生于不同的调度层次。重写分支无法移除单块尾部，增加线程块也不能均衡各 rank 不同的数据。</p>
 <figure class="overview-diagram" id="diagram-9-tail-diagnosis" data-after="How it works" data-diagram-kind="comparison"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-9-tail-diagnosis-title diagram-9-tail-diagnosis-desc">
 <title id="diagram-9-tail-diagnosis-title">尾部诊断</title>
-<desc id="diagram-9-tail-diagnosis-desc">比较容量在哪些位置未被使用。分歧影响线程束中的通道，时间偏斜影响整个任务或 rank，而最终部分波次即使在线程块耗时相等时也可发生。每项都需要各自层次的证据。 Diagram concepts: 线程通道分歧; 线程块或 rank 时间偏斜; 最终部分波次.</desc>
+<desc id="diagram-9-tail-diagnosis-desc">比较容量在哪些位置未被使用。分歧影响线程束中的通道，时间偏斜影响整个任务或 rank，而最终部分波次即使在线程块耗时相等时也可发生。每项都需要各自层次的证据。 图示概念：线程通道分歧；线程块或 rank 时间偏斜；最终部分波次。</desc>
 <defs><marker id="arrow-9" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">线程通道分歧</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">线程块或 rank 时间偏斜</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">最终部分波次</tspan></text>
 </svg><figcaption><strong>尾部诊断</strong><p>比较容量在哪些位置未被使用。分歧影响线程束中的通道，时间偏斜影响整个任务或 rank，而最终部分波次即使在线程块耗时相等时也可发生。每项都需要各自层次的证据。</p></figcaption></figure>
@@ -684,21 +684,21 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>拓扑与端口状态查询描述可用连接及网络，而 NCCL 启动日志描述特定通信器的选择。GPU/NIC 邻近关系、活跃端口、有效载荷传输机制及 GPU 内存注册是不同的观测。IP 接口与 RDMA HCA 还使用不同命名空间。Socket 流量可用于初始化，即使有效载荷使用 RDMA；因此仅凭 <code>NET/IB</code> 不能确定 GPUDirect RDMA。注册可以使用受支持的对等内存或 DMA-BUF（Linux 在设备驱动之间共享缓冲区的框架）路径，因此缺少 <code>nvidia-peermem</code> 模块并非决定性证据。</p>
 <p>设备与拓扑查询、通信器启动日志及集合通信基准测试行回答不同问题：存在哪些路径、此作业选择什么以及集合通信表现如何。独立基准测试加载的 NCCL 库可能不同于 PyTorch 所用的库。</p>
 <figure class="detail-diagram" id="detail-network-evidence-sequence" data-diagram-source="courses/gpu-optimizations/reference/diagrams/network-evidence-sequence.svg"><svg viewBox="0 0 1100 535" role="img" aria-labelledby="net-network-evidence-sequence-title net-network-evidence-sequence-desc">
-<title id="net-network-evidence-sequence-title">Network evidence before application tuning</title>
-<desc id="net-network-evidence-sequence-desc">Four ordered evidence stages distinguish platform capability, the path selected by a job, correct collective timing and application benefit. Each stage has a different observation. A failed or unknown prerequisite prevents a stronger claim.</desc>
+<title id="net-network-evidence-sequence-title">应用调优前的网络证据</title>
+<desc id="net-network-evidence-sequence-desc">依次区分四个证据阶段：平台能力、作业选定路径、正确的集合通信计时、应用收益。各阶段有不同的观测项。任何前置证据未通过或未知，都不能作出更强的结论。</desc>
 <defs><marker id="net-network-evidence-sequence-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#245880"/></marker></defs>
 <g font-family="sans-serif" font-size="19" fill="#17324d">
 <rect x="25" y="15" width="265" height="85" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="157.5" y="63.5" text-anchor="middle">1  Capability</text><rect x="330" y="15" width="745" height="85" rx="10" fill="#f4f8fc" stroke="#245880"/>
-<text x="702.5" y="63.5" text-anchor="middle">GPU/NIC topology, active fabric, qualified registration</text><path d="M155 100 V138" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-network-evidence-sequence-arrow)"/><rect x="25" y="140" width="265" height="85" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="157.5" y="188.5" text-anchor="middle">2  Selected path</text><rect x="330" y="140" width="745" height="85" rx="10" fill="#f4f8fc" stroke="#245880"/>
-<text x="702.5" y="188.5" text-anchor="middle">NCCL startup diagnostics; not an adapter-name guess</text><path d="M155 225 V263" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-network-evidence-sequence-arrow)"/><rect x="25" y="265" width="265" height="85" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="157.5" y="313.5" text-anchor="middle">3  Collective result</text><rect x="330" y="265" width="745" height="85" rx="10" fill="#f4f8fc" stroke="#245880"/>
-<text x="702.5" y="313.5" text-anchor="middle">Zero errors, full size curve, three independent runs</text><path d="M155 350 V388" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-network-evidence-sequence-arrow)"/><rect x="25" y="390" width="265" height="85" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="157.5" y="438.5" text-anchor="middle">4  Application benefit</text><rect x="330" y="390" width="745" height="85" rx="10" fill="#e0f0e6" stroke="#245880"/>
-<text x="702.5" y="438.5" text-anchor="middle">Repeat fixed-work scaling and exposed-overlap checks</text><text x="330" y="515">Unknown or failed evidence is a limitation, not permission to configure the cluster.</text>
+<text x="157.5" y="63.5" text-anchor="middle">1  平台能力</text><rect x="330" y="15" width="745" height="85" rx="10" fill="#f4f8fc" stroke="#245880"/>
+<text x="702.5" y="63.5" text-anchor="middle">GPU/NIC 拓扑、活跃互连、合格的内存注册</text><path d="M155 100 V138" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-network-evidence-sequence-arrow)"/><rect x="25" y="140" width="265" height="85" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="157.5" y="188.5" text-anchor="middle">2  选定路径</text><rect x="330" y="140" width="745" height="85" rx="10" fill="#f4f8fc" stroke="#245880"/>
+<text x="702.5" y="188.5" text-anchor="middle">依据 NCCL 启动诊断，而不是猜测网卡名称</text><path d="M155 225 V263" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-network-evidence-sequence-arrow)"/><rect x="25" y="265" width="265" height="85" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="157.5" y="313.5" text-anchor="middle">3  集合通信结果</text><rect x="330" y="265" width="745" height="85" rx="10" fill="#f4f8fc" stroke="#245880"/>
+<text x="702.5" y="313.5" text-anchor="middle">零错误、完整消息大小曲线、三次独立运行</text><path d="M155 350 V388" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-network-evidence-sequence-arrow)"/><rect x="25" y="390" width="265" height="85" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="157.5" y="438.5" text-anchor="middle">4  应用收益</text><rect x="330" y="390" width="745" height="85" rx="10" fill="#e0f0e6" stroke="#245880"/>
+<text x="702.5" y="438.5" text-anchor="middle">重复固定工作量扩展测试与暴露通信重叠检查</text><text x="330" y="515">证据未知或失败是限制，不代表可擅自配置集群。</text>
 </g>
-</svg><figcaption><strong>应用调优前的网络证据</strong><p>Four ordered evidence stages distinguish platform capability, the path selected by a job, correct collective timing and application benefit. Each stage has a different observation. A failed or unknown prerequisite prevents a stronger claim.</p></figcaption></figure>
+</svg><figcaption><strong>应用调优前的网络证据</strong><p>依次区分四个证据阶段：平台能力、作业选定路径、正确的集合通信计时、应用收益。各阶段有不同的观测项。任何前置证据未通过或未知，都不能作出更强的结论。</p></figcaption></figure>
 <p><span id="read-a-complete-size-curve-not-its-best-row"></span></p>
 <h3>阅读完整大小曲线，而非最佳一行</h3>
 <p>异步集合通信返回代表待完成工作的 Work 句柄。对于此 CUDA/NCCL 路径，<code>work.wait()</code> 将完成依赖连接至当前 CUDA 流；它本身并不意味着 CPU 已等待设备完成。主机计时观测仍然需要相关事件或设备同步。</p>
@@ -722,10 +722,10 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>固定工作量的强扩展将同一全局任务划分到更多 rank。比较单 rank 时间 T1 与 N rank 时间 TN：加速比为 <code>T1/TN</code>，效率为 <code>T1/(N*TN)</code>。对于两个 rank，TN 即 T2。弱扩展询问不同的问题：各 rank 保持相同本地工作量，所以增加 rank 会增加全局任务。</p>
 <p>DDP 展示这些依赖。每个 rank 持有一个模型副本并处理分配给它的输入。DDP 在后续优化器更新之前对各 rank 的梯度求平均。在大小相等、互不重叠的批次及相同本地平均损失约定下，64 的全局批次可划分为两个 rank 各 32 个样本。给每个 rank 64 个样本会使工作量翻倍。初始状态、数据和优化器设置也必须一致；低精度归约顺序仍可能导致数值差异。</p>
 <figure class="detail-diagram" id="detail-fixed-work-one-rank-and-two-rank-critical-paths" data-diagram-source="courses/gpu-optimizations/reference/diagrams/fixed-work-one-rank-and-two-rank-critical-paths.svg"><svg viewBox="0 0 1100 520" role="img" aria-labelledby="detail-fixed-work-one-rank-and-two-rank-critical-paths-timeline-title detail-fixed-work-one-rank-and-two-rank-critical-paths-timeline-desc">
-<title id="detail-fixed-work-one-rank-and-two-rank-critical-paths-timeline-title">Fixed-work one-rank and two-rank critical paths</title>
-<desc id="detail-fixed-work-one-rank-and-two-rank-critical-paths-timeline-desc">A one-rank baseline contains the complete compute interval. A two-rank fixed-global-work run shortens per-rank compute but adds an arrival wait for the early rank and collective communication. The non-overlapped collective is exposed communication, not an additional interval after the collective. Speedup is determined by the slowest rank's complete interval, not by shorter local compute alone.</desc>
+<title id="detail-fixed-work-one-rank-and-two-rank-critical-paths-timeline-title">固定工作量下单 rank 与双 rank 的关键路径</title>
+<desc id="detail-fixed-work-one-rank-and-two-rank-critical-paths-timeline-desc">单 rank 基线包含完整计算区间。双 rank 在全局工作量固定时缩短每个 rank 的计算，但早到达的 rank 需要等待，并引入集合通信。没有被重叠隐藏的集合通信即暴露通信，不是集合通信之后的额外区间。加速比由最慢 rank 的完整区间决定，而不是仅由局部计算的缩短决定。</desc>
 <g font-weight="700">
-<text x="30" y="95">one rank</text>
+<text x="30" y="95">单 rank</text>
 <text x="30" y="245">rank 0</text>
 <text x="30" y="345">rank 1</text>
 </g>
@@ -736,38 +736,38 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </g>
 <g text-anchor="middle">
 <rect x="175" y="50" width="720" height="70" rx="9" fill="#e0f0e6" stroke="#206757"/>
-<text x="535" y="80" font-weight="700">complete fixed global work on one GPU</text>
-<text x="535" y="106" class="diagram-label">baseline end-to-end interval</text>
+<text x="535" y="80" font-weight="700">单 GPU 完成固定的全局工作量</text>
+<text x="535" y="106" class="diagram-label">端到端基线区间</text>
 <rect x="175" y="200" width="340" height="70" rx="9" fill="#e0f0e6" stroke="#206757"/>
-<text x="345" y="230" font-weight="700">rank 0 local compute</text>
-<text x="345" y="256" class="diagram-label">half of fixed global work</text>
+<text x="345" y="230" font-weight="700">rank 0 局部计算</text>
+<text x="345" y="256" class="diagram-label">全局固定工作量的一半</text>
 <rect x="175" y="300" width="385" height="70" rx="9" fill="#e0f0e6" stroke="#206757"/>
-<text x="367" y="330" font-weight="700">rank 1 local compute</text>
-<text x="367" y="356" class="diagram-label">straggler example</text>
+<text x="367" y="330" font-weight="700">rank 1 局部计算</text>
+<text x="367" y="356" class="diagram-label">慢 rank 示例</text>
 <rect x="560" y="200" width="245" height="70" rx="9" fill="#e0edfa" stroke="#245880"/>
-<text x="682" y="230" font-weight="700">collective</text>
-<text x="682" y="256" class="diagram-label">message size + fabric</text>
+<text x="682" y="230" font-weight="700">集合通信</text>
+<text x="682" y="256" class="diagram-label">消息大小 + 互连</text>
 <rect x="560" y="300" width="245" height="70" rx="9" fill="#e0edfa" stroke="#245880"/>
-<text x="682" y="330" font-weight="700">collective</text>
-<text x="682" y="356" class="diagram-label">all ranks participate</text>
+<text x="682" y="330" font-weight="700">集合通信</text>
+<text x="682" y="356" class="diagram-label">所有 rank 参与</text>
 <rect x="515" y="200" width="45" height="70" fill="#f9e8eb" stroke="#923c49"/>
-<text x="537" y="188" class="diagram-small">arrival wait</text>
+<text x="537" y="188" class="diagram-small">等待到齐</text>
 <line x1="805" y1="185" x2="805" y2="390" stroke="#923c49" stroke-width="3"/>
-<text x="909" y="288" class="diagram-label">step ends here</text>
-<text x="682" y="399" class="diagram-label">collective = exposed communication</text>
+<text x="909" y="288" class="diagram-label">训练步在此结束</text>
+<text x="682" y="399" class="diagram-label">集合通信 = 未隐藏的通信</text>
 </g>
 <path d="M895 130 V150 H805 V185" fill="none" stroke="#52626b" stroke-width="2" stroke-dasharray="6 6"/>
-<text x="990" y="158" text-anchor="middle" class="diagram-label">compare full intervals</text>
+<text x="990" y="158" text-anchor="middle" class="diagram-label">比较完整区间</text>
 <rect x="160" y="420" width="800" height="62" rx="10" fill="#fff" stroke="#dbe5e1"/>
-<text x="560" y="447" text-anchor="middle" font-weight="700">Hold global work fixed for strong scaling</text>
-<text x="560" y="470" text-anchor="middle" class="diagram-label">speedup = one-rank interval ÷ slowest two-rank interval</text>
-</svg><figcaption><strong>固定工作量的单 rank 与双 rank 关键路径</strong><p>A one-rank baseline contains the complete compute interval. A two-rank fixed-global-work run shortens per-rank compute but adds an arrival wait for the early rank and collective communication. The non-overlapped collective is exposed communication, not an additional interval after the collective. Speedup is determined by the slowest rank&#x27;s complete interval, not by shorter local compute alone.</p></figcaption></figure>
+<text x="560" y="447" text-anchor="middle" font-weight="700">强扩展测试：固定全局工作量</text>
+<text x="560" y="470" text-anchor="middle" class="diagram-label">加速比 = 单 rank 区间 ÷ 双 rank 中最慢区间</text>
+</svg><figcaption><strong>固定工作量的单 rank 与双 rank 关键路径</strong><p>单 rank 基线包含完整计算区间。双 rank 在全局工作量固定时缩短每个 rank 的计算，但早到达的 rank 需要等待，并引入集合通信。没有被重叠隐藏的集合通信即暴露通信，不是集合通信之后的额外区间。加速比由最慢 rank 的完整区间决定，而不是仅由局部计算的缩短决定。</p></figcaption></figure>
 <p>反向传播逐步产生梯度。桶为通信分组梯度，当其所需梯度全部产生时便就绪。较小的桶可能更早就绪，使其集合通信有更多时间与剩余反向计算重叠；但也会产生更多集合通信，支付更多固定延迟。较大的桶摊销这种开销，却可能启动得太晚，无法隐藏传输。优化器等待所需的全部梯度，因此任何未完成通信仍暴露在关键路径上。</p>
 <figure class="overview-diagram" id="diagram-8-collective-overlap" data-after="How it works" data-diagram-kind="overlap"><svg viewBox="0 0 360 490" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-8-collective-overlap-title diagram-8-collective-overlap-desc">
 <title id="diagram-8-collective-overlap-title">集合通信重叠</title>
-<desc id="diagram-8-collective-overlap-desc">两列中时间均向下推进。就绪桶在独立反向工作结束前开始通信。此后只有未完成的尾部会延迟依赖更新。条形长度为示意而非测量。 Diagram concepts: 反向工作; 梯度 AllReduce; 暴露通信.</desc>
+<desc id="diagram-8-collective-overlap-desc">两列中时间均向下推进。就绪桶在独立反向工作结束前开始通信。此后只有未完成的尾部会延迟依赖更新。条形长度为示意而非测量。 图示概念：反向工作；梯度 AllReduce；暴露通信。</desc>
 <defs><marker id="arrow-8" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
-<text x="100" y="36" text-anchor="middle" font-size="18"><tspan x="100" dy="0.00">Compute</tspan></text><text x="280" y="36" text-anchor="middle" font-size="18"><tspan x="280" dy="0.00">Collective</tspan></text><rect x="35" y="70" width="130" height="260" rx="8"/><rect x="215" y="195" width="130" height="260" rx="8"/><rect class="exposed" x="215" y="330" width="130" height="125" rx="8"/><text x="100" y="196" text-anchor="middle" font-size="18"><tspan x="100" dy="0.00">反向工作</tspan></text><text x="280" y="257.2" text-anchor="middle" font-size="18"><tspan x="280" dy="0.00">梯度</tspan><tspan x="280" dy="21.60">AllReduce</tspan></text><text x="280" y="398" text-anchor="middle" font-size="18"><tspan x="280" dy="0.00">暴露通信</tspan></text><text x="280" y="160" text-anchor="middle" font-size="18"><tspan x="280" dy="0.00">Bucket ready</tspan></text><line class="timeline" x1="25" y1="330" x2="350" y2="330" stroke-dasharray="5 5"/><text x="100" y="363" text-anchor="middle" font-size="18"><tspan x="100" dy="0.00">Compute ends</tspan></text><path class="arrows" d="M190 80 V450" fill="none" marker-end="url(#arrow-8)"/><text x="100" y="456" text-anchor="middle" font-size="18"><tspan x="100" dy="0.00">Time ↓</tspan></text>
+<text x="100" y="36" text-anchor="middle" font-size="18"><tspan x="100" dy="0.00">计算</tspan></text><text x="280" y="36" text-anchor="middle" font-size="18"><tspan x="280" dy="0.00">集合通信</tspan></text><rect x="35" y="70" width="130" height="260" rx="8"/><rect x="215" y="195" width="130" height="260" rx="8"/><rect class="exposed" x="215" y="330" width="130" height="125" rx="8"/><text x="100" y="196" text-anchor="middle" font-size="18"><tspan x="100" dy="0.00">反向工作</tspan></text><text x="280" y="257.2" text-anchor="middle" font-size="18"><tspan x="280" dy="0.00">梯度</tspan><tspan x="280" dy="21.60">AllReduce</tspan></text><text x="280" y="398" text-anchor="middle" font-size="18"><tspan x="280" dy="0.00">暴露通信</tspan></text><text x="280" y="160" text-anchor="middle" font-size="18"><tspan x="280" dy="0.00">梯度桶就绪</tspan></text><line class="timeline" x1="25" y1="330" x2="350" y2="330" stroke-dasharray="5 5"/><text x="100" y="363" text-anchor="middle" font-size="18"><tspan x="100" dy="0.00">计算结束</tspan></text><path class="arrows" d="M190 80 V450" fill="none" marker-end="url(#arrow-8)"/><text x="100" y="456" text-anchor="middle" font-size="18"><tspan x="100" dy="0.00">时间 ↓</tspan></text>
 </svg><figcaption><strong>集合通信重叠</strong><p>两列中时间均向下推进。就绪桶在独立反向工作结束前开始通信。此后只有未完成的尾部会延迟依赖更新。条形长度为示意而非测量。</p></figcaption></figure>
 <p>异步集合通信在操作待完成时返回 <code>Work</code> 句柄。独立计算可在汇合结果之前推进。对于普通 CUDA/NVIDIA Collective Communications Library（NCCL）工作，<code>work.wait()</code> 在当前 CUDA 流上建立依赖；它并不普遍意味着 CPU 等待了每项设备操作。若 CPU 计时器测量已完成 GPU 工作，在停止前仍需要相关事件或设备同步。缓冲区必须保持有效，各 rank 必须保持匹配的集合通信顺序。</p>
 <p>时间线将桶就绪、集合通信开始和结束、独立计算与最终消费者等待联系起来。它必须证实真实重叠；调用提前返回不能做到这一点。最慢 rank 决定组完成时间，其迟到必须与传输数据耗时区分。</p>
@@ -787,7 +787,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>当问题在于重复提交或中间结果时，编译、融合或 CUDA Graph 重放可能解决特定成本。当矩阵乘法已经高效但输出侧工作需要特化时，带自定义尾处理的 CUTLASS 骨架可能足够。只有在仍存在显著热点且维护中的路径无法高效表达所需语义时，手写 CUDA 才成为候选方案。</p>
 <figure class="overview-diagram" id="diagram-10-library-first-decision" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-10-library-first-decision-title diagram-10-library-first-decision-desc">
 <title id="diagram-10-library-first-decision-title">库优先决策</title>
-<desc id="diagram-10-library-first-decision-desc">仅在仍存在重要缺口时向下阅读。在满足操作与性能契约且有维护支持的选项处停止。最终自定义路径承担正确性、覆盖范围与维护义务。 Diagram concepts: 框架或编译器; 维护中的库; 狭窄的自定义 CUDA 缺口.</desc>
+<desc id="diagram-10-library-first-decision-desc">仅在仍存在重要缺口时向下阅读。在满足操作与性能契约且有维护支持的选项处停止。最终自定义路径承担正确性、覆盖范围与维护义务。 图示概念：框架或编译器；维护中的库；狭窄的自定义 CUDA 缺口。</desc>
 <defs><marker id="arrow-10" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">框架或编译器</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">维护中的库</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">狭窄的自定义 CUDA 缺口</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-10)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-10)"/>
 </svg><figcaption><strong>库优先决策</strong><p>仅在仍存在重要缺口时向下阅读。在满足操作与性能契约且有维护支持的选项处停止。最终自定义路径承担正确性、覆盖范围与维护义务。</p></figcaption></figure>
@@ -805,7 +805,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </div><div class="how-it-works"><h3>工作原理</h3><p>GPU 互连网络是连接设备的一组链路与交换机。NVLink/NVSwitch 连接一个工作节点内的八块 H100；InfiniBand 连接不同工作节点。仅使用一块 GPU 的 TCP 工作节点无法提供关于八 GPU 对等路径或目标跨节点互连的证据。先验证放置，再测试相关路径。八个设备产生 56 个有方向的对等设备对；缺少任意一对都使完整矩阵主张失效。拷贝引擎通过专用传输硬件移动数据，而内核在流式多处理器（SM）上执行。这些路径能以不同资源成本移动相同字节。提出驱动或互连故障前，先用实测最小值和逐对矩阵定位不对称性。</p>
 <figure class="overview-diagram" id="diagram-13-gpu-fabric-topology-and-peer-traffic" data-after="How it works" data-diagram-kind="topology"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-13-gpu-fabric-topology-and-peer-traffic-title diagram-13-gpu-fabric-topology-and-peer-traffic-desc">
 <title id="diagram-13-gpu-fabric-topology-and-peer-traffic-title">GPU 互连拓扑与对等流量</title>
-<desc id="diagram-13-gpu-fabric-topology-and-peer-traffic-desc">将双向连接理解为可能的传输方向，而非同时测得的流量。A→B 与 B→A 是独立案例。八块 GPU 具有 8 × 7 = 56 个有方向设备对；对等矩阵中的源与目标绝不重合。 Diagram concepts: GPU A：源或目标; NVLink / NVSwitch 路径; GPU B：目标或源.</desc>
+<desc id="diagram-13-gpu-fabric-topology-and-peer-traffic-desc">将双向连接理解为可能的传输方向，而非同时测得的流量。A→B 与 B→A 是独立案例。八块 GPU 具有 8 × 7 = 56 个有方向设备对；对等矩阵中的源与目标绝不重合。 图示概念：GPU A：源或目标；NVLink / NVSwitch 路径；GPU B：目标或源。</desc>
 <defs><marker id="arrow-13" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">GPU A：源或目标</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">NVLink / NVSwitch 路径</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">GPU B：目标或源</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-13)" marker-start="url(#arrow-13)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-13)" marker-start="url(#arrow-13)"/>
 </svg><figcaption><strong>GPU 互连拓扑与对等流量</strong><p>将双向连接理解为可能的传输方向，而非同时测得的流量。A→B 与 B→A 是独立案例。八块 GPU 具有 8 × 7 = 56 个有方向设备对；对等矩阵中的源与目标绝不重合。</p></figcaption></figure>
@@ -821,7 +821,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </div><div class="how-it-works"><h3>工作原理</h3><p>远程直接内存访问（RDMA）让网络适配器无需远端 CPU 拷贝每份有效载荷即可读写已注册内存。网络接口控制器（NIC，在 InfiniBand 上称为主机通道适配器 HCA）执行传输。内存注册将特定缓冲区及所需访问权限提供给适配器。主机注册与 GPU 注册是不同路径；GPUDirect RDMA 允许 NIC 访问 GPU 内存。DMA-BUF 是 Linux 的缓冲区共享接口；<code>nvidia-peermem</code> 是 NVIDIA 的对等内存内核模块。选定的 GPU 注册路径必须与已安装的驱动、内核及 NIC 软件栈匹配。解释速度之前检查 GPU 到 NIC 的拓扑与实际注册证据。即使有效载荷使用 InfiniBand，也可能使用 TCP 地址引导连接。反之，仅 NET/IB 日志不能证明直接访问 GPU 内存。双向聚合流量为 200 Gbit/s 时，除以八得到 25 GB/s 聚合值；并非每个方向都有 25 GB/s。比较内存类型时保持相同大小与队列深度。</p>
 <figure class="overview-diagram" id="diagram-14-gpu-memory-over-infiniband" data-after="How it works" data-diagram-kind="comparison"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-14-gpu-memory-over-infiniband-title diagram-14-gpu-memory-over-infiniband-desc">
 <title id="diagram-14-gpu-memory-over-infiniband-title">通过 InfiniBand 访问 GPU 内存</title>
-<desc id="diagram-14-gpu-memory-over-infiniband-desc">比较向同一网络适配器提供数据的两种内存注册选择，而非从主机内存经过 GPU 内存的序列。选定路径决定可访问的缓冲区；端点验证证明有效载荷正确性，供应商计时提供有用传输速率。 Diagram concepts: 主机缓冲区注册到 HCA; GPU 缓冲区注册到 HCA; HCA 通过 InfiniBand 传输.</desc>
+<desc id="diagram-14-gpu-memory-over-infiniband-desc">比较向同一网络适配器提供数据的两种内存注册选择，而非从主机内存经过 GPU 内存的序列。选定路径决定可访问的缓冲区；端点验证证明有效载荷正确性，供应商计时提供有用传输速率。 图示概念：主机缓冲区注册到 HCA；GPU 缓冲区注册到 HCA；HCA 通过 InfiniBand 传输。</desc>
 <defs><marker id="arrow-14" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">主机缓冲区注册到 HCA</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">GPU 缓冲区注册到 HCA</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">HCA 通过 InfiniBand 传输</tspan></text>
 </svg><figcaption><strong>通过 InfiniBand 访问 GPU 内存</strong><p>比较向同一网络适配器提供数据的两种内存注册选择，而非从主机内存经过 GPU 内存的序列。选定路径决定可访问的缓冲区；端点验证证明有效载荷正确性，供应商计时提供有用传输速率。</p></figcaption></figure>
@@ -836,7 +836,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </div><div class="how-it-works"><h3>工作原理</h3><p>rank 是分布式组中的一个进程。集合通信在该组内合并或交换值。它既有数值契约，也有参与契约：每个必要 rank 必须按兼容顺序执行兼容操作。分层组织可减少跨节点参与者，却增加本地归约和广播。NVIDIA Collective Communications Library（NCCL）已经选择拓扑感知算法，因此显式分层可能更慢。只有当独立计算占据原本暴露的通信时间时，重叠才有帮助。完成时间由最慢的参与 rank 决定。使用 PyTorch 追踪进行框架归因，使用 Systems CUDA/NCCL 时间线分析跨进程依赖，再单独运行未启用分析器的测试获得最终数值。等待缩短却伴随更慢的通用矩阵乘法（GEMM），并不自动意味着端到端改进；通信和计算可能争用流式多处理器（SM）及内存资源。</p>
 <figure class="overview-diagram" id="diagram-15-communication-ownership-and-rank-timelines" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-15-communication-ownership-and-rank-timelines-title diagram-15-communication-ownership-and-rank-timelines-desc">
 <title id="diagram-15-communication-ownership-and-rank-timelines-title">通信所有权与 rank 时间线</title>
-<desc id="diagram-15-communication-ownership-and-rank-timelines-desc">箭头表示一次分布式迭代的依赖，而非经过时长。通信在途时独立计算可以运行，但依赖消费者必须等待所需集合通信结果。最后一个必要 rank 决定完成时间。 Diagram concepts: rank 产生其拥有的值; 每个 rank 执行兼容集合通信; 依赖工作等待完成.</desc>
+<desc id="diagram-15-communication-ownership-and-rank-timelines-desc">箭头表示一次分布式迭代的依赖，而非经过时长。通信在途时独立计算可以运行，但依赖消费者必须等待所需集合通信结果。最后一个必要 rank 决定完成时间。 图示概念：rank 产生其拥有的值；每个 rank 执行兼容集合通信；依赖工作等待完成。</desc>
 <defs><marker id="arrow-15" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">rank 产生其拥有的值</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">每个 rank 执行兼容集合通信</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">依赖工作等待完成</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-15)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-15)"/>
 </svg><figcaption><strong>通信所有权与 rank 时间线</strong><p>箭头表示一次分布式迭代的依赖，而非经过时长。通信在途时独立计算可以运行，但依赖消费者必须等待所需集合通信结果。最后一个必要 rank 决定完成时间。</p></figcaption></figure>
@@ -1544,8 +1544,8 @@ if __name__ == &quot;__main__&quot;:
 <p><span id="lab-07-profile-workload-diagram"></span></p>
 <h2>图示</h2>
 <figure class="detail-diagram" id="detail-framework-to-kernel-attribution-with-nvtx" data-diagram-source="courses/gpu-optimizations/reference/diagrams/framework-to-kernel-attribution-with-nvtx.svg"><svg viewBox="0 0 1100 430" role="img" aria-labelledby="detail-framework-to-kernel-attribution-with-nvtx-pt-prof-title detail-framework-to-kernel-attribution-with-nvtx-pt-prof-desc">
-<title id="detail-framework-to-kernel-attribution-with-nvtx-pt-prof-title">Framework-to-kernel attribution with NVTX</title>
-<desc id="detail-framework-to-kernel-attribution-with-nvtx-pt-prof-desc">A train-step NVTX range contains forward, backward, and optimizer phases. PyTorch operators inside a phase lead to CUDA kernels, copies, and allocations in the profiler trace.</desc>
+<title id="detail-framework-to-kernel-attribution-with-nvtx-pt-prof-title">使用 NVTX 从框架归因到内核</title>
+<desc id="detail-framework-to-kernel-attribution-with-nvtx-pt-prof-desc">训练步的 NVTX 区间包含前向、反向和优化器阶段。在性能分析时间线中，一个阶段内的 PyTorch 算子对应 CUDA 内核、拷贝和内存分配活动。</desc>
 <defs>
 <marker id="detail-framework-to-kernel-attribution-with-nvtx-pt-prof-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
@@ -1555,38 +1555,38 @@ if __name__ == &quot;__main__&quot;:
 <text x="70" y="78" font-weight="700">NVTX: train_step</text>
 <g text-anchor="middle">
 <rect x="80" y="105" width="270" height="70" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="215" y="136" font-weight="700">forward</text>
-<text x="215" y="160" class="diagram-label">projection · attention · loss</text>
+<text x="215" y="136" font-weight="700">前向</text>
+<text x="215" y="160" class="diagram-label">投影 · 注意力 · 损失</text>
 <rect x="415" y="105" width="270" height="70" rx="10" fill="#e0f0e6" stroke="#206757"/>
-<text x="550" y="136" font-weight="700">backward</text>
-<text x="550" y="160" class="diagram-label">autograd operators</text>
+<text x="550" y="136" font-weight="700">反向</text>
+<text x="550" y="160" class="diagram-label">自动求导算子</text>
 <rect x="750" y="105" width="270" height="70" rx="10" fill="#fff7e7" stroke="#86500e"/>
-<text x="885" y="136" font-weight="700">optimizer</text>
-<text x="885" y="160" class="diagram-label">updates · zero grad</text>
+<text x="885" y="136" font-weight="700">优化器</text>
+<text x="885" y="160" class="diagram-label">更新 · 梯度清零</text>
 <rect x="105" y="245" width="230" height="75" rx="10" fill="#eef5fc" stroke="#52626b"/>
-<text x="220" y="275" font-weight="700">PyTorch operator</text>
-<text x="220" y="301" class="diagram-label">shape · calls · allocation</text>
+<text x="220" y="275" font-weight="700">PyTorch 算子</text>
+<text x="220" y="301" class="diagram-label">形状 · 调用 · 分配</text>
 <rect x="435" y="245" width="230" height="75" rx="10" fill="#eef5fc" stroke="#52626b"/>
-<text x="550" y="275" font-weight="700">CUDA activity</text>
-<text x="550" y="301" class="diagram-label">kernel · memcpy · sync</text>
+<text x="550" y="275" font-weight="700">CUDA 活动</text>
+<text x="550" y="301" class="diagram-label">内核 · 拷贝 · 同步</text>
 <rect x="765" y="245" width="230" height="75" rx="10" fill="#eef5fc" stroke="#52626b"/>
-<text x="880" y="275" font-weight="700">trace question</text>
-<text x="880" y="301" class="diagram-label">what dominates and why?</text>
+<text x="880" y="275" font-weight="700">分析问题</text>
+<text x="880" y="301" class="diagram-label">谁占主导，为什么？</text>
 </g>
 <g stroke="#245880" stroke-width="3" marker-end="url(#detail-framework-to-kernel-attribution-with-nvtx-pt-prof-arr)">
 <line x1="300" y1="175" x2="260" y2="245"/>
 <line x1="335" y1="283" x2="435" y2="283"/>
 <line x1="665" y1="283" x2="765" y2="283"/>
 </g>
-</svg><figcaption><strong>通过 NVTX 进行框架到内核的归因</strong><p>A train-step NVTX range contains forward, backward, and optimizer phases. PyTorch operators inside a phase lead to CUDA kernels, copies, and allocations in the profiler trace.</p></figcaption></figure>
+</svg><figcaption><strong>通过 NVTX 进行框架到内核的归因</strong><p>训练步的 NVTX 区间包含前向、反向和优化器阶段。在性能分析时间线中，一个阶段内的 PyTorch 算子对应 CUDA 内核、拷贝和内存分配活动。</p></figcaption></figure>
 <figure class="detail-diagram" id="detail-nsight-systems-evidence-for-synchronization-and-launch-fixes" data-diagram-source="courses/gpu-optimizations/reference/diagrams/nsight-systems-evidence-for-synchronization-and-launch-fixes.svg"><svg viewBox="0 0 1120 500" role="img" aria-labelledby="detail-nsight-systems-evidence-for-synchronization-and-launch-fixes-nsys-case-title detail-nsight-systems-evidence-for-synchronization-and-launch-fixes-nsys-case-desc">
-<title id="detail-nsight-systems-evidence-for-synchronization-and-launch-fixes-nsys-case-title">Nsight Systems evidence for synchronization and launch fixes</title>
-<desc id="detail-nsight-systems-evidence-for-synchronization-and-launch-fixes-nsys-case-desc">Two baseline timelines show repeated CPU synchronization waits and many small kernels with host gaps. Corresponding candidate timelines move the scalar read after GPU work and replace many launches with a fused compiled region.</desc>
+<title id="detail-nsight-systems-evidence-for-synchronization-and-launch-fixes-nsys-case-title">Nsight Systems：同步与内核启动优化的证据</title>
+<desc id="detail-nsight-systems-evidence-for-synchronization-and-launch-fixes-nsys-case-desc">两个基线时间线分别显示重复的 CPU 同步等待，以及伴有主机间隙的多个小内核。对应的候选方案将标量读取移至 GPU 工作之后，并用编译融合后的执行区域替代多次内核启动。</desc>
 <g font-weight="700">
-<text x="30" y="80">sync baseline</text>
-<text x="30" y="175">delayed read</text>
-<text x="30" y="305">launch baseline</text>
-<text x="30" y="387"><tspan x="30">compiled</tspan><tspan x="30" dy="25"> candidate</tspan></text>
+<text x="30" y="80">同步基线</text>
+<text x="30" y="175">延后读取</text>
+<text x="30" y="305">启动基线</text>
+<text x="30" y="387"><tspan x="30">编译</tspan><tspan x="30" dy="25">候选方案</tspan></text>
 </g>
 <g text-anchor="middle">
 <rect x="190" y="45" width="105" height="55" rx="8" fill="#e0edfa"/>
@@ -1595,16 +1595,16 @@ if __name__ == &quot;__main__&quot;:
 <rect x="525" y="45" width="80" height="55" rx="8" fill="#f9e8eb"/>
 <rect x="620" y="45" width="105" height="55" rx="8" fill="#e0edfa"/>
 <rect x="740" y="45" width="80" height="55" rx="8" fill="#f9e8eb"/>
-<text x="242" y="78" class="diagram-small">kernel</text>
-<text x="350" y="78" class="diagram-small">host wait</text>
-<text x="457" y="78" class="diagram-small">kernel</text>
-<text x="565" y="78" class="diagram-small">host wait</text>
-<text x="672" y="78" class="diagram-small">kernel</text>
-<text x="780" y="78" class="diagram-small">host wait</text>
+<text x="242" y="78" class="diagram-small">内核</text>
+<text x="350" y="78" class="diagram-small">主机等待</text>
+<text x="457" y="78" class="diagram-small">内核</text>
+<text x="565" y="78" class="diagram-small">主机等待</text>
+<text x="672" y="78" class="diagram-small">内核</text>
+<text x="780" y="78" class="diagram-small">主机等待</text>
 <rect x="190" y="140" width="630" height="55" rx="8" fill="#e0edfa"/>
-<text x="505" y="174">queued GPU reductions</text>
+<text x="505" y="174">已入队的 GPU 归约</text>
 <rect x="835" y="140" width="120" height="55" rx="8" fill="#fff7e7"/>
-<text x="895" y="174" class="diagram-small">one read</text>
+<text x="895" y="174" class="diagram-small">读取一次</text>
 <g fill="#e0edfa">
 <rect x="190" y="270" width="55" height="55"/>
 <rect x="275" y="270" width="55" height="55"/>
@@ -1622,12 +1622,12 @@ if __name__ == &quot;__main__&quot;:
 <rect x="585" y="270" width="30" height="55"/>
 <rect x="670" y="270" width="30" height="55"/>
 </g>
-<text x="930" y="290" class="diagram-label"><tspan x="930">short kernels</tspan><tspan x="930" dy="24"> + submission gaps</tspan></text>
+<text x="930" y="290" class="diagram-label"><tspan x="930">短内核</tspan><tspan x="930" dy="24">+ 下发间隙</tspan></text>
 <rect x="190" y="365" width="630" height="55" rx="8" fill="#e0f0e6" stroke="#206757"/>
-<text x="505" y="399">compiled/fused device region</text>
+<text x="505" y="399">编译/融合的设备执行区间</text>
 </g>
-<text x="560" y="470" text-anchor="middle" fill="#52626b">Compare equivalent NVTX ranges and use unprofiled JSON timing for the keep/reject decision.</text>
-</svg><figcaption><strong>Nsight Systems 中同步和启动修复的证据</strong><p>Two baseline timelines show repeated CPU synchronization waits and many small kernels with host gaps. Corresponding candidate timelines move the scalar read after GPU work and replace many launches with a fused compiled region.</p></figcaption></figure>
+<text x="560" y="470" text-anchor="middle" fill="#52626b">比较等价的 NVTX 区间，使用未插桩的 JSON 计时决定保留或拒绝。</text>
+</svg><figcaption><strong>Nsight Systems 中同步和启动修复的证据</strong><p>两个基线时间线分别显示重复的 CPU 同步等待，以及伴有主机间隙的多个小内核。对应的候选方案将标量读取移至 GPU 工作之后，并用编译融合后的执行区域替代多次内核启动。</p></figcaption></figure>
 <p><span id="lab-07-profile-workload-run"></span></p>
 <h2>运行</h2>
 <pre tabindex="0"><code class="language-bash"><span class="code-comment"># Normal execution</span>
@@ -2069,23 +2069,23 @@ if __name__ == &quot;__main__&quot;:
 <p><span id="lab-12-allocator-lifetime-diagram"></span></p>
 <h2>图示</h2>
 <figure class="detail-diagram" id="detail-cuda-allocator-lifetime-and-fragmentation" data-diagram-source="courses/gpu-optimizations/reference/diagrams/cuda-allocator-lifetime-and-fragmentation.svg"><svg viewBox="0 0 1000 330" role="img" aria-labelledby="detail-cuda-allocator-lifetime-and-fragmentation-alloc-title detail-cuda-allocator-lifetime-and-fragmentation-alloc-desc">
-<title id="detail-cuda-allocator-lifetime-and-fragmentation-alloc-title">CUDA allocator lifetime and fragmentation</title>
-<desc id="detail-cuda-allocator-lifetime-and-fragmentation-alloc-desc">Reserved segments contain active allocations, a freed reusable hole, and inactive split space; deleting tensors changes allocated bytes before empty cache can release eligible segments.</desc>
+<title id="detail-cuda-allocator-lifetime-and-fragmentation-alloc-title">CUDA 内存分配器的生命周期与碎片化</title>
+<desc id="detail-cuda-allocator-lifetime-and-fragmentation-alloc-desc">预留的内存段中包含活跃分配、已释放的可复用空洞以及不活跃的分割空间；删除张量首先改变已分配字节数，随后 empty_cache 才能释放符合条件的内存段。</desc>
 <rect x="45" y="70" width="900" height="90" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
 <rect x="65" y="90" width="270" height="50" fill="#d8eedf"/>
 <rect x="335" y="90" width="170" height="50" fill="#f5e8c8"/>
 <rect x="505" y="90" width="310" height="50" fill="#d8eedf"/>
 <rect x="815" y="90" width="105" height="50" fill="#eee5f5"/>
 <g text-anchor="middle" font-weight="700">
-<text x="200" y="121">live tensor A</text>
-<text x="420" y="121">reusable hole</text>
-<text x="660" y="121">live tensor C</text>
-<text x="868" y="121">split</text>
+<text x="200" y="121">活跃张量 A</text>
+<text x="420" y="121">可复用空洞</text>
+<text x="660" y="121">活跃张量 C</text>
+<text x="868" y="121">分割空间</text>
 </g>
-<text x="500" y="200" text-anchor="middle">reserved bytes include live allocations and allocator-owned reusable space</text>
+<text x="500" y="200" text-anchor="middle">预留字节数含活跃分配和分配器持有的可复用空间</text>
 <path d="M190 225 V280 H810 V225" fill="none" stroke="#86500e" stroke-width="4"/>
-<text x="500" y="315" text-anchor="middle" fill="#86500e">empty_cache can release only wholly unused eligible cache—not live tensors</text>
-</svg><figcaption><strong>CUDA 分配器生命周期与碎片化</strong><p>Reserved segments contain active allocations, a freed reusable hole, and inactive split space; deleting tensors changes allocated bytes before empty cache can release eligible segments.</p></figcaption></figure>
+<text x="500" y="315" text-anchor="middle" fill="#86500e">empty_cache 仅释放符合条件的完全闲置缓存，不释放活跃张量</text>
+</svg><figcaption><strong>CUDA 分配器生命周期与碎片化</strong><p>预留的内存段中包含活跃分配、已释放的可复用空洞以及不活跃的分割空间；删除张量首先改变已分配字节数，随后 empty_cache 才能释放符合条件的内存段。</p></figcaption></figure>
 <p><span id="lab-12-allocator-lifetime-run"></span></p>
 <h2>运行</h2>
 <pre tabindex="0"><code class="language-bash"><span class="code-comment"># Normal execution</span>
@@ -2387,26 +2387,26 @@ if __name__ == &quot;__main__&quot;:
 <p><span id="lab-14-profiler-bottlenecks-diagram"></span></p>
 <h2>图示</h2>
 <figure class="detail-diagram" id="detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline" data-diagram-source="courses/gpu-optimizations/reference/diagrams/reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline.svg"><svg viewBox="0 0 1100 560" role="img" aria-labelledby="detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline-roofline-tools-title detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline-roofline-tools-desc">
-<title id="detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline-roofline-tools-title">Reading arithmetic intensity and achieved TFLOP per second on a roofline</title>
-<desc id="detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline-roofline-tools-desc">A log-scale conceptual roofline has arithmetic intensity on the horizontal axis and achieved FLOP per second on the vertical axis. A low-intensity pointwise kernel lies on the memory side; a reused matrix multiply lies on the compute side. A point below both ceilings requires investigation of other inefficiencies.</desc>
+<title id="detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline-roofline-tools-title">在 Roofline 上解读算术强度与实测 TFLOP/s</title>
+<desc id="detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline-roofline-tools-desc">概念性 Roofline 使用对数坐标，横轴为算术强度，纵轴为实测每秒浮点运算量。低算术强度的逐元素内核位于内存受限一侧；具有较高数据复用的矩阵乘法位于计算受限一侧。若某点低于两个性能上限，须进一步调查其他低效因素。</desc>
 <line x1="140" y1="475" x2="1030" y2="475" stroke="#24343d" stroke-width="3"/>
 <line x1="140" y1="475" x2="140" y2="75" stroke="#24343d" stroke-width="3"/>
 <path d="M175 445 L650 155 H1000" fill="none" stroke="#245880" stroke-width="6"/>
 <line x1="650" y1="155" x2="650" y2="475" stroke="#52626b" stroke-dasharray="8 8"/>
-<text x="650" y="510" text-anchor="middle" class="diagram-label">ridge: bandwidth ceiling meets compute ceiling</text>
+<text x="650" y="510" text-anchor="middle" class="diagram-label">转折点：带宽上限与计算上限相交</text>
 <circle cx="325" cy="355" r="13" fill="#86500e"/>
-<text x="325" y="390" text-anchor="middle" font-weight="700">pointwise</text>
-<text x="325" y="455" text-anchor="middle" class="diagram-label">low AI · memory-side candidate</text>
+<text x="325" y="390" text-anchor="middle" font-weight="700">逐元素运算</text>
+<text x="325" y="455" text-anchor="middle" class="diagram-label">低算术强度 · 带宽受限候选</text>
 <circle cx="815" cy="155" r="13" fill="#206757"/>
 <text x="815" y="195" text-anchor="middle" font-weight="700">BF16 GEMM</text>
-<text x="815" y="220" text-anchor="middle" class="diagram-label">high reuse · compute-side candidate</text>
+<text x="815" y="220" text-anchor="middle" class="diagram-label">高数据复用 · 计算受限候选</text>
 <circle cx="550" cy="395" r="13" fill="#923c49"/>
-<text x="550" y="430" text-anchor="middle" class="diagram-label">below both ceilings: inspect stalls, waves, divergence, dependencies</text>
-<text x="590" y="550" text-anchor="middle">arithmetic intensity = useful FLOP ÷ measured bytes [FLOP/byte]</text>
-<text x="55" y="285" transform="rotate(-90 55 285)" text-anchor="middle">achieved performance [FLOP/s]</text>
-<text x="370" y="225" transform="rotate(-31 370 225)" fill="#245880">memory-bandwidth boundary</text>
-<text x="825" y="135" fill="#245880">peak performance boundary</text>
-</svg><figcaption><strong>在 Roofline 中读取算术强度和实际 TFLOP/s</strong><p>A log-scale conceptual roofline has arithmetic intensity on the horizontal axis and achieved FLOP per second on the vertical axis. A low-intensity pointwise kernel lies on the memory side; a reused matrix multiply lies on the compute side. A point below both ceilings requires investigation of other inefficiencies.</p></figcaption></figure>
+<text x="550" y="430" text-anchor="middle" class="diagram-label">低于两种上限：检查停顿、波次、分支发散及依赖</text>
+<text x="590" y="550" text-anchor="middle">算术强度 = 有效 FLOP ÷ 实测字节数 [FLOP/byte]</text>
+<text x="55" y="285" transform="rotate(-90 55 285)" text-anchor="middle">实测性能 [FLOP/s]</text>
+<text x="370" y="225" transform="rotate(-31 370 225)" fill="#245880">内存带宽上限</text>
+<text x="825" y="135" fill="#245880">峰值性能上限</text>
+</svg><figcaption><strong>在 Roofline 中读取算术强度和实际 TFLOP/s</strong><p>概念性 Roofline 使用对数坐标，横轴为算术强度，纵轴为实测每秒浮点运算量。低算术强度的逐元素内核位于内存受限一侧；具有较高数据复用的矩阵乘法位于计算受限一侧。若某点低于两个性能上限，须进一步调查其他低效因素。</p></figcaption></figure>
 <p><span id="lab-14-profiler-bottlenecks-run"></span></p>
 <h2>运行</h2>
 <pre tabindex="0"><code class="language-bash"><span class="code-comment"># Normal execution</span>
@@ -2850,8 +2850,8 @@ if __name__ == &quot;__main__&quot;:
 <p><span id="lab-16-library-first-decision-diagram"></span></p>
 <h2>图示</h2>
 <figure class="detail-diagram" id="detail-optimization-keep-or-reject-decision" data-diagram-source="courses/gpu-optimizations/reference/diagrams/optimization-keep-or-reject-decision.svg"><svg viewBox="0 0 1150 430" role="img" aria-labelledby="detail-optimization-keep-or-reject-decision-decision-title detail-optimization-keep-or-reject-decision-decision-desc">
-<title id="detail-optimization-keep-or-reject-decision-decision-title">Optimization keep or reject decision</title>
-<desc id="detail-optimization-keep-or-reject-decision-decision-desc">A candidate change passes four visible gates: correctness, end-to-end objective, memory budget, and repeatability. Any failed gate leads to reject and learn; only a branch that passes all four is kept.</desc>
+<title id="detail-optimization-keep-or-reject-decision-decision-title">保留或拒绝优化的决策</title>
+<desc id="detail-optimization-keep-or-reject-decision-decision-desc">候选改动必须依次通过四道可见的关卡：正确性、端到端目标、内存预算以及可复现性。任何一道未通过都意味着拒绝候选方案并吸取经验；只有四道关卡全部通过的分支才予以保留。</desc>
 <defs>
 <marker id="detail-optimization-keep-or-reject-decision-decision-arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
@@ -2862,21 +2862,21 @@ if __name__ == &quot;__main__&quot;:
 </defs>
 <g text-anchor="middle" font-weight="700">
 <rect x="25" y="70" width="150" height="70" rx="12" fill="#e0edfa"/>
-<text x="100" y="112">candidate</text>
+<text x="100" y="112">候选改动</text>
 <rect x="220" y="70" width="150" height="70" rx="12" fill="#fff7e7"/>
-<text x="295" y="112">correct?</text>
+<text x="295" y="112">正确？</text>
 <rect x="415" y="70" width="170" height="70" rx="12" fill="#fff7e7"/>
-<text x="500" y="102">end-to-end</text>
-<text x="500" y="126">objective?</text>
+<text x="500" y="102">端到端</text>
+<text x="500" y="126">目标？</text>
 <rect x="630" y="70" width="145" height="70" rx="12" fill="#fff7e7"/>
-<text x="702" y="112">memory?</text>
+<text x="702" y="112">内存？</text>
 <rect x="820" y="70" width="165" height="70" rx="12" fill="#fff7e7"/>
-<text x="902" y="112">repeatable?</text>
+<text x="902" y="112">可复现？</text>
 <rect x="960" y="260" width="150" height="70" rx="12" fill="#e0f0e6"/>
-<text x="1035" y="302">keep</text>
+<text x="1035" y="302">保留</text>
 <rect x="440" y="260" width="190" height="70" rx="12" fill="#f9e8eb"/>
-<text x="535" y="290">reject / learn</text>
-<text x="535" y="314" class="diagram-label">preserve evidence</text>
+<text x="535" y="290">拒绝 / 总结</text>
+<text x="535" y="314" class="diagram-label">保留证据</text>
 </g>
 <g stroke="#245880" stroke-width="4" fill="none" marker-end="url(#detail-optimization-keep-or-reject-decision-decision-arr-blue)">
 <line x1="175" y1="105" x2="220" y2="105"/>
@@ -2892,17 +2892,17 @@ if __name__ == &quot;__main__&quot;:
 <path d="M902 140 V225 H630 V275"/>
 </g>
 <g class="diagram-small" fill="#52626b">
-<text x="390" y="92">yes</text>
-<text x="605" y="92">yes</text>
-<text x="795" y="92">yes</text>
-<text x="1000" y="92">yes</text>
-<text x="318" y="190">no</text>
-<text x="515" y="190">no</text>
-<text x="718" y="190">no</text>
-<text x="880" y="190">no</text>
+<text x="390" y="92">是</text>
+<text x="605" y="92">是</text>
+<text x="795" y="92">是</text>
+<text x="1000" y="92">是</text>
+<text x="318" y="190">否</text>
+<text x="515" y="190">否</text>
+<text x="718" y="190">否</text>
+<text x="880" y="190">否</text>
 </g>
-<text x="575" y="395" text-anchor="middle" fill="#52626b">A faster kernel is rejected when the declared workload, objective, or evidence contract does not pass.</text>
-</svg><figcaption><strong>优化保留或拒绝决策</strong><p>A candidate change passes four visible gates: correctness, end-to-end objective, memory budget, and repeatability. Any failed gate leads to reject and learn; only a branch that passes all four is kept.</p></figcaption></figure>
+<text x="575" y="395" text-anchor="middle" fill="#52626b">若无法满足声明的工作负载、目标或证据约定，即使内核更快也应拒绝。</text>
+</svg><figcaption><strong>优化保留或拒绝决策</strong><p>候选改动必须依次通过四道可见的关卡：正确性、端到端目标、内存预算以及可复现性。任何一道未通过都意味着拒绝候选方案并吸取经验；只有四道关卡全部通过的分支才予以保留。</p></figcaption></figure>
 <p><span id="lab-16-library-first-decision-run"></span></p>
 <h2>运行</h2>
 <pre tabindex="0"><code class="language-bash"><span class="code-comment"># Normal execution</span>

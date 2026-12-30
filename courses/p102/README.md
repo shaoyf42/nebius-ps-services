@@ -49,7 +49,7 @@ python3 courses/p102/run.py run gpu-fundamentals 01 --gpus 1 \
 - CPU 实验 16/27/28 将原 GPU 预检提取为 CPU 本地机制；16 仍需 Hugging Face 依赖及网络，27/28/36 不需要 PyTorch。CPU 35 与训练32 仍需 PyTorch。
 - 两卡可用时才运行 `python3 courses/p102/run.py run advanced-gpu-communication 08 --gpus 0,1 --python ...`。禁止抢占其他任务，不测试真实双节点、NVLink、RDMA；所有双卡结果标记为单机部分覆盖。当前 GPU0 有任务，未实测双卡。
 - 现代 Triton 或 torch.compile GPU 编译、vLLM、Hopper cluster 及 FP8 不在 Pascal 的原版 GPU 支持范围。相关知识点仍保留；例如用 CUDA 02/12 学融合、06/07 学分歧和驻留，不宣称是 Triton、Inductor 证据。
-- Pascal 不支持现代 Nsight Compute GPU 计数器。本机实测旧版 Nsight Systems 2024.2 能生成非空报告与 20 个 NVTX course_measure 区间，但 CUDA GPU kernel/API trace 数据缺失；Compute Sanitizer memcheck 1 error（GPU debugging features are disabled），未完成真实 memcheck 资格验证。数值正确性和 CUDA Event 时间可用，此处不能宣称 CUDA GPU profiling 或 sanitizer 通过。适配器不提供原课程 Grafana、集群、Slurm 资格判定。
+- Pascal 不支持现代 Nsight Compute GPU 计数器。本机实测旧版 Nsight Systems 2024.2 能生成非空报告与 20 个 NVTX course_measure 区间，但 CUDA GPU kernel/API trace 数据缺失；Compute Sanitizer memcheck 1 error（GPU debugging features are disabled），未完成真实 memcheck 资格验证。同机 nvprof 12.5.82 明确报告 CMP 不受支持，无 kernel 记录；[NVIDIA 官方列表](https://developer.nvidia.com/ERR_NVCMPGPU)明确包含 P102-100。这不是改普通用户计数器权限即可恢复的功能。数值正确性和 CUDA Event 时间可用，此处不能宣称 CUDA GPU profiling 或 sanitizer 通过。适配器不提供原课程 Grafana、集群、Slurm 资格判定。
 
 ## 单元测试与证据边界
 

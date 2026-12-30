@@ -180,12 +180,12 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <h3>GPU 架构：以 H100 GPU 为例</h3>
 <p>先了解三种资源：<strong>SM 负责计算，L2 负责缓存，而 HBM 存储大型数据集</strong>。SM（流式多处理器）运行成组的 GPU 线程。L2 是 SM 之间共享的片上缓存，保留数据以减少对 HBM 的请求。HBM（高带宽内存）保存输入、输出和其他大型分配。第一张图仅展示这三种资源。这是简化的数据访问示意图，不是芯片物理布局，也不是每次访问都必须经过的顺序。</p>
 <figure class="detail-diagram" id="detail-h100-whole-gpu" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/h100-whole-gpu.svg"><svg viewBox="0 0 600 440" role="img" aria-labelledby="h100-whole-title h100-whole-desc">
-<title id="h100-whole-title">H100 SXM 80 GB: SMs, L2 cache and HBM</title>
-<desc id="h100-whole-desc">A simplified whole-device view shows representative SM boxes for 132 streaming multiprocessors, linked to the shared 50 MB L2 cache and then 80 GB HBM3. Lines mean data-access connections, not timing or a mandatory path for every access. The ellipsis omits repeated SMs. This is not a silicon floorplan.</desc>
+<title id="h100-whole-title">H100 SXM 80 GB：SM、L2 缓存与 HBM</title>
+<desc id="h100-whole-desc">这张设备整体简图以代表性方框表示 132 个流式多处理器，通过连接访问共享的 50 MB L2 缓存与 80 GB HBM3。连线表示数据访问连接，并非时间线，也不是每次访问的必经路径。省略号表示省略重复的 SM。此图不是芯片物理布局。</desc>
 <rect x="12" y="12" width="576" height="416" rx="16" fill="#f7fafc" stroke="#245880" stroke-width="2"/>
 <g font-family="Arial, sans-serif" fill="#172d3b" text-anchor="middle" font-size="24">
 <text x="300" y="51" font-weight="700">H100 SXM 80 GB</text>
-<text x="300" y="89">132 SMs compute</text>
+<text x="300" y="89">132 个 SM 执行计算</text>
 <g fill="#eef8f2" stroke="#206757" stroke-width="2">
 <rect x="36" y="110" width="108" height="62" rx="8"/>
 <rect x="160" y="110" width="108" height="62" rx="8"/>
@@ -194,12 +194,12 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <text x="90" y="149">SM 0</text><text x="214" y="149">SM 1</text><text x="350" y="149">…</text><text x="496" y="149">SM 131</text>
 <path d="M90 172V196H496V172 M214 172V196 M300 196V223" fill="none" stroke="#245880" stroke-width="2"/>
 <rect x="36" y="223" width="528" height="64" rx="10" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="300" y="263">L2 cache · 50 MB</text>
+<text x="300" y="263">L2 缓存 · 50 MB</text>
 <path d="M300 287V326" fill="none" stroke="#245880" stroke-width="2"/>
 <rect x="36" y="326" width="528" height="64" rx="10" fill="#fff7e7" stroke="#86500e" stroke-width="2"/>
 <text x="300" y="366">HBM3 · 80 GB</text>
 </g>
-</svg><figcaption><strong>H100 SXM 80 GB：SM、L2 缓存和 HBM</strong><p>A simplified whole-device view shows representative SM boxes for 132 streaming multiprocessors, linked to the shared 50 MB L2 cache and then 80 GB HBM3. Lines mean data-access connections, not timing or a mandatory path for every access. The ellipsis omits repeated SMs. This is not a silicon floorplan.</p></figcaption></figure>
+</svg><figcaption><strong>H100 SXM 80 GB：SM、L2 缓存和 HBM</strong><p>这张设备整体简图以代表性方框表示 132 个流式多处理器，通过连接访问共享的 50 MB L2 缓存与 80 GB HBM3。连线表示数据访问连接，并非时间线，也不是每次访问的必经路径。省略号表示省略重复的 SM。此图不是芯片物理布局。</p></figcaption></figure>
 <p>以 <strong>H100 SXM 80 GB</strong> 为具体示例。其启用的资源不同于拥有 114 个 SM 的 H100 PCIe 80 GB，也不同于拥有 144 个 SM 的完整 GH100 裸片设计。下列数量描述 SXM 产品，而非每种 H100 资源分配。</p>
 <div class="table-scroll"><table>
 <thead>
@@ -248,47 +248,47 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>此处每个箭头都表示<strong>包含</strong>。GPC 指<strong>图形处理集群（graphics processing cluster）</strong>；NVIDIA 的 Hopper 架构说明也称其为 GPU 处理集群。TPC 指<strong>纹理处理集群（texture processing cluster）</strong>。这些历史名称描述硬件的分组，即使 GPU 正在执行数值计算也如此。一个 GPC 包含多个 TPC，每个 TPC 包含两个 SM，每个 H100 SM 包含四个 <strong>SM 子分区（SMSP）</strong>。启用的 66 个 TPC 是整张设备的总量；除以 8 并不能描述每个 GPC 中完全相同的布局。</p>
 <p>每个 SMSP 都有线程束调度器、寄存器和执行单元。调度器选择就绪的工作；寄存器保存工作值。FP32 CUDA 核心执行普通单精度算术运算，Tensor Core 执行受支持的矩阵运算。它们是物理执行单元，而非软件线程。一级（L1）缓存和显式管理的共享内存占用每个 SM 内的同一块资源。共享内存是协作线程的临时存储，而不是 L2 和寄存器之间的必经阶段。第二张图放大了一个 SM，以展示这些细节。</p>
 <figure class="detail-diagram" id="detail-h100-beginner-overview" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/h100-beginner-overview.svg"><svg viewBox="0 0 1200 940" role="img" aria-labelledby="h100-entry-title h100-entry-desc">
-<title id="h100-entry-title">H100 overview: physical resources and logical work</title>
-<desc id="h100-entry-desc">A CPU prepares host data and submits command launches separately from data transfers. H100 HBM backs ordinary global allocations and a device-wide L2 serves SMs grouped in GPCs and TPCs. One SM is enlarged: unified L1 and shared memory plus four SM subpartitions with schedulers, registers and execution units. A logical grid contains blocks, warps and threads. Blocks are scheduled onto SMs. This is a conceptual map, not a silicon floorplan; shared memory is not a compulsory cache stage and product resource counts vary.</desc>
+<title id="h100-entry-title">H100 概览：物理资源与逻辑工作</title>
+<desc id="h100-entry-desc">CPU 准备主机数据并提交启动命令，数据传输与命令启动是独立的。H100 的 HBM 为普通全局内存分配提供存储，设备级 L2 为分组到 GPC 和 TPC 的 SM 服务。图中放大一个 SM：统一的 L1 与共享内存，以及包含调度器、寄存器与执行单元的四个 SM 子分区。逻辑网格包含线程块、线程束和线程，线程块被调度到 SM。此图是概念示意，并非芯片物理布局；共享内存并非必须经过的缓存阶段，而且产品的资源数量各异。</desc>
 <defs><marker id="h100-entry-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L0 8 L8 4Z" fill="#245880"/></marker></defs>
 <rect x="25" y="25" width="1150" height="85" rx="12" fill="#eef5fc" stroke="#245880"/>
-<text x="600" y="58" text-anchor="middle" font-weight="700">Host: CPU application + host RAM</text>
-<text x="600" y="85" text-anchor="middle">Prepare data, select a device implementation, submit work, consume completed results</text>
+<text x="600" y="58" text-anchor="middle" font-weight="700">主机：CPU 应用 + 主机内存</text>
+<text x="600" y="85" text-anchor="middle">准备数据、选择设备端实现、提交工作、使用已完成的结果</text>
 <rect x="25" y="165" width="720" height="680" rx="12" fill="#f7fafc" stroke="#245880"/>
-<text x="50" y="193" font-weight="700">Physical H100 resources</text>
+<text x="50" y="193" font-weight="700">H100 物理资源</text>
 <rect x="50" y="215" width="670" height="65" rx="10" fill="#eef5fc" stroke="#245880"/>
-<text x="385" y="240" text-anchor="middle" font-weight="700">HBM: high-bandwidth device memory</text>
-<text x="385" y="263" text-anchor="middle" class="diagram-label">Ordinary global allocations: weights, inputs, outputs and large state</text>
+<text x="385" y="240" text-anchor="middle" font-weight="700">HBM：高带宽设备内存</text>
+<text x="385" y="263" text-anchor="middle" class="diagram-label">普通全局内存分配：权重、输入、输出与大规模状态</text>
 <rect x="50" y="315" width="670" height="55" rx="10" fill="#eef5fc" stroke="#245880"/>
-<text x="385" y="348" text-anchor="middle">L2 cache — device-wide, shared across SMs</text>
+<text x="385" y="348" text-anchor="middle">L2 缓存 — 整设备范围，SM 间共享</text>
 <rect x="45" y="410" width="680" height="405" rx="12" fill="#eef8f2" stroke="#206757"/>
-<text x="385" y="440" text-anchor="middle" font-weight="700">One streaming multiprocessor (SM), enlarged</text>
+<text x="385" y="440" text-anchor="middle" font-weight="700">一个流式多处理器（SM），放大图示</text>
 <rect x="65" y="465" width="640" height="65" rx="9" fill="#fff7e7" stroke="#86500e"/>
-<text x="385" y="490" text-anchor="middle">Unified L1 / texture cache and shared memory (SHMEM)</text>
-<text x="385" y="514" text-anchor="middle" class="diagram-label">Automatic caching and explicit block storage share finite capacity</text>
-<text x="385" y="558" text-anchor="middle" font-weight="700">Four SM subpartitions (SMSPs)</text>
+<text x="385" y="490" text-anchor="middle">统一 L1 / 纹理缓存与共享内存（SHMEM）</text>
+<text x="385" y="514" text-anchor="middle" class="diagram-label">自动缓存与显式线程块存储共享有限容量</text>
+<text x="385" y="558" text-anchor="middle" font-weight="700">四个 SM 子分区（SMSP）</text>
 <g fill="#ffffff" stroke="#206757">
 <rect x="65" y="578" width="145" height="130" rx="8"/><rect x="230" y="578" width="145" height="130" rx="8"/><rect x="395" y="578" width="145" height="130" rx="8"/><rect x="560" y="578" width="145" height="130" rx="8"/>
 </g>
 <g text-anchor="middle" class="diagram-label">
 <text x="137" y="600" font-weight="700">SMSP 0</text><text x="302" y="600" font-weight="700">SMSP 1</text><text x="467" y="600" font-weight="700">SMSP 2</text><text x="632" y="600" font-weight="700">SMSP 3</text>
-<text x="137" y="625">warp scheduler</text><text x="302" y="625">warp scheduler</text><text x="467" y="625">warp scheduler</text><text x="632" y="625">warp scheduler</text>
-<text x="137" y="648">registers</text><text x="302" y="648">registers</text><text x="467" y="648">registers</text><text x="632" y="648">registers</text>
+<text x="137" y="625">线程束调度器</text><text x="302" y="625">线程束调度器</text><text x="467" y="625">线程束调度器</text><text x="632" y="625">线程束调度器</text>
+<text x="137" y="648">寄存器</text><text x="302" y="648">寄存器</text><text x="467" y="648">寄存器</text><text x="632" y="648">寄存器</text>
 <text x="137" y="673">CUDA / Tensor</text><text x="302" y="673">CUDA / Tensor</text><text x="467" y="673">CUDA / Tensor</text><text x="632" y="673">CUDA / Tensor</text>
-<text x="137" y="694">execution units</text><text x="302" y="694">execution units</text><text x="467" y="694">execution units</text><text x="632" y="694">execution units</text>
-<text x="385" y="744">Registers hold logically private thread values.</text>
-<text x="385" y="769">Many resident warps share finite scheduling and execution resources.</text>
-<text x="385" y="794">GPCs contain TPCs; TPCs contain SMs. Only one SM is enlarged here.</text>
+<text x="137" y="694">执行单元</text><text x="302" y="694">执行单元</text><text x="467" y="694">执行单元</text><text x="632" y="694">执行单元</text>
+<text x="385" y="744">寄存器保存逻辑上属于线程的私有数据。</text>
+<text x="385" y="769">多个驻留线程束共享有限的调度与执行资源。</text>
+<text x="385" y="794">GPC 包含 TPC，TPC 包含 SM；此处仅放大一个 SM。</text>
 </g>
 <rect x="785" y="165" width="390" height="680" rx="12" fill="#fffdf7" stroke="#86500e"/>
-<text x="980" y="193" text-anchor="middle" font-weight="700">Logical CUDA work</text>
+<text x="980" y="193" text-anchor="middle" font-weight="700">CUDA 逻辑工作</text>
 <g fill="#fff7e7" stroke="#86500e"><rect x="810" y="215" width="340" height="65" rx="10"/><rect x="810" y="345" width="340" height="80" rx="10"/><rect x="810" y="495" width="340" height="80" rx="10"/><rect x="810" y="645" width="340" height="80" rx="10"/></g>
-<g text-anchor="middle"><text x="980" y="254">One kernel launch → grid</text><text x="980" y="378">Grid contains thread blocks</text><text x="980" y="405" class="diagram-label">A block is assigned to one SM</text><text x="980" y="528">Block contains warps</text><text x="980" y="555" class="diagram-label">A warp groups 32 threads</text><text x="980" y="678">Threads have lane IDs</text><text x="980" y="705" class="diagram-label">Each thread owns indices and values</text><text x="980" y="777" class="diagram-label">Logical work is scheduled on hardware;</text><text x="980" y="800" class="diagram-label">threads are not physical CUDA cores.</text></g>
+<g text-anchor="middle"><text x="980" y="254">一次核函数启动 → 网格</text><text x="980" y="378">网格包含线程块</text><text x="980" y="405" class="diagram-label">每个块分配到一个 SM</text><text x="980" y="528">线程块包含线程束</text><text x="980" y="555" class="diagram-label">每个线程束含 32 个线程</text><text x="980" y="678">线程具有通道 ID</text><text x="980" y="705" class="diagram-label">每个线程拥有索引与数据</text><text x="980" y="777" class="diagram-label">逻辑工作被调度到硬件上；</text><text x="980" y="800" class="diagram-label">线程不是物理 CUDA 核心。</text></g>
 <g stroke="#245880" stroke-width="2.5" fill="none" marker-end="url(#h100-entry-arrow)"><path d="M700 110 V215"/><path d="M980 110 V165"/><path d="M385 280 V315"/><path d="M385 370 V410"/><path d="M980 280 V345"/><path d="M980 425 V495"/><path d="M980 575 V645"/><path d="M810 390 H765 V430 H725" stroke-dasharray="5 4"/></g>
-<text x="590" y="140" class="diagram-label">data transfer</text><text x="800" y="140" class="diagram-label">command launch</text>
-<text x="600" y="884" text-anchor="middle">Conceptual map, not a silicon floorplan. Shared memory is not a mandatory global-load stage.</text>
-<text x="600" y="911" text-anchor="middle" class="diagram-label">SM subpartitions are not whole-GPU quadrants. Enabled SM count, cache size and HBM capacity depend on the product.</text>
-</svg><figcaption><strong>H100 概览：物理资源和逻辑工作</strong><p>A CPU prepares host data and submits command launches separately from data transfers. H100 HBM backs ordinary global allocations and a device-wide L2 serves SMs grouped in GPCs and TPCs. One SM is enlarged: unified L1 and shared memory plus four SM subpartitions with schedulers, registers and execution units. A logical grid contains blocks, warps and threads. Blocks are scheduled onto SMs. This is a conceptual map, not a silicon floorplan; shared memory is not a compulsory cache stage and product resource counts vary.</p></figcaption></figure>
+<text x="590" y="140" class="diagram-label">数据传输</text><text x="800" y="140" class="diagram-label">命令启动</text>
+<text x="600" y="884" text-anchor="middle">概念示意，非芯片物理布局。共享内存不是全局加载必经阶段。</text>
+<text x="600" y="911" text-anchor="middle" class="diagram-label">SM 子分区不是整块 GPU 的四个象限；启用的 SM 数量、缓存大小及 HBM 容量取决于产品。</text>
+</svg><figcaption><strong>H100 概览：物理资源和逻辑工作</strong><p>CPU 准备主机数据并提交启动命令，数据传输与命令启动是独立的。H100 的 HBM 为普通全局内存分配提供存储，设备级 L2 为分组到 GPC 和 TPC 的 SM 服务。图中放大一个 SM：统一的 L1 与共享内存，以及包含调度器、寄存器与执行单元的四个 SM 子分区。逻辑网格包含线程块、线程束和线程，线程块被调度到 SM。此图是概念示意，并非芯片物理布局；共享内存并非必须经过的缓存阶段，而且产品的资源数量各异。</p></figcaption></figure>
 <p><span id="work-hierarchy-grid--blocks--warps--threads"></span></p>
 <h3>工作层次：网格 → 线程块 → 线程束 → 线程</h3>
 <p>一个<strong>线程（thread）<strong>是内核的一次执行，有自己的索引和工作值。一个</strong>线程块（block）<strong>包含能够协作的线程，而一个</strong>网格（grid）<strong>包含一次内核启动中的所有线程块。在每个线程块内，硬件将连续线程分成</strong>每组 32 个线程的线程束（warp）</strong>。因此编程层次为网格 → 线程块 → 线程；若纳入执行分组，则为网格 → 线程块 → 线程束 → 线程。线程并不包含线程束。末尾不完整的线程束存在未使用的通道（lane），且一个线程束绝不会合并不同线程块中的线程。</p>
@@ -338,15 +338,15 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>沿图向下阅读：首先形成点积，再将四个输出映射到线程，随后将线程组合为一个 SM 上的线程束，并存储结果。各面板之间的箭头连接这些概念视图，而非表示独立的启动阶段或时钟周期。外围方框展示哪些工作属于同一组。线程标签与四种颜色从分配阶段、活动通道直至 C 始终保持 T0–T3 的对应关系。网格描述启动；SM 承载其驻留线程块和线程束。这是教学示意图，并非实测调度。</p>
 <p>输出面板中的坐标轴箭头表示 <strong>x 沿列方向水平增大</strong>，<strong>y 沿行方向向下增大</strong>。矩阵索引<strong>先写行、后写列</strong>，因此该内核中的位置 <code>(x, y)</code> 对应 <code>C[y, x]</code>。例如，<code>(x=1, y=0)</code> 选中右上角元素 <code>C[0,1] = 28</code>。这是该内核选择的映射方式；CUDA 不要求 x 表示列或 y 表示行。</p>
 <figure class="detail-diagram" id="detail-matrix-multiplication-thread-mapping" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/matrix-multiplication-thread-mapping.svg"><svg viewBox="0 0 520 1800" style="max-width: 600px; margin-inline: auto" role="img" aria-labelledby="detail-matrix-multiplication-thread-mapping-title detail-matrix-multiplication-thread-mapping-desc">
-<title id="detail-matrix-multiplication-thread-mapping-title">Matrix multiplication: from four outputs to one scheduled warp</title>
-<desc id="detail-matrix-multiplication-thread-mapping-desc">Read downward. Dimensions mean rows by columns: A (2 by 3) times B (3 by 2) gives C (2 by 2). The highlighted row 0 of A and column 1 of B give C[0,1] = 1×2 + 2×4 + 3×6 = 28. This example kernel assigns T0 to C[0,0], T1 to C[0,1], T2 to C[1,0] and T3 to C[1,1]. A one-block grid contains a 2-by-2-thread block, with x selecting columns and y selecting rows. That block resides on one SM. Its warp has 32 lane positions: T0–T3 use lanes 0–3; lanes 4–31 have no threads from this block. The scheduler issues ready instructions; each thread accumulates all three products and stores one result. C=[[22,28],[49,64]]. In the output panel, x increases to the right across columns and y increases downward across rows. Matrix indices name the row first and column second: C[row, column] = C[y, x] for this kernel. For example, (x=1, y=0) selects C[0,1] = 28. The kernel chooses this mapping; CUDA does not require it. Output-axis arrows show increasing coordinates; arrows between panels show conceptual assignment and result flow, not clock cycles. One output per thread is a kernel design choice; optimized kernels can use different mappings.</desc>
+<title id="detail-matrix-multiplication-thread-mapping-title">矩阵乘法：从四个输出到一个被调度的线程束</title>
+<desc id="detail-matrix-multiplication-thread-mapping-desc">自上而下阅读。维度指行数乘列数：A（2×3）乘以 B（3×2）得到 C（2×2）。高亮的 A 第 0 行与 B 第 1 列给出 C[0,1] = 1×2 + 2×4 + 3×6 = 28。此示例核函数将 T0 分配给 C[0,0]、T1 分配给 C[0,1]、T2 分配给 C[1,0]、T3 分配给 C[1,1]。只有一个线程块的网格包含一个 2×2 线程块，x 选择列，y 选择行。该块驻留在一个 SM 上；其线程束有 32 个通道位置：T0–T3 占用通道 0–3，通道 4–31 没有该块的线程。调度器发射已就绪的指令；每个线程累加三个乘积并存储一个结果。C=[[22,28],[49,64]]。输出面板中，x 沿列向右递增，y 沿行向下递增。矩阵索引先行后列：对此核函数有 C[row, column] = C[y, x]。例如，(x=1, y=0) 选中 C[0,1] = 28。此映射由核函数设计决定，而非 CUDA 强制要求。输出坐标轴箭头指示坐标递增方向；面板之间的箭头表示概念上的分配与结果流动，并非时钟周期。每个线程生成一个输出是核函数的设计选择，优化后的核函数可以采用不同映射。</desc>
 <defs><marker id="detail-matrix-multiplication-thread-mapping-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 z" fill="#577580"/></marker></defs>
 <g font-family="Arial, Helvetica, sans-serif" fill="#203640">
-<text x="24" y="38" font-size="30" font-weight="700" text-anchor="start" fill="#203640">Matrix multiplication on a GPU</text>
-<text x="24" y="72" font-size="22" font-weight="400" text-anchor="start" fill="#526974">One simple kernel · four output elements</text>
+<text x="24" y="38" font-size="30" font-weight="700" text-anchor="start" fill="#203640">GPU 上的矩阵乘法</text>
+<text x="24" y="72" font-size="22" font-weight="400" text-anchor="start" fill="#526974">一个简单核函数 · 四个输出元素</text>
 <rect x="16" y="100" width="488" height="338" rx="12" fill="#f7fafc" stroke="#d5e1e5" stroke-width="1.2"/>
-<text x="36" y="136" font-size="24" font-weight="700" text-anchor="start" fill="#203640">1  Multiply a row by a column</text>
-<text x="36" y="166" font-size="20" font-weight="400" text-anchor="start" fill="#526974">Dimensions = rows × columns</text>
+<text x="36" y="136" font-size="24" font-weight="700" text-anchor="start" fill="#203640">1  一行与一列点乘</text>
+<text x="36" y="166" font-size="20" font-weight="400" text-anchor="start" fill="#526974">维度 = 行数 × 列数</text>
 <text x="142" y="201" font-size="22" font-weight="700" text-anchor="middle" fill="#203640">A · 2 × 3</text>
 <text x="362" y="201" font-size="22" font-weight="700" text-anchor="middle" fill="#203640">B · 3 × 2</text>
 <rect x="76" y="232" width="44" height="44" rx="0" fill="#e7f1fc" stroke="#7298b8" stroke-width="1.2"/>
@@ -374,14 +374,14 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="362" y="298" width="44" height="44" rx="0" fill="#e7f1fc" stroke="#7298b8" stroke-width="1.2"/>
 <text x="384" y="329" font-size="28" font-weight="600" text-anchor="middle" fill="#203640">6</text>
 <text x="260" y="287" font-size="32" font-weight="400" text-anchor="middle" fill="#203640">×</text>
-<text x="260" y="371" font-size="22" font-weight="600" text-anchor="middle" fill="#205f97">Row 0 of A · column 1 of B</text>
+<text x="260" y="371" font-size="22" font-weight="600" text-anchor="middle" fill="#205f97">A 的第 0 行 · B 的第 1 列</text>
 <text x="260" y="409" font-size="26" font-weight="600" text-anchor="middle" fill="#203640">1 × 2 + 2 × 4 + 3 × 6 = 28</text>
 <path d="M260 446 V474" fill="none" stroke="#577580" stroke-width="2" marker-end="url(#detail-matrix-multiplication-thread-mapping-arrow)"/>
 <rect x="16" y="486" width="488" height="308" rx="12" fill="#eef5fc" stroke="#d5e1e5" stroke-width="1.2"/>
-<text x="36" y="522" font-size="24" font-weight="700" text-anchor="start" fill="#203640">2  Assign one thread per output</text>
-<text x="36" y="554" font-size="22" font-weight="600" text-anchor="start" fill="#203640">Grid: one block</text>
+<text x="36" y="522" font-size="24" font-weight="700" text-anchor="start" fill="#203640">2  每个输出分配一个线程</text>
+<text x="36" y="554" font-size="22" font-weight="600" text-anchor="start" fill="#203640">网格：一个线程块</text>
 <rect x="36" y="570" width="448" height="200" rx="12" fill="#fff" stroke="#d5e1e5" stroke-width="1.2"/>
-<text x="54" y="602" font-size="22" font-weight="600" text-anchor="start" fill="#203640">Block (0,0) · 2 × 2 threads</text>
+<text x="54" y="602" font-size="22" font-weight="600" text-anchor="start" fill="#203640">块 (0,0) · 2×2 个线程</text>
 <rect x="54" y="619" width="194" height="64" rx="8" fill="#e3f5ed" stroke="#17684d" stroke-width="1.2"/>
 <text x="151" y="646" font-size="22" font-weight="700" text-anchor="middle" fill="#203640">T0 → C[0,0]</text>
 <text x="151" y="670" font-size="20" font-weight="400" text-anchor="middle" fill="#203640">(x, y) = (0, 0)</text>
@@ -396,9 +396,9 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <text x="369" y="746" font-size="20" font-weight="400" text-anchor="middle" fill="#203640">(x, y) = (1, 1)</text>
 <path d="M260 803 V831" fill="none" stroke="#577580" stroke-width="2" marker-end="url(#detail-matrix-multiplication-thread-mapping-arrow)"/>
 <rect x="16" y="843" width="488" height="380" rx="12" fill="#f1f8f5" stroke="#d5e1e5" stroke-width="1.2"/>
-<text x="36" y="879" font-size="24" font-weight="700" text-anchor="start" fill="#203640">3  Run the block on one SM</text>
+<text x="36" y="879" font-size="24" font-weight="700" text-anchor="start" fill="#203640">3  在一个 SM 上运行线程块</text>
 <rect x="36" y="896" width="448" height="222" rx="12" fill="#fff" stroke="#d5e1e5" stroke-width="1.2"/>
-<text x="54" y="928" font-size="22" font-weight="600" text-anchor="start" fill="#203640">Resident block · warp 0</text>
+<text x="54" y="928" font-size="22" font-weight="600" text-anchor="start" fill="#203640">驻留线程块 · 线程束 0</text>
 <rect x="56" y="949" width="44" height="28" rx="5" fill="#e3f5ed" stroke="#17684d" stroke-width="1.2"/>
 <text x="78" y="970" font-size="20" font-weight="700" text-anchor="middle" fill="#203640">T0</text>
 <rect x="108" y="949" width="44" height="28" rx="5" fill="#e7f1fc" stroke="#205f97" stroke-width="1.2"/>
@@ -435,18 +435,18 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="316" y="1051" width="44" height="28" rx="5" fill="#f0f3f5" stroke="#c1cdd3" stroke-width="1.2"/>
 <rect x="368" y="1051" width="44" height="28" rx="5" fill="#f0f3f5" stroke="#c1cdd3" stroke-width="1.2"/>
 <rect x="420" y="1051" width="44" height="28" rx="5" fill="#f0f3f5" stroke="#c1cdd3" stroke-width="1.2"/>
-<text x="54" y="1100" font-size="22" font-weight="600" text-anchor="start" fill="#203640">32 lanes: 4 active, 28 unused</text>
-<text x="260" y="1155" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">Scheduler issues ready instructions</text>
-<text x="260" y="1187" font-size="22" font-weight="400" text-anchor="middle" fill="#203640">Load → multiply / accumulate → store</text>
+<text x="54" y="1100" font-size="22" font-weight="600" text-anchor="start" fill="#203640">32 个通道：4 个活动，28 个未使用</text>
+<text x="260" y="1155" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">调度器发射就绪指令</text>
+<text x="260" y="1187" font-size="22" font-weight="400" text-anchor="middle" fill="#203640">加载 → 乘加 → 存储</text>
 <path d="M260 1231 V1259" fill="none" stroke="#577580" stroke-width="2" marker-end="url(#detail-matrix-multiplication-thread-mapping-arrow)"/>
 <rect x="16" y="1271" width="488" height="473" rx="12" fill="#f7fafc" stroke="#d5e1e5" stroke-width="1.2"/>
-<text x="36" y="1307" font-size="24" font-weight="700" text-anchor="start" fill="#203640">4  Each thread writes its output</text>
-<text x="306" y="1345" font-size="22" font-weight="600" text-anchor="middle" fill="#205f97">x increases across columns</text>
+<text x="36" y="1307" font-size="24" font-weight="700" text-anchor="start" fill="#203640">4  各线程写出自己的结果</text>
+<text x="306" y="1345" font-size="22" font-weight="600" text-anchor="middle" fill="#205f97">x 沿列向右递增</text>
 <path d="M134 1364 H476" fill="none" stroke="#577580" stroke-width="2" marker-end="url(#detail-matrix-multiplication-thread-mapping-arrow)"/>
 <text x="215" y="1400" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">0</text>
 <text x="391" y="1400" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">1</text>
 <path d="M88 1420 V1582" fill="none" stroke="#577580" stroke-width="2" marker-end="url(#detail-matrix-multiplication-thread-mapping-arrow)"/>
-<text x="54" y="1477" font-size="22" font-weight="600" text-anchor="middle" fill="#205f97" transform="rotate(-90 54 1477)">y increases down rows</text>
+<text x="54" y="1477" font-size="22" font-weight="600" text-anchor="middle" fill="#205f97" transform="rotate(-90 54 1477)">y 沿行向下递增</text>
 <text x="114" y="1465" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">0</text>
 <text x="114" y="1553" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">1</text>
 <rect x="134" y="1420" width="162" height="74" rx="8" fill="#e3f5ed" stroke="#17684d" stroke-width="1.2"/>
@@ -461,13 +461,13 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="310" y="1508" width="162" height="74" rx="8" fill="#fff1db" stroke="#8a570a" stroke-width="1.2"/>
 <text x="391" y="1535" font-size="20" font-weight="600" text-anchor="middle" fill="#203640">T3 → C[1,1]</text>
 <text x="391" y="1569" font-size="30" font-weight="700" text-anchor="middle" fill="#203640">64</text>
-<text x="260" y="1630" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">Matrix indices: row first, column second</text>
+<text x="260" y="1630" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">矩阵索引：先行后列</text>
 <text x="260" y="1664" font-size="24" font-weight="700" text-anchor="middle" fill="#203640">C[row, column] = C[y, x]</text>
-<text x="260" y="1698" font-size="22" font-weight="400" text-anchor="middle" fill="#203640">Example: (x=1, y=0) → C[0,1] = 28</text>
-<text x="260" y="1730" font-size="20" font-weight="400" text-anchor="middle" fill="#526974">This kernel chooses x → column, y → row</text>
-<text x="260" y="1777" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">One output per thread is a kernel choice</text>
+<text x="260" y="1698" font-size="22" font-weight="400" text-anchor="middle" fill="#203640">示例：(x=1, y=0) → C[0,1] = 28</text>
+<text x="260" y="1730" font-size="20" font-weight="400" text-anchor="middle" fill="#526974">此核函数选择 x → 列，y → 行</text>
+<text x="260" y="1777" font-size="22" font-weight="600" text-anchor="middle" fill="#203640">每线程一个输出是核函数设计选择</text>
 </g>
-</svg><figcaption><strong>矩阵乘法：从四个输出到一个已调度的线程束</strong><p>Read downward. Dimensions mean rows by columns: A (2 by 3) times B (3 by 2) gives C (2 by 2). The highlighted row 0 of A and column 1 of B give C[0,1] = 1×2 + 2×4 + 3×6 = 28. This example kernel assigns T0 to C[0,0], T1 to C[0,1], T2 to C[1,0] and T3 to C[1,1]. A one-block grid contains a 2-by-2-thread block, with x selecting columns and y selecting rows. That block resides on one SM. Its warp has 32 lane positions: T0–T3 use lanes 0–3; lanes 4–31 have no threads from this block. The scheduler issues ready instructions; each thread accumulates all three products and stores one result. C=[[22,28],[49,64]]. In the output panel, x increases to the right across columns and y increases downward across rows. Matrix indices name the row first and column second: C[row, column] = C[y, x] for this kernel. For example, (x=1, y=0) selects C[0,1] = 28. The kernel chooses this mapping; CUDA does not require it. Output-axis arrows show increasing coordinates; arrows between panels show conceptual assignment and result flow, not clock cycles. One output per thread is a kernel design choice; optimized kernels can use different mappings.</p></figcaption></figure>
+</svg><figcaption><strong>矩阵乘法：从四个输出到一个已调度的线程束</strong><p>自上而下阅读。维度指行数乘列数：A（2×3）乘以 B（3×2）得到 C（2×2）。高亮的 A 第 0 行与 B 第 1 列给出 C[0,1] = 1×2 + 2×4 + 3×6 = 28。此示例核函数将 T0 分配给 C[0,0]、T1 分配给 C[0,1]、T2 分配给 C[1,0]、T3 分配给 C[1,1]。只有一个线程块的网格包含一个 2×2 线程块，x 选择列，y 选择行。该块驻留在一个 SM 上；其线程束有 32 个通道位置：T0–T3 占用通道 0–3，通道 4–31 没有该块的线程。调度器发射已就绪的指令；每个线程累加三个乘积并存储一个结果。C=[[22,28],[49,64]]。输出面板中，x 沿列向右递增，y 沿行向下递增。矩阵索引先行后列：对此核函数有 C[row, column] = C[y, x]。例如，(x=1, y=0) 选中 C[0,1] = 28。此映射由核函数设计决定，而非 CUDA 强制要求。输出坐标轴箭头指示坐标递增方向；面板之间的箭头表示概念上的分配与结果流动，并非时钟周期。每个线程生成一个输出是核函数的设计选择，优化后的核函数可以采用不同映射。</p></figcaption></figure>
 <p>一对一映射是<strong>内核设计选择</strong>，而非通用矩阵法则。对于更大的 C，简单实现使用多个线程块，每个块覆盖一个矩形输出区域，并在访存前检查边界索引。优化后的内核通常处理 <strong>tile（分块）</strong>，也就是矩阵的小矩形片段：一个线程可能累加多个输出，协作线程也可能共同贡献一个输出。Tensor Core 内核使用具有协作映射机制的专用矩阵指令。因此 PyTorch 的矩阵乘法并不承诺每个输出对应一个线程。这次仅有四个线程的启动便于理解映射，却使大多数线程束通道未得到利用，规模也远不足以展示 GPU 的速度。</p>
 <div class="table-scroll"><table>
 <thead>
@@ -558,41 +558,41 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </ul>
 <p>提交之后立即停止计时会漏掉未完成的 GPU 工作。测量已完成工作时，要等待所选比较所需要的结果。第 8 课解释流、事件和同步如何确定计时停止点。</p>
 <figure class="detail-diagram" id="detail-host-enqueue-and-device-execution-timeline" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/host-enqueue-and-device-execution-timeline.svg"><svg viewBox="0 0 480 850" style="max-width: 560px; margin-inline: auto" role="img" aria-labelledby="detail-host-enqueue-and-device-execution-timeline-async-title detail-host-enqueue-and-device-execution-timeline-async-desc">
-<title id="detail-host-enqueue-and-device-execution-timeline-async-title">The CPU submits work, then waits for GPU completion</title>
-<desc id="detail-host-enqueue-and-device-execution-timeline-async-desc">Read downward in each column. This is one possible execution order, not a measured timeline: box heights and gaps do not show how long operations take. The CPU starts a host timer, submits kernel A, kernel B and an event to one stream, then waits. The dashed blue arrow shows submission; the GPU can begin A while the CPU is still submitting work. The GPU executes A, then B, then completes the event. The green arrow shows that event completion lets the CPU finish waiting and stop the host timer. The timer includes submission and waiting. Event completion does not copy results: data remains on the GPU until a separate required copy makes it CPU-readable.</desc>
+<title id="detail-host-enqueue-and-device-execution-timeline-async-title">CPU 提交工作，再等待 GPU 完成</title>
+<desc id="detail-host-enqueue-and-device-execution-timeline-async-desc">每列自上而下读取。这是一种可能的执行顺序，并非实测时间线；方框高度和间距不代表耗时。CPU 启动主机计时器，向同一流提交核函数 A、核函数 B 和事件，随后等待。蓝色虚线箭头表示提交；CPU 仍在提交工作时，GPU 就可以开始 A。GPU 依次执行 A、B，最后完成事件。绿色箭头表示事件完成后 CPU 结束等待并停止主机计时器。计时包含提交与等待。事件完成不意味着复制结果：数据仍留在 GPU，直到通过必要的独立复制使 CPU 可以读取。</desc>
 <defs>
   <marker id="detail-host-enqueue-and-device-execution-timeline-order-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#245880"/></marker>
   <marker id="detail-host-enqueue-and-device-execution-timeline-done-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#206757"/></marker>
 </defs>
 <g font-family="Arial, Helvetica, sans-serif" fill="#24343d" text-anchor="middle">
-  <text x="240" y="28" font-size="22" font-weight="700">Read from top to bottom</text>
-  <text x="240" y="55" font-size="19">One possible execution order</text>
-  <text x="110" y="100" font-size="23" font-weight="700">CPU thread</text>
-  <text x="370" y="100" font-size="23" font-weight="700">GPU stream</text>
+  <text x="240" y="28" font-size="22" font-weight="700">自上而下阅读</text>
+  <text x="240" y="55" font-size="19">一种可能的执行顺序</text>
+  <text x="110" y="100" font-size="23" font-weight="700">CPU 线程</text>
+  <text x="370" y="100" font-size="23" font-weight="700">GPU 流</text>
 
   <rect x="18" y="120" width="184" height="58" rx="10" fill="#f4f7f9" stroke="#52616c"/>
-  <text x="110" y="156" font-size="21">Start host timer</text>
+  <text x="110" y="156" font-size="21">启动主机计时器</text>
 
   <rect x="18" y="211" width="184" height="134" rx="10" fill="#e0edfa" stroke="#245880" stroke-width="1.5"/>
-  <text x="110" y="241" font-size="21" font-weight="700">Submit work</text>
-  <text x="110" y="271" font-size="20">A, then B,</text>
-  <text x="110" y="298" font-size="19">then record event</text>
-  <text x="110" y="328" font-size="19">Calls return</text>
+  <text x="110" y="241" font-size="21" font-weight="700">提交工作</text>
+  <text x="110" y="271" font-size="20">先 A 后 B，</text>
+  <text x="110" y="298" font-size="19">再记录事件</text>
+  <text x="110" y="328" font-size="19">调用返回</text>
 
   <rect x="278" y="273" width="184" height="70" rx="10" fill="#e0f0e6" stroke="#206757" stroke-width="1.5"/>
-  <text x="370" y="316" font-size="23" font-weight="700">Execute A</text>
+  <text x="370" y="316" font-size="23" font-weight="700">执行 A</text>
   <rect x="278" y="378" width="184" height="70" rx="10" fill="#e0f0e6" stroke="#206757" stroke-width="1.5"/>
-  <text x="370" y="421" font-size="23" font-weight="700">Execute B</text>
+  <text x="370" y="421" font-size="23" font-weight="700">执行 B</text>
 
   <rect x="18" y="378" width="184" height="188" rx="10" fill="#fff7e7" stroke="#86500e" stroke-width="1.5"/>
-  <text x="110" y="415" font-size="21" font-weight="700">Wait for event</text>
-  <text x="110" y="454" font-size="20">CPU cannot pass</text>
-  <text x="110" y="482" font-size="20">this point until</text>
-  <text x="110" y="510" font-size="20">A and B finish</text>
+  <text x="110" y="415" font-size="21" font-weight="700">等待事件</text>
+  <text x="110" y="454" font-size="20">CPU 必须等到</text>
+  <text x="110" y="482" font-size="20">A 和 B 都完成</text>
+  <text x="110" y="510" font-size="20">才能越过此处</text>
 
   <rect x="278" y="486" width="184" height="80" rx="10" fill="#e0f0e6" stroke="#206757" stroke-width="1.5"/>
-  <text x="370" y="516" font-size="20" font-weight="700">Event completes</text>
-  <text x="370" y="546" font-size="19">A and B are done</text>
+  <text x="370" y="516" font-size="20" font-weight="700">事件完成</text>
+  <text x="370" y="546" font-size="19">A 和 B 已完成</text>
 
   <g fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#detail-host-enqueue-and-device-execution-timeline-order-arrow)">
     <path d="M110 180 V207"/>
@@ -605,21 +605,21 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
   <path d="M275 536 H206" fill="none" stroke="#206757" stroke-width="3" marker-end="url(#detail-host-enqueue-and-device-execution-timeline-done-arrow)"/>
 
   <rect x="18" y="613" width="184" height="58" rx="10" fill="#f4f7f9" stroke="#52616c"/>
-  <text x="110" y="649" font-size="21">Stop host timer</text>
-  <text x="370" y="629" font-size="20">Data stays on GPU</text>
-  <text x="370" y="656" font-size="19">No result copy shown</text>
+  <text x="110" y="649" font-size="21">停止主机计时器</text>
+  <text x="370" y="629" font-size="20">数据留在 GPU</text>
+  <text x="370" y="656" font-size="19">图中不含结果复制</text>
 
   <path d="M28 705 H74" fill="none" stroke="#245880" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#detail-host-enqueue-and-device-execution-timeline-order-arrow)"/>
-  <text x="88" y="711" font-size="19" text-anchor="start">Submit work</text>
+  <text x="88" y="711" font-size="19" text-anchor="start">提交工作</text>
   <path d="M266 705 H310" fill="none" stroke="#206757" stroke-width="3" marker-end="url(#detail-host-enqueue-and-device-execution-timeline-done-arrow)"/>
-  <text x="324" y="711" font-size="19" text-anchor="start">Wait can end</text>
+  <text x="324" y="711" font-size="19" text-anchor="start">等待可以结束</text>
 
   <rect x="18" y="740" width="444" height="96" rx="12" fill="#f4f7f9" stroke="#c6d1d8"/>
-  <text x="240" y="770" font-size="21" font-weight="700">This drawing shows order, not duration</text>
-  <text x="240" y="799" font-size="20">Box heights and gaps do not show</text>
-  <text x="240" y="825" font-size="20">how long the operations take</text>
+  <text x="240" y="770" font-size="21" font-weight="700">图中说明顺序，而非耗时</text>
+  <text x="240" y="799" font-size="20">方框高度与间距不代表</text>
+  <text x="240" y="825" font-size="20">操作耗时长短</text>
 </g>
-</svg><figcaption><strong>主机入队与设备执行时间线</strong><p>Read downward in each column. This is one possible execution order, not a measured timeline: box heights and gaps do not show how long operations take. The CPU starts a host timer, submits kernel A, kernel B and an event to one stream, then waits. The dashed blue arrow shows submission; the GPU can begin A while the CPU is still submitting work. The GPU executes A, then B, then completes the event. The green arrow shows that event completion lets the CPU finish waiting and stop the host timer. The timer includes submission and waiting. Event completion does not copy results: data remains on the GPU until a separate required copy makes it CPU-readable.</p></figcaption></figure>
+</svg><figcaption><strong>主机入队与设备执行时间线</strong><p>每列自上而下读取。这是一种可能的执行顺序，并非实测时间线；方框高度和间距不代表耗时。CPU 启动主机计时器，向同一流提交核函数 A、核函数 B 和事件，随后等待。蓝色虚线箭头表示提交；CPU 仍在提交工作时，GPU 就可以开始 A。GPU 依次执行 A、B，最后完成事件。绿色箭头表示事件完成后 CPU 结束等待并停止主机计时器。计时包含提交与等待。事件完成不意味着复制结果：数据仍留在 GPU，直到通过必要的独立复制使 CPU 可以读取。</p></figcaption></figure>
 <p>批处理让每次启动提交更多有效工作，因此启动成本可分摊给更多项目。它可能提高吞吐量，但收集批次可能让单个请求等待更长时间，并需要容纳更多输入和临时结果的存储。在多次操作之间让数据保留在 GPU 上，可以避免每次都支付传输成本。</p>
 <p>“GPU 更快”并不是工程法则。当有足够多的独立工作分摊固定开销，且数据能驻留足够长的时间以避免反复在主机和设备之间移动时，GPU 才能胜出。因此交互延迟与批处理吞吐量可能倾向不同的设备放置方案。</p>
 <p><span id="try-a-small-example"></span></p>
@@ -642,7 +642,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>这解释了运行和构建为何具有不同要求。预构建的框架 wheel 可以包含所需的 CUDA 运行时、库和内核，因此运行它不一定需要本地 <code>nvcc</code>。构建 CUDA 扩展确实需要合适的编译器工具和头文件。安装工具包不能代替缺失或版本不足的驱动，而新的驱动也无法添加软件包中不存在的内核。</p>
 <figure class="overview-diagram" id="diagram-1-software-compatibility-stack" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-1-software-compatibility-stack-title diagram-1-software-compatibility-stack-desc">
 <title id="diagram-1-software-compatibility-stack-title">软件兼容性栈</title>
-<desc id="diagram-1-software-compatibility-stack-desc">向下阅读：框架或库提供设备代码，CUDA 驱动加载或翻译兼容版本，GPU 执行代码。工具包编译器会更早准备代码；安装编译器不能替代兼容驱动。 Diagram concepts: 封装的内核或 PTX; CUDA 驱动加载代码; GPU 执行内核.</desc>
+<desc id="diagram-1-software-compatibility-stack-desc">向下阅读：框架或库提供设备代码，CUDA 驱动加载或翻译兼容版本，GPU 执行代码。工具包编译器会更早准备代码；安装编译器不能替代兼容驱动。 图示概念：封装的内核或 PTX；CUDA 驱动加载代码；GPU 执行内核。</desc>
 <defs><marker id="arrow-1" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">封装的内核或 PTX</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">CUDA 驱动加载代码</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">GPU 执行内核</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-1)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-1)"/>
 </svg><figcaption><strong>软件兼容性栈</strong><p>向下阅读：框架或库提供设备代码，CUDA 驱动加载或翻译兼容版本，GPU 执行代码。工具包编译器会更早准备代码；安装编译器不能替代兼容驱动。</p></figcaption></figure>
@@ -659,7 +659,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </div><div class="how-it-works"><h3>工作原理</h3><p>GPU 拥有物理执行资源，而 CUDA 程序描述逻辑工作单元。线程是执行内核的一个工作单元；线程块是一组可以协作的线程；网格是一次启动中所有块的集合。线程被组织成每组 32 个的线程束，通道是线程在线程束中的位置。流式多处理器（SM）是承载线程块并执行其线程束的物理单元。图形处理集群（GPC）包含纹理处理集群（TPC），H100 的每个 TPC 有两个 SM；SM 本身包含四个带调度和执行资源的 SM 子分区（SMSP）。这些是不同层次，而非 GPU 四分区的不同名称。</p>
 <figure class="overview-diagram" id="diagram-2-h100-execution-hierarchy" data-after="How it works" data-diagram-kind="hierarchy"><svg viewBox="0 0 360 380" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-2-h100-execution-hierarchy-title diagram-2-h100-execution-hierarchy-desc">
 <title id="diagram-2-h100-execution-hierarchy-title">H100 执行层次</title>
-<desc id="diagram-2-h100-execution-hierarchy-desc">各外框包含内框：H100 包含 SM，每个 SM 包含调度和执行资源。逻辑线程块和线程束是分配给该硬件的工作，而非额外的硬件容器。 Diagram concepts: H100 GPU; 流式多处理器; 执行资源.</desc>
+<desc id="diagram-2-h100-execution-hierarchy-desc">各外框包含内框：H100 包含 SM，每个 SM 包含调度和执行资源。逻辑线程块和线程束是分配给该硬件的工作，而非额外的硬件容器。 图示概念：H100 GPU；流式多处理器；执行资源。</desc>
 <defs><marker id="arrow-2" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="10" y="15" width="340" height="345" rx="16"/><rect x="30" y="110" width="300" height="230" rx="14"/><rect x="50" y="215" width="260" height="105" rx="12"/><text x="180" y="66" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">H100 GPU</tspan></text><text x="180" y="161" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">流式多处理器</tspan></text><text x="180" y="273" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">执行资源</tspan></text>
 </svg><figcaption><strong>H100 执行层次</strong><p>各外框包含内框：H100 包含 SM，每个 SM 包含调度和执行资源。逻辑线程块和线程束是分配给该硬件的工作，而非额外的硬件容器。</p></figcaption></figure>
@@ -667,16 +667,16 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>软件栈加载内核，但内核仍需要物理执行模型。在后续课程讨论占用率、分歧、内存或 Tensor Core 时，请继续使用网格、线程块和线程束这些术语。</p>
 <p>一次内核启动指定一个由块组成的网格。GPU 将块分配给具有足够资源的 SM，块一直停留在该 SM 上直到完成。如果资源允许，其他块可以与之同时运行；尚无法容纳的块将等待。网格描述启动中的全部工作，而非某一时刻正在执行的工作量。</p>
 <figure class="detail-diagram" id="detail-cuda-grid-blocks-sm-assignment-and-warps" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/cuda-grid-blocks-sm-assignment-and-warps.svg"><svg viewBox="0 0 1200 810" role="img" aria-labelledby="detail-cuda-grid-blocks-sm-assignment-and-warps-execution-map-title detail-cuda-grid-blocks-sm-assignment-and-warps-execution-map-desc">
-<title id="detail-cuda-grid-blocks-sm-assignment-and-warps-execution-map-title">CUDA grid, blocks, SM assignment, and warps</title>
-<desc id="detail-cuda-grid-blocks-sm-assignment-and-warps-execution-map-desc">One kernel launch creates a grid of blocks. Blocks are assigned whole to available streaming multiprocessors, where block threads are grouped into 32-thread warps and scheduled on that SM. A later wave of blocks waits until resources become available.</desc>
+<title id="detail-cuda-grid-blocks-sm-assignment-and-warps-execution-map-title">CUDA 网格、线程块、SM 分配与线程束</title>
+<desc id="detail-cuda-grid-blocks-sm-assignment-and-warps-execution-map-desc">每次核函数启动创建一个由线程块组成的网格。每个线程块整体分配给资源可用的流式多处理器（SM），其中的线程按 32 个一组组成线程束，在该 SM 上调度。后续批次的线程块需要等待资源可用。</desc>
 <defs>
 <marker id="detail-cuda-grid-blocks-sm-assignment-and-warps-execution-map-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
 </marker>
 </defs>
-<text x="35" y="40" font-size="20" font-weight="700">Logical launch</text>
+<text x="35" y="40" font-size="20" font-weight="700">逻辑启动</text>
 <rect x="35" y="60" width="1130" height="135" rx="14" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="65" y="92" font-weight="700">Grid: all blocks for one kernel launch</text>
+<text x="65" y="92" font-weight="700">网格：一次核函数启动的所有线程块</text>
 <g fill="#fff" stroke="#206757">
 <rect x="120" y="120" width="120" height="50" rx="7"/>
 <rect x="300" y="120" width="120" height="50" rx="7"/>
@@ -686,15 +686,15 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="1020" y="120" width="120" height="50" rx="7"/>
 </g>
 <g text-anchor="middle" class="diagram-label">
-<text x="180" y="151">block 0</text>
-<text x="360" y="151">block 1</text>
-<text x="540" y="151">block 2</text>
-<text x="720" y="151">block 3</text>
-<text x="900" y="151">block 4</text>
-<text x="1080" y="151">more …</text>
+<text x="180" y="151">块 0</text>
+<text x="360" y="151">块 1</text>
+<text x="540" y="151">块 2</text>
+<text x="720" y="151">块 3</text>
+<text x="900" y="151">块 4</text>
+<text x="1080" y="151">更多…</text>
 </g>
-<text x="35" y="258" font-size="20" font-weight="700">Physical scheduling</text>
-<text x="600" y="258" text-anchor="middle" class="diagram-label">Whole blocks are assigned as resources become available</text>
+<text x="35" y="258" font-size="20" font-weight="700">物理调度</text>
+<text x="600" y="258" text-anchor="middle" class="diagram-label">资源可用时，整体分配线程块</text>
 <g stroke="#245880" stroke-width="3" fill="none" marker-end="url(#detail-cuda-grid-blocks-sm-assignment-and-warps-execution-map-arr)">
 <path d="M600 195 V235 H305 V275"/>
 <path d="M600 235 H895 V275"/>
@@ -708,45 +708,45 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="320" y="325" width="180" height="70" rx="8" fill="#e0f0e6"/>
 <rect x="700" y="325" width="180" height="70" rx="8" fill="#e0f0e6"/>
 <rect x="910" y="325" width="180" height="70" rx="8" fill="#e0f0e6"/>
-<text x="200" y="353">resident block 0</text>
-<text x="200" y="378" class="diagram-label">stays on SM A</text>
-<text x="410" y="353">resident block 2</text>
-<text x="410" y="378" class="diagram-label">if resources permit</text>
-<text x="790" y="353">resident block 1</text>
-<text x="790" y="378" class="diagram-label">stays on SM B</text>
-<text x="1000" y="353">resident block 3</text>
-<text x="1000" y="378" class="diagram-label">if resources permit</text>
+<text x="200" y="353">驻留块 0</text>
+<text x="200" y="378" class="diagram-label">驻留在 SM A</text>
+<text x="410" y="353">驻留块 2</text>
+<text x="410" y="378" class="diagram-label">资源允许时</text>
+<text x="790" y="353">驻留块 1</text>
+<text x="790" y="378" class="diagram-label">驻留在 SM B</text>
+<text x="1000" y="353">驻留块 3</text>
+<text x="1000" y="378" class="diagram-label">资源允许时</text>
 </g>
-<text x="600" y="479" text-anchor="middle" class="diagram-label">One possible assignment; block numbers do not prescribe the SM or execution order</text>
+<text x="600" y="479" text-anchor="middle" class="diagram-label">一种可能的分配；线程块编号不指定 SM 或执行顺序</text>
 <rect x="145" y="515" width="910" height="210" rx="14" fill="#fff" stroke="#245880" stroke-width="2"/>
-<text x="175" y="552" font-size="19" font-weight="700">Zoom into one resident block on one SM</text>
+<text x="175" y="552" font-size="19" font-weight="700">放大观察一个 SM 上的驻留线程块</text>
 <g text-anchor="middle">
 <rect x="190" y="590" width="190" height="70" rx="9" fill="#eef5fc" stroke="#245880"/>
 <rect x="425" y="590" width="190" height="70" rx="9" fill="#eef5fc" stroke="#245880"/>
 <rect x="660" y="590" width="190" height="70" rx="9" fill="#eef5fc" stroke="#245880"/>
 <rect x="895" y="590" width="110" height="70" rx="9" fill="#eef5fc" stroke="#245880"/>
-<text x="285" y="620">warp 0</text>
-<text x="285" y="643" class="diagram-label">threads 0–31</text>
-<text x="520" y="620">warp 1</text>
-<text x="520" y="643" class="diagram-label">threads 32–63</text>
-<text x="755" y="620">warp 2</text>
-<text x="755" y="643" class="diagram-label">next 32 threads</text>
+<text x="285" y="620">线程束 0</text>
+<text x="285" y="643" class="diagram-label">线程 0–31</text>
+<text x="520" y="620">线程束 1</text>
+<text x="520" y="643" class="diagram-label">线程 32–63</text>
+<text x="755" y="620">线程束 2</text>
+<text x="755" y="643" class="diagram-label">后续 32 个线程</text>
 <text x="950" y="630">…</text>
 </g>
-<text x="600" y="700" text-anchor="middle" class="diagram-label">the block may contain any valid number of warps; two warps are not assumed</text>
-<text x="600" y="775" text-anchor="middle" fill="#52626b">A grid can require several waves when more blocks exist than can reside concurrently.</text>
-</svg><figcaption><strong>CUDA 网格、线程块、SM 分配与线程束</strong><p>One kernel launch creates a grid of blocks. Blocks are assigned whole to available streaming multiprocessors, where block threads are grouped into 32-thread warps and scheduled on that SM. A later wave of blocks waits until resources become available.</p></figcaption></figure>
+<text x="600" y="700" text-anchor="middle" class="diagram-label">线程块可包含任意合法数量的线程束，不限定为两个</text>
+<text x="600" y="775" text-anchor="middle" fill="#52626b">若网格的线程块数量超过可同时驻留的数量，就需要分批执行。</text>
+</svg><figcaption><strong>CUDA 网格、线程块、SM 分配与线程束</strong><p>每次核函数启动创建一个由线程块组成的网格。每个线程块整体分配给资源可用的流式多处理器（SM），其中的线程按 32 个一组组成线程束，在该 SM 上调度。后续批次的线程块需要等待资源可用。</p></figcaption></figure>
 <p>在 SM 内部，每个块的线程被分组为具有 32 个通道的线程束。调度和执行资源分布在 SM 的四个子分区（SMSP）中。调度器选择就绪的线程束指令，它们使用相应的算术、内存或矩阵单元。Tensor Core 执行线程束发出的受支持矩阵指令；它们不是分配整个 Python 操作的独立位置。</p>
 <figure class="detail-diagram" id="detail-simplified-hopper-sm-resource-model" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/simplified-hopper-sm-resource-model.svg"><svg viewBox="0 0 1200 680" role="img" aria-labelledby="detail-simplified-hopper-sm-resource-model-hopper-sm-title detail-simplified-hopper-sm-resource-model-hopper-sm-desc">
-<title id="detail-simplified-hopper-sm-resource-model-hopper-sm-title">Simplified Hopper SM resource model</title>
-<desc id="detail-simplified-hopper-sm-resource-model-hopper-sm-desc">Four scheduler and execution subpartitions each contain a warp scheduler, a register-file partition, and execution pipelines. A unified L1, texture, and shared-memory resource spans the SM, while L2 and HBM are outside it.</desc>
+<title id="detail-simplified-hopper-sm-resource-model-hopper-sm-title">Hopper SM 资源简化模型</title>
+<desc id="detail-simplified-hopper-sm-resource-model-hopper-sm-desc">四个调度与执行子分区各自包含线程束调度器、寄存器文件分区和执行流水线。统一的 L1、纹理与共享内存资源覆盖整个 SM，而 L2 和 HBM 位于 SM 外。</desc>
 <defs>
 <marker id="detail-simplified-hopper-sm-resource-model-sm-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
 </marker>
 </defs>
 <rect x="35" y="35" width="1130" height="565" rx="18" fill="#f7f9f7" stroke="#245880" stroke-width="3"/>
-<text x="65" y="75" font-size="20" font-weight="700">One Hopper SM: logical resource ownership</text>
+<text x="65" y="75" font-size="20" font-weight="700">一个 Hopper SM：逻辑资源归属</text>
 <g text-anchor="middle">
 <rect x="80" y="110" width="250" height="270" rx="12" fill="#eef5fc" stroke="#245880"/>
 <rect x="350" y="110" width="250" height="270" rx="12" fill="#eef5fc" stroke="#245880"/>
@@ -759,32 +759,32 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <text x="1005" y="142">SMSP 3</text>
 </g>
 <g class="diagram-label">
-<text x="205" y="180">warp scheduler</text>
-<text x="205" y="215">register-file partition</text>
-<text x="205" y="250">FP / INT pipelines</text>
-<text x="205" y="285">load/store + SFU</text>
-<text x="205" y="320">Tensor Core resources</text>
-<text x="475" y="180">warp scheduler</text>
-<text x="475" y="215">register-file partition</text>
-<text x="475" y="250">FP / INT pipelines</text>
-<text x="475" y="285">load/store + SFU</text>
-<text x="475" y="320">Tensor Core resources</text>
-<text x="745" y="180">warp scheduler</text>
-<text x="745" y="215">register-file partition</text>
-<text x="745" y="250">FP / INT pipelines</text>
-<text x="745" y="285">load/store + SFU</text>
-<text x="745" y="320">Tensor Core resources</text>
-<text x="1005" y="180">warp scheduler</text>
-<text x="1005" y="215">register-file partition</text>
-<text x="1005" y="250">FP / INT pipelines</text>
-<text x="1005" y="285">load/store + SFU</text>
-<text x="1005" y="320">Tensor Core resources</text>
+<text x="205" y="180">线程束调度器</text>
+<text x="205" y="215">寄存器文件分区</text>
+<text x="205" y="250">FP / INT 流水线</text>
+<text x="205" y="285">加载/存储 + SFU</text>
+<text x="205" y="320">Tensor Core 资源</text>
+<text x="475" y="180">线程束调度器</text>
+<text x="475" y="215">寄存器文件分区</text>
+<text x="475" y="250">FP / INT 流水线</text>
+<text x="475" y="285">加载/存储 + SFU</text>
+<text x="475" y="320">Tensor Core 资源</text>
+<text x="745" y="180">线程束调度器</text>
+<text x="745" y="215">寄存器文件分区</text>
+<text x="745" y="250">FP / INT 流水线</text>
+<text x="745" y="285">加载/存储 + SFU</text>
+<text x="745" y="320">Tensor Core 资源</text>
+<text x="1005" y="180">线程束调度器</text>
+<text x="1005" y="215">寄存器文件分区</text>
+<text x="1005" y="250">FP / INT 流水线</text>
+<text x="1005" y="285">加载/存储 + SFU</text>
+<text x="1005" y="320">Tensor Core 资源</text>
 </g>
 <rect x="110" y="410" width="980" height="105" rx="12" fill="#e0f0e6" stroke="#206757" stroke-width="2"/>
-<text x="600" y="445" font-weight="700">SM-wide unified L1 / texture / shared-memory physical resource</text>
-<text x="600" y="476" class="diagram-label">shared-memory allocations belong to blocks; cache capacity serves SM memory traffic</text>
+<text x="600" y="445" font-weight="700">整个 SM 统一的 L1 / 纹理 / 共享内存物理资源</text>
+<text x="600" y="476" class="diagram-label">共享内存分配归属线程块；缓存容量服务于 SM 访存流量</text>
 <rect x="330" y="540" width="540" height="42" rx="8" fill="#fff7e7" stroke="#86500e"/>
-<text x="600" y="567" class="diagram-label">TMA and load/store paths connect the SM to device-wide L2 and HBM</text>
+<text x="600" y="567" class="diagram-label">TMA 与加载/存储路径连接 SM 和设备级 L2、HBM</text>
 </g>
 <g stroke="#245880" stroke-width="3" fill="none" marker-end="url(#detail-simplified-hopper-sm-resource-model-sm-arr)">
 <line x1="205" y1="380" x2="205" y2="410"/>
@@ -793,12 +793,12 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <line x1="1005" y1="380" x2="1005" y2="410"/>
 <line x1="600" y1="515" x2="600" y2="540"/>
 </g>
-<text x="600" y="635" text-anchor="middle" fill="#52626b">Schematic teaching view: resource totals and ownership matter more than a literal silicon floorplan.</text>
-</svg><figcaption><strong>简化的 Hopper SM 资源模型</strong><p>Four scheduler and execution subpartitions each contain a warp scheduler, a register-file partition, and execution pipelines. A unified L1, texture, and shared-memory resource spans the SM, while L2 and HBM are outside it.</p></figcaption></figure>
+<text x="600" y="635" text-anchor="middle" fill="#52626b">教学示意：重点是资源总量与归属，而不是芯片实际物理布局。</text>
+</svg><figcaption><strong>简化的 Hopper SM 资源模型</strong><p>四个调度与执行子分区各自包含线程束调度器、寄存器文件分区和执行流水线。统一的 L1、纹理与共享内存资源覆盖整个 SM，而 L2 和 HBM 位于 SM 外。</p></figcaption></figure>
 <p>线程将工作值保存在寄存器中。一个块内的协作线程可以使用共享内存，而全局内存请求使用缓存和高带宽内存（HBM）系统。H100 的可配置 L1（一级缓存）/共享内存划分将一块共享的片上容量分配给缓存和显式管理的存储。GPC/TPC/SM 层次描述硬件包含关系；而非每个字节或指令必须经过的顺序。</p>
 <figure class="detail-diagram" id="detail-logical-h100-device-hierarchy" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/logical-h100-device-hierarchy.svg"><svg viewBox="0 0 1200 650" role="img" aria-labelledby="detail-logical-h100-device-hierarchy-h100-device-title detail-logical-h100-device-hierarchy-h100-device-desc">
-<title id="detail-logical-h100-device-hierarchy-h100-device-title">Logical H100 device hierarchy</title>
-<desc id="detail-logical-h100-device-hierarchy-h100-device-desc">A logical, not-to-scale hierarchy shows host and PCI Express, HBM and memory controllers, shared L2 and on-chip fabric, replicated GPCs, TPCs, and two SMs per TPC.</desc>
+<title id="detail-logical-h100-device-hierarchy-h100-device-title">H100 设备逻辑层级</title>
+<desc id="detail-logical-h100-device-hierarchy-h100-device-desc">逻辑层级图（非按比例绘制）展示了主机与 PCI Express、HBM 与内存控制器、共享 L2 与片上互连，以及重复的 GPC、TPC 和每个 TPC 中的两个 SM。</desc>
 <defs>
 <marker id="detail-logical-h100-device-hierarchy-h100-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
@@ -806,32 +806,32 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </defs>
 <g text-anchor="middle">
 <rect x="30" y="55" width="180" height="90" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="120" y="91" font-weight="700">CPU + host RAM</text>
-<text x="120" y="115" class="diagram-label"><tspan x="120">launches and</tspan><tspan x="120" dy="20">input data</tspan></text>
+<text x="120" y="91" font-weight="700">CPU + 主机内存</text>
+<text x="120" y="115" class="diagram-label"><tspan x="120">启动命令与</tspan><tspan x="120" dy="20">输入数据</tspan></text>
 <rect x="280" y="35" width="250" height="130" rx="12" fill="#fff7e7" stroke="#86500e" stroke-width="2"/>
-<text x="405" y="75" font-weight="700">HBM stacks</text>
-<text x="405" y="103" class="diagram-label">device memory</text>
-<text x="405" y="130" class="diagram-label">capacity depends on SKU</text>
+<text x="405" y="75" font-weight="700">HBM 堆栈</text>
+<text x="405" y="103" class="diagram-label">设备内存</text>
+<text x="405" y="130" class="diagram-label">容量取决于型号</text>
 <rect x="600" y="35" width="250" height="130" rx="12" fill="#eef8f2" stroke="#206757" stroke-width="2"/>
-<text x="725" y="72" font-weight="700">memory controllers</text>
-<text x="725" y="100" font-weight="700">+ L2 partitions</text>
-<text x="725" y="130" class="diagram-label">device-wide cache path</text>
+<text x="725" y="72" font-weight="700">内存控制器</text>
+<text x="725" y="100" font-weight="700">+ L2 分区</text>
+<text x="725" y="130" class="diagram-label">整设备缓存路径</text>
 <rect x="920" y="55" width="240" height="90" rx="12" fill="#eef8f2" stroke="#206757" stroke-width="2"/>
-<text x="1040" y="91" font-weight="700">on-chip fabric</text>
-<text x="1040" y="118" class="diagram-label">connects memory and GPCs</text>
+<text x="1040" y="91" font-weight="700">片上互连</text>
+<text x="1040" y="118" class="diagram-label">连接内存与 GPC</text>
 </g>
 <g fill="none" stroke="#245880" stroke-width="3" marker-start="url(#detail-logical-h100-device-hierarchy-h100-arr)" marker-end="url(#detail-logical-h100-device-hierarchy-h100-arr)">
 <line x1="210" y1="100" x2="280" y2="100"/>
 <line x1="530" y1="100" x2="600" y2="100"/>
 <line x1="850" y1="100" x2="920" y2="100"/>
 </g>
-<text x="245" y="24" text-anchor="middle" class="diagram-small">PCIe copy path</text>
+<text x="245" y="24" text-anchor="middle" class="diagram-small">PCIe 复制路径</text>
 <rect x="90" y="225" width="1020" height="350" rx="18" fill="#f7f9f7" stroke="#245880" stroke-width="2"/>
-<text x="120" y="260" font-weight="700">Replicated GPCs</text>
-<text x="1080" y="260" text-anchor="end" class="diagram-label">counts vary by H100 product</text>
+<text x="120" y="260" font-weight="700">多个 GPC</text>
+<text x="1080" y="260" text-anchor="end" class="diagram-label">数量随 H100 产品而异</text>
 <g text-anchor="middle">
 <rect x="145" y="290" width="420" height="230" rx="14" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="355" y="326" font-weight="700">GPC example</text>
+<text x="355" y="326" font-weight="700">GPC 示例</text>
 <rect x="190" y="350" width="330" height="125" rx="12" fill="#fff" stroke="#206757" stroke-width="2"/>
 <text x="355" y="382" font-weight="700">TPC</text>
 <rect x="220" y="405" width="120" height="45" rx="8" fill="#e0f0e6"/>
@@ -839,17 +839,17 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <text x="280" y="433">SM</text>
 <text x="430" y="433">SM</text>
 <rect x="635" y="290" width="420" height="230" rx="14" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
-<text x="845" y="326" font-weight="700">other GPCs</text>
+<text x="845" y="326" font-weight="700">其他 GPC</text>
 <rect x="680" y="350" width="150" height="125" rx="12" fill="#fff" stroke="#206757"/>
 <rect x="860" y="350" width="150" height="125" rx="12" fill="#fff" stroke="#206757"/>
-<text x="755" y="402">TPCs</text>
-<text x="755" y="430" class="diagram-small">two SMs each</text>
-<text x="935" y="402">TPCs</text>
-<text x="935" y="430" class="diagram-small">two SMs each</text>
+<text x="755" y="402">多个 TPC</text>
+<text x="755" y="430" class="diagram-small">每个含两个 SM</text>
+<text x="935" y="402">多个 TPC</text>
+<text x="935" y="430" class="diagram-small">每个含两个 SM</text>
 </g>
 <path d="M1040 145 V205 H600 V225" fill="none" stroke="#245880" stroke-width="3" marker-end="url(#detail-logical-h100-device-hierarchy-h100-arr)"/>
-<text x="600" y="620" text-anchor="middle" fill="#52626b">Logical containment and data paths; not a physical floorplan and not to scale.</text>
-</svg><figcaption><strong>H100 的逻辑设备层次</strong><p>A logical, not-to-scale hierarchy shows host and PCI Express, HBM and memory controllers, shared L2 and on-chip fabric, replicated GPCs, TPCs, and two SMs per TPC.</p></figcaption></figure>
+<text x="600" y="620" text-anchor="middle" fill="#52626b">逻辑包含关系与数据路径；非芯片物理布局，亦非按比例绘制。</text>
+</svg><figcaption><strong>H100 的逻辑设备层次</strong><p>逻辑层级图（非按比例绘制）展示了主机与 PCI Express、HBM 与内存控制器、共享 L2 与片上互连，以及重复的 GPC、TPC 和每个 TPC 中的两个 SM。</p></figcaption></figure>
 <p>Triton 使用数组元素的逻辑分块来表达工作。一个程序实例处理一个这样的块，<code>num_warps</code> 控制其中协作的线程束数量。<code>BLOCK_SIZE</code> 描述逻辑元素，而非新的硬件层次，也不一定表示每个线程一个元素。实例索引 <code>tl.program_id(0)</code> 选择其对应的输入部分。</p>
 <p>对于 N 个元素、每个程序处理 B 个元素，<code>ceil(N/B)</code> 个实例覆盖全部输入。每个实例生成索引 <code>program_id*B + [0, ..., B-1]</code>，并屏蔽 <code>index &lt; N</code> 为假的访问。在 N=1003、B=256 时，四个程序描述 1024 个位置；最后 21 个位置不能加载或存储数据。掩码保证最后一个不完整块的安全。</p>
 <p>高级算子可能因为分派了意外的内核、启动的并行工作过少、形成不完整的最后一波工作，或者使用了错误的指令路径而变慢。仅凭 Python 名称无法看出这些原因。</p>
@@ -866,48 +866,48 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>线程使用具有不同可见性和生命周期的寄存器、局部内存、共享内存与全局内存。L1 和 L2 缓存是服务于内存访问的硬件存储；而非程序能够像共享内存数组一样分配的额外 CUDA 地址空间。</p>
 <p>追踪内核使用的某个值。其全局内存分配通常位于 HBM。当线程加载该值时，缓存可能满足请求，而无需再次访问 HBM。编译器尽可能将工作值保存在寄存器中。如果值溢出到线程的局部内存地址空间中，会使用设备内存支持的存储与缓存；“局部”一词并不意味着片上寄存器存储。</p>
 <figure class="detail-diagram" id="detail-copy-path-and-kernel-memory-demand-path" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/copy-path-and-kernel-memory-demand-path.svg"><svg viewBox="0 0 1200 640" role="img" aria-labelledby="detail-copy-path-and-kernel-memory-demand-path-memory-path-title detail-copy-path-and-kernel-memory-demand-path-memory-path-desc">
-<title id="detail-copy-path-and-kernel-memory-demand-path-memory-path-title">Copy path and kernel memory-demand path</title>
-<desc id="detail-copy-path-and-kernel-memory-demand-path-memory-path-desc">The host copy path moves data between host memory and HBM through PCI Express and a copy engine. A separate kernel-demand path moves data between HBM, device-wide L2, the SM unified L1 and shared-memory subsystem, registers, and execution pipelines.</desc>
+<title id="detail-copy-path-and-kernel-memory-demand-path-memory-path-title">复制路径与核函数访存路径</title>
+<desc id="detail-copy-path-and-kernel-memory-demand-path-memory-path-desc">主机复制路径经 PCI Express 和复制引擎在主机内存与 HBM 之间搬运数据。独立的核函数访存路径则在 HBM、设备级 L2、SM 内统一的 L1 与共享内存子系统、寄存器和执行流水线之间传递数据。</desc>
 <defs>
 <marker id="detail-copy-path-and-kernel-memory-demand-path-memory-path-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
 </marker>
 </defs>
-<text x="35" y="45" font-size="20" font-weight="700">Host-device copy path</text>
+<text x="35" y="45" font-size="20" font-weight="700">主机与设备间复制路径</text>
 <g text-anchor="middle">
 <rect x="55" y="80" width="230" height="95" rx="10" fill="#eef5fc" stroke="#245880"/>
 <rect x="380" y="80" width="220" height="95" rx="10" fill="#fff7e7" stroke="#86500e"/>
 <rect x="695" y="80" width="220" height="95" rx="10" fill="#e0f0e6" stroke="#206757"/>
-<text x="170" y="113" font-weight="700">host memory</text>
-<text x="170" y="141" class="diagram-label">pageable or pinned</text>
-<text x="490" y="113" font-weight="700">PCIe + copy engine</text>
-<text x="490" y="141" class="diagram-label">explicit CUDA copy</text>
-<text x="805" y="113" font-weight="700">HBM allocation</text>
-<text x="805" y="138" class="diagram-label"><tspan x="805">PyTorch CUDA</tspan><tspan x="805" dy="20">tensor storage</tspan></text>
+<text x="170" y="113" font-weight="700">主机内存</text>
+<text x="170" y="141" class="diagram-label">可分页或锁页</text>
+<text x="490" y="113" font-weight="700">PCIe + 复制引擎</text>
+<text x="490" y="141" class="diagram-label">显式 CUDA 复制</text>
+<text x="805" y="113" font-weight="700">HBM 分配</text>
+<text x="805" y="138" class="diagram-label"><tspan x="805">PyTorch CUDA</tspan><tspan x="805" dy="20">张量存储</tspan></text>
 </g>
 <g stroke="#245880" stroke-width="3" marker-start="url(#detail-copy-path-and-kernel-memory-demand-path-memory-path-arr)" marker-end="url(#detail-copy-path-and-kernel-memory-demand-path-memory-path-arr)">
 <line x1="285" y1="127" x2="380" y2="127"/>
 <line x1="600" y1="127" x2="695" y2="127"/>
 </g>
-<text x="945" y="104" class="diagram-label">copies target device memory;</text>
-<text x="945" y="129" class="diagram-label">they do not explicitly fill</text>
-<text x="945" y="154" class="diagram-label">each hardware cache in order</text>
-<text x="35" y="260" font-size="20" font-weight="700">Kernel demand and reuse path</text>
+<text x="945" y="104" class="diagram-label">复制目标是设备内存；</text>
+<text x="945" y="129" class="diagram-label">并非显式逐级填充</text>
+<text x="945" y="154" class="diagram-label">各级硬件缓存</text>
+<text x="35" y="260" font-size="20" font-weight="700">核函数访存与复用路径</text>
 <g text-anchor="middle">
 <rect x="55" y="300" width="190" height="105" rx="10" fill="#e0f0e6" stroke="#206757"/>
 <rect x="310" y="300" width="160" height="105" rx="10" fill="#fff7e7" stroke="#86500e"/>
 <rect x="515" y="280" width="315" height="165" rx="12" fill="#eef5fc" stroke="#245880"/>
 <rect x="875" y="300" width="250" height="105" rx="10" fill="#eee5f5" stroke="#654886"/>
 <text x="150" y="337" font-weight="700">HBM</text>
-<text x="150" y="366" class="diagram-label">device-wide capacity</text>
-<text x="390" y="337" font-weight="700">L2 cache</text>
-<text x="390" y="366" class="diagram-label">shared across SMs</text>
-<text x="672" y="318" font-weight="700">one SM</text>
-<text x="672" y="345" class="diagram-label"><tspan x="672">unified L1 / texture /</tspan><tspan x="672" dy="20">shared capacity</tspan></text>
-<text x="672" y="396" class="diagram-label">shared memory is block-managed;</text>
-<text x="672" y="421" class="diagram-label">L1 caching is hardware-managed</text>
-<text x="1000" y="337" font-weight="700">registers + execution</text>
-<text x="1000" y="366" class="diagram-label">thread values and pipelines</text>
+<text x="150" y="366" class="diagram-label">整设备容量</text>
+<text x="390" y="337" font-weight="700">L2 缓存</text>
+<text x="390" y="366" class="diagram-label">所有 SM 共享</text>
+<text x="672" y="318" font-weight="700">一个 SM</text>
+<text x="672" y="345" class="diagram-label"><tspan x="672">统一 L1 / 纹理 /</tspan><tspan x="672" dy="20">共享内存容量</tspan></text>
+<text x="672" y="396" class="diagram-label">共享内存由线程块管理；</text>
+<text x="672" y="421" class="diagram-label">L1 缓存由硬件管理</text>
+<text x="1000" y="337" font-weight="700">寄存器与执行</text>
+<text x="1000" y="366" class="diagram-label">线程数据与流水线</text>
 </g>
 <g stroke="#245880" stroke-width="3" marker-start="url(#detail-copy-path-and-kernel-memory-demand-path-memory-path-arr)" marker-end="url(#detail-copy-path-and-kernel-memory-demand-path-memory-path-arr)">
 <line x1="245" y1="352" x2="310" y2="352"/>
@@ -915,14 +915,14 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <line x1="830" y1="352" x2="875" y2="352"/>
 </g>
 <rect x="175" y="475" width="850" height="80" rx="12" fill="#fff" stroke="#dbe5e1"/>
-<text x="600" y="507" text-anchor="middle" font-weight="700">Reuse changes traffic at each memory level</text>
-<text x="600" y="535" text-anchor="middle" class="diagram-label">an L2 hit avoids HBM · a shared tile avoids repeated L2/HBM demand · a register value avoids repeated loads</text>
-<text x="600" y="605" text-anchor="middle" fill="#52626b">Local memory from register spills is an address space backed by device memory, not on-chip “local storage.”</text>
-</svg><figcaption><strong>复制路径与内核访存请求路径</strong><p>The host copy path moves data between host memory and HBM through PCI Express and a copy engine. A separate kernel-demand path moves data between HBM, device-wide L2, the SM unified L1 and shared-memory subsystem, registers, and execution pipelines.</p></figcaption></figure>
+<text x="600" y="507" text-anchor="middle" font-weight="700">数据复用改变各级存储的流量</text>
+<text x="600" y="535" text-anchor="middle" class="diagram-label">L2 命中免访问 HBM · 共享分块避免重复访问 L2/HBM · 寄存器值避免重复加载</text>
+<text x="600" y="605" text-anchor="middle" fill="#52626b">寄存器溢出使用的局部内存是由设备内存支持的地址空间，并非片上“本地存储”。</text>
+</svg><figcaption><strong>复制路径与内核访存请求路径</strong><p>主机复制路径经 PCI Express 和复制引擎在主机内存与 HBM 之间搬运数据。独立的核函数访存路径则在 HBM、设备级 L2、SM 内统一的 L1 与共享内存子系统、寄存器和执行流水线之间传递数据。</p></figcaption></figure>
 <p>线程块也可以将数据加载到共享内存，以使其线程能够复用数据。程序显式管理该存储，并在协作线程使用彼此的写入之前进行同步。缓存的工作方式不同：自动保留数据并维持程序的内存语义。因此，共享内存是一种可选协作机制，而不是 HBM 和寄存器间的必经站点。</p>
 <figure class="overview-diagram" id="diagram-5-memory-hierarchy" data-after="How it works" data-diagram-kind="comparison"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-5-memory-hierarchy-title diagram-5-memory-hierarchy-desc">
 <title id="diagram-5-memory-hierarchy-title">内存层次</title>
-<desc id="diagram-5-memory-hierarchy-desc">对比三种存储角色，不将它们视作必经路径。缓存自动保留数据，共享内存由线程块显式协调，寄存器保存线程工作值。 Diagram concepts: HBM 和缓存; 块共享内存; 线程寄存器.</desc>
+<desc id="diagram-5-memory-hierarchy-desc">对比三种存储角色，不将它们视作必经路径。缓存自动保留数据，共享内存由线程块显式协调，寄存器保存线程工作值。 图示概念：HBM 和缓存；块共享内存；线程寄存器。</desc>
 <defs><marker id="arrow-5" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">HBM 和缓存</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">块共享内存</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">线程寄存器</tspan></text>
 </svg><figcaption><strong>内存层次</strong><p>对比三种存储角色，不将它们视作必经路径。缓存自动保留数据，共享内存由线程块显式协调，寄存器保存线程工作值。</p></figcaption></figure>
@@ -944,7 +944,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>如果线程选择不同分支，每条路径仍必须完成必要工作。一条路径使用活动通道掩码选择需要这些指令的通道；其他通道不产生结果。另一条路径使用自己的掩码运行。重新收敛使参与的线程回到共同的后续执行路径。执行一条路径所花的时间并未给分配到另一条路径的通道带来有效工作。</p>
 <figure class="overview-diagram" id="diagram-3-simt-and-divergence" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-3-simt-and-divergence-title diagram-3-simt-and-divergence-desc">
 <title id="diagram-3-simt-and-divergence-title">SIMT 与分歧</title>
-<desc id="diagram-3-simt-and-divergence-desc">沿分歧分支向下阅读。每条路径为需要它的通道运行；不活动的通道不为该路径做有效工作。箭头展示执行顺序，而非实测时间线。 Diagram concepts: 线程选择路径; 执行各必要路径; 分支后继续.</desc>
+<desc id="diagram-3-simt-and-divergence-desc">沿分歧分支向下阅读。每条路径为需要它的通道运行；不活动的通道不为该路径做有效工作。箭头展示执行顺序，而非实测时间线。 图示概念：线程选择路径；执行各必要路径；分支后继续。</desc>
 <defs><marker id="arrow-3" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">线程选择路径</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">执行各必要路径</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">分支后继续</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-3)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-3)"/>
 </svg><figcaption><strong>SIMT 与分歧</strong><p>沿分歧分支向下阅读。每条路径为需要它的通道运行；不活动的通道不为该路径做有效工作。箭头展示执行顺序，而非实测时间线。</p></figcaption></figure>
@@ -964,16 +964,16 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>线程块成为驻留块之前，SM 必须有容纳其线程和线程束的空间、空闲的块槽位、足够的寄存器和共享内存。这些限制同时适用。最先耗尽的资源决定该 SM 能驻留多少这样的块。</p>
 <figure class="overview-diagram" id="diagram-4-occupancy-and-latency-hiding" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-4-occupancy-and-latency-hiding-title diagram-4-occupancy-and-latency-hiding-desc">
 <title id="diagram-4-occupancy-and-latency-hiding-title">占用率与延迟隐藏</title>
-<desc id="diagram-4-occupancy-and-latency-hiding-desc">向下阅读：寄存器、共享内存和硬件限制约束驻留工作。调度器可以在一个线程束等待时选择另一个就绪线程束。只有提供有效就绪工作的更多驻留线程束才有帮助。 Diagram concepts: 资源容纳线程块; 就绪线程束可发射; 其他工作覆盖等待.</desc>
+<desc id="diagram-4-occupancy-and-latency-hiding-desc">向下阅读：寄存器、共享内存和硬件限制约束驻留工作。调度器可以在一个线程束等待时选择另一个就绪线程束。只有提供有效就绪工作的更多驻留线程束才有帮助。 图示概念：资源容纳线程块；就绪线程束可发射；其他工作覆盖等待。</desc>
 <defs><marker id="arrow-4" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">资源容纳线程块</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">就绪线程束可发射</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">其他工作覆盖等待</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-4)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-4)"/>
 </svg><figcaption><strong>占用率与延迟隐藏</strong><p>向下阅读：寄存器、共享内存和硬件限制约束驻留工作。调度器可以在一个线程束等待时选择另一个就绪线程束。只有提供有效就绪工作的更多驻留线程束才有帮助。</p></figcaption></figure>
 <p>寄存器由各个线程使用，因此线程很多的块，即使每个线程使用的寄存器数适中，也可能消耗大量寄存器容量。硬件按固定大小的单元分配寄存器，这可能使很小的源代码改动跨越驻留阈值。共享内存需求按线程块计。降低任一需求只有在同时满足其他所有限制并能容纳额外线程块时，才有利于驻留。</p>
 <p>线程块驻留后，调度器在其线程束中选择。等待加载的线程束是驻留的，但无法发射依赖该加载的指令。另一个有就绪工作的线程束可能在它等待时发射指令。这就是延迟隐藏：等待仍然存在，但独立工作使用了本来会空闲的时间。驻留线程束可能处于就绪、选中发射或停顿状态；仅凭驻留并不能说明某个周期内的有效工作。</p>
 <figure class="detail-diagram" id="detail-warp-scheduling-hides-latency" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/warp-scheduling-hides-latency.svg"><svg viewBox="0 0 1000 390" role="img" aria-labelledby="detail-warp-scheduling-hides-latency-warp-title detail-warp-scheduling-hides-latency-warp-desc">
-<title id="detail-warp-scheduling-hides-latency-warp-title">Warp scheduling hides latency</title>
-<desc id="detail-warp-scheduling-hides-latency-warp-desc">When one warp waits for data, an SM warp scheduler can issue an eligible instruction from another resident warp. Steps are illustrative scheduling opportunities, not measured H100 cycles or memory latencies.</desc>
-<text x="40" y="65" font-weight="700">step</text>
+<title id="detail-warp-scheduling-hides-latency-warp-title">线程束调度隐藏延迟</title>
+<desc id="detail-warp-scheduling-hides-latency-warp-desc">一个线程束等待数据时，SM 的线程束调度器可以发射另一个驻留线程束中符合发射条件的指令。图中步骤仅为示意调度机会，并非实测的 H100 周期数或内存延迟。</desc>
+<text x="40" y="65" font-weight="700">步骤</text>
 <g fill="#52626b">
 <text x="210" y="65">1</text>
 <text x="350" y="65">2</text>
@@ -983,26 +983,26 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <text x="910" y="65">6</text>
 </g>
 <g font-weight="700">
-<text x="45" y="125">warp 0</text>
-<text x="45" y="195">warp 1</text>
-<text x="45" y="265">warp 2</text>
-<text x="45" y="335">issued</text>
+<text x="45" y="125">线程束 0</text>
+<text x="45" y="195">线程束 1</text>
+<text x="45" y="265">线程束 2</text>
+<text x="45" y="335">已发射</text>
 </g>
 <g stroke="#dbe5e1">
 <path d="M150 85V350M290 85V350M430 85V350M570 85V350M710 85V350M850 85V350M970 85V350" fill="none"/>
 </g>
 <rect x="165" y="95" width="110" height="45" rx="7" fill="#e0edfa"/>
-<text x="220" y="123" text-anchor="middle">load</text>
+<text x="220" y="123" text-anchor="middle">加载</text>
 <rect x="305" y="95" width="390" height="45" rx="7" fill="#f9e8eb"/>
-<text x="500" y="123" text-anchor="middle">waiting for data</text>
+<text x="500" y="123" text-anchor="middle">等待数据</text>
 <rect x="725" y="95" width="110" height="45" rx="7" fill="#e0f0e6"/>
-<text x="780" y="123" text-anchor="middle">math</text>
+<text x="780" y="123" text-anchor="middle">计算</text>
 <rect x="305" y="165" width="110" height="45" rx="7" fill="#e0edfa"/>
-<text x="360" y="193" text-anchor="middle">load</text>
+<text x="360" y="193" text-anchor="middle">加载</text>
 <rect x="445" y="165" width="250" height="45" rx="7" fill="#f9e8eb"/>
-<text x="570" y="193" text-anchor="middle">waiting</text>
+<text x="570" y="193" text-anchor="middle">等待</text>
 <rect x="445" y="235" width="110" height="45" rx="7" fill="#e0f0e6"/>
-<text x="500" y="263" text-anchor="middle">math</text>
+<text x="500" y="263" text-anchor="middle">计算</text>
 <g fill="#245880">
 <rect x="165" y="305" width="110" height="45" rx="7"/>
 <rect x="305" y="305" width="110" height="45" rx="7"/>
@@ -1010,13 +1010,13 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="725" y="305" width="110" height="45" rx="7"/>
 </g>
 <g fill="#fff" text-anchor="middle">
-<text x="220" y="333">warp 0</text>
-<text x="360" y="333">warp 1</text>
-<text x="500" y="333">warp 2</text>
-<text x="780" y="333">warp 0</text>
+<text x="220" y="333">线程束 0</text>
+<text x="360" y="333">线程束 1</text>
+<text x="500" y="333">线程束 2</text>
+<text x="780" y="333">线程束 0</text>
 </g>
-<text x="500" y="378" text-anchor="middle" font-size="14" fill="#52626b">Illustrative scheduling opportunities — not measured H100 cycles or load latency</text>
-</svg><figcaption><strong>线程束调度隐藏延迟</strong><p>When one warp waits for data, an SM warp scheduler can issue an eligible instruction from another resident warp. Steps are illustrative scheduling opportunities, not measured H100 cycles or memory latencies.</p></figcaption></figure>
+<text x="500" y="378" text-anchor="middle" font-size="14" fill="#52626b">示意调度机会 — 并非实测 H100 周期或加载延迟</text>
+</svg><figcaption><strong>线程束调度隐藏延迟</strong><p>一个线程束等待数据时，SM 的线程束调度器可以发射另一个驻留线程束中符合发射条件的指令。图中步骤仅为示意调度机会，并非实测的 H100 周期数或内存延迟。</p></figcaption></figure>
 <p>强行减少寄存器可能适得其反。无法容纳的值可能溢出到设备内存支持的局部内存，增加加载、存储和新的等待。因此，有更多驻留线程束的内核可能比线程束较少且数据移动较少的内核更慢。</p>
 <p>内核需要足够多的独立就绪工作来覆盖指令和内存延迟。追求最高占用率反而可能迫使寄存器溢出、缩小有效 tile（分块），或增加同步。</p>
 <p>举一个简单的资源例子，假设每个 256 线程的块需要 32 KiB 共享内存，SM 向这些块提供 64 KiB。即使线程和寄存器限制允许更多块，共享内存也只允许 2 个块，即 16 个线程束。相对于 64 个线程束的上限，理论占用率为 16 / 64 = 25%。这一假设容量计算预测可以容纳什么，而不是哪些线程束就绪或内核运行多快。</p>
@@ -1033,16 +1033,16 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>从一条线程束指令请求的地址开始。假设全部 32 个通道各读取一个 4 字节值，通道 <code>i</code> 读取 <code>base + 4*i</code>。有效值占据连续的 128 字节。如果基地址适当对齐，内存系统可以用一组紧凑的扇区和事务覆盖它们。这并不意味着单个 128 字节硬件事务。</p>
 <figure class="overview-diagram" id="diagram-6-coalesced-access" data-after="How it works" data-diagram-kind="flow"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-6-coalesced-access-title diagram-6-coalesced-access-desc">
 <title id="diagram-6-coalesced-access-title">合并访问</title>
-<desc id="diagram-6-coalesced-access-desc">箭头将通道地址和内存流量联系起来。相邻对齐请求可以共享读取区域；大步长将同样的有效值分散到更多区域。逻辑值更少本身并不保证事务更少。 Diagram concepts: 线程束请求地址; 请求组成扇区; 获取的无用数据减少.</desc>
+<desc id="diagram-6-coalesced-access-desc">箭头将通道地址和内存流量联系起来。相邻对齐请求可以共享读取区域；大步长将同样的有效值分散到更多区域。逻辑值更少本身并不保证事务更少。 图示概念：线程束请求地址；请求组成扇区；获取的无用数据减少。</desc>
 <defs><marker id="arrow-6" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">线程束请求地址</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">请求组成扇区</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">获取的无用数据减少</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-6)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-6)"/>
 </svg><figcaption><strong>合并访问</strong><p>箭头将通道地址和内存流量联系起来。相邻对齐请求可以共享读取区域；大步长将同样的有效值分散到更多区域。逻辑值更少本身并不保证事务更少。</p></figcaption></figure>
 <p>现在将相邻通道的地址以较大步长隔开。线程束仍仅请求 32 个有效值，但这些值位于许多不同内存区域。必须读取更多扇区，包括任何通道都不需要的字节。原本紧凑的模式在起始位置跨越对齐边界时，也可能需要额外的扇区。合并访问关注这些通道请求如何分组，而不仅是张量总大小。</p>
 <figure class="detail-diagram" id="detail-adjacent-and-strided-warp-memory-access" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/adjacent-and-strided-warp-memory-access.svg"><svg viewBox="0 0 1200 560" role="img" aria-labelledby="detail-adjacent-and-strided-warp-memory-access-coalesce-title detail-adjacent-and-strided-warp-memory-access-coalesce-desc">
-<title id="detail-adjacent-and-strided-warp-memory-access-coalesce-title">Adjacent and strided warp memory access</title>
-<desc id="detail-adjacent-and-strided-warp-memory-access-coalesce-desc">In the upper example, adjacent warp lanes request adjacent words that fit into a small set of memory sectors. In the lower example, strided lanes request one word from many separated sectors, transferring more bytes than the warp uses.</desc>
-<text x="35" y="45" font-size="20" font-weight="700">Lane addresses determine useful bytes per transaction</text>
-<text x="45" y="88" font-weight="700"><tspan x="45">Adjacent</tspan><tspan x="45" dy="23">lanes</tspan></text>
+<title id="detail-adjacent-and-strided-warp-memory-access-coalesce-title">线程束内相邻与跨步访存</title>
+<desc id="detail-adjacent-and-strided-warp-memory-access-coalesce-desc">上图中，相邻的线程束通道请求相邻的数据字，可由少量对齐的内存扇区覆盖。下图中，跨步排列的通道分别从许多分散的扇区请求一个数据字，实际传输的字节数超过线程束使用的字节数。</desc>
+<text x="35" y="45" font-size="20" font-weight="700">通道地址决定每次内存事务中的有效字节数</text>
+<text x="45" y="88" font-weight="700"><tspan x="45">相邻</tspan><tspan x="45" dy="23">通道</tspan></text>
 <g text-anchor="middle">
 <g fill="#e0edfa" stroke="#245880">
 <rect x="180" y="70" width="60" height="50"/>
@@ -1055,14 +1055,14 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="635" y="70" width="60" height="50"/>
 </g>
 <g class="diagram-small">
-<text x="210" y="100">lane 0</text>
-<text x="275" y="100">lane 1</text>
-<text x="340" y="100">lane 2</text>
-<text x="405" y="100">lane 3</text>
-<text x="470" y="100">lane 4</text>
-<text x="535" y="100">lane 5</text>
-<text x="600" y="100">lane 6</text>
-<text x="665" y="100">lane 7</text>
+<text x="210" y="100">通道 0</text>
+<text x="275" y="100">通道 1</text>
+<text x="340" y="100">通道 2</text>
+<text x="405" y="100">通道 3</text>
+<text x="470" y="100">通道 4</text>
+<text x="535" y="100">通道 5</text>
+<text x="600" y="100">通道 6</text>
+<text x="665" y="100">通道 7</text>
 </g>
 </g>
 <rect x="175" y="155" width="540" height="75" rx="8" fill="#e0f0e6" stroke="#206757"/>
@@ -1075,9 +1075,9 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <line x1="577" y1="155" x2="577" y2="230"/>
 <line x1="644" y1="155" x2="644" y2="230"/>
 </g>
-<text x="445" y="198" text-anchor="middle" font-weight="700">nearby words in a small set of aligned sectors</text>
-<text x="890" y="190" text-anchor="middle" class="diagram-label">most transferred bytes are useful</text>
-<text x="45" y="325" font-weight="700">Large stride</text>
+<text x="445" y="198" text-anchor="middle" font-weight="700">邻近数据字分布在少量对齐扇区中</text>
+<text x="890" y="190" text-anchor="middle" class="diagram-label">传输的大部分字节有效</text>
+<text x="45" y="325" font-weight="700">大步长</text>
 <g text-anchor="middle">
 <g fill="#e0edfa" stroke="#245880">
 <rect x="180" y="295" width="60" height="50"/>
@@ -1090,14 +1090,14 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="1090" y="295" width="60" height="50"/>
 </g>
 <g class="diagram-small">
-<text x="210" y="325">lane 0</text>
-<text x="340" y="325">lane 1</text>
-<text x="470" y="325">lane 2</text>
-<text x="600" y="325">lane 3</text>
-<text x="730" y="325">lane 4</text>
-<text x="860" y="325">lane 5</text>
-<text x="990" y="325">lane 6</text>
-<text x="1120" y="325">lane 7</text>
+<text x="210" y="325">通道 0</text>
+<text x="340" y="325">通道 1</text>
+<text x="470" y="325">通道 2</text>
+<text x="600" y="325">通道 3</text>
+<text x="730" y="325">通道 4</text>
+<text x="860" y="325">通道 5</text>
+<text x="990" y="325">通道 6</text>
+<text x="1120" y="325">通道 7</text>
 </g>
 </g>
 <g fill="#fff7e7" stroke="#86500e">
@@ -1111,25 +1111,25 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="1085" y="380" width="100" height="70" rx="7"/>
 </g>
 <g text-anchor="middle" class="diagram-small">
-<text x="225" y="412">one useful</text>
-<text x="225" y="434">word</text>
-<text x="355" y="412">one useful</text>
-<text x="355" y="434">word</text>
-<text x="485" y="412">one useful</text>
-<text x="485" y="434">word</text>
-<text x="615" y="412">one useful</text>
-<text x="615" y="434">word</text>
-<text x="745" y="412">one useful</text>
-<text x="745" y="434">word</text>
-<text x="875" y="412">one useful</text>
-<text x="875" y="434">word</text>
-<text x="1005" y="412">one useful</text>
-<text x="1005" y="434">word</text>
-<text x="1135" y="412">one useful</text>
-<text x="1135" y="434">word</text>
+<text x="225" y="412">一个有效</text>
+<text x="225" y="434">数据字</text>
+<text x="355" y="412">一个有效</text>
+<text x="355" y="434">数据字</text>
+<text x="485" y="412">一个有效</text>
+<text x="485" y="434">数据字</text>
+<text x="615" y="412">一个有效</text>
+<text x="615" y="434">数据字</text>
+<text x="745" y="412">一个有效</text>
+<text x="745" y="434">数据字</text>
+<text x="875" y="412">一个有效</text>
+<text x="875" y="434">数据字</text>
+<text x="1005" y="412">一个有效</text>
+<text x="1005" y="434">数据字</text>
+<text x="1135" y="412">一个有效</text>
+<text x="1135" y="434">数据字</text>
 </g>
-<text x="600" y="515" text-anchor="middle" fill="#52626b">The consuming kernel and exact addresses decide the transactions; “noncontiguous” alone is not a diagnosis.</text>
-</svg><figcaption><strong>相邻与跨步线程束内存访问</strong><p>In the upper example, adjacent warp lanes request adjacent words that fit into a small set of memory sectors. In the lower example, strided lanes request one word from many separated sectors, transferring more bytes than the warp uses.</p></figcaption></figure>
+<text x="600" y="515" text-anchor="middle" fill="#52626b">实际内存事务取决于访问数据的核函数与具体地址；仅凭“非连续”不能诊断性能问题。</text>
+</svg><figcaption><strong>相邻与跨步线程束内存访问</strong><p>上图中，相邻的线程束通道请求相邻的数据字，可由少量对齐的内存扇区覆盖。下图中，跨步排列的通道分别从许多分散的扇区请求一个数据字，实际传输的字节数超过线程束使用的字节数。</p></figcaption></figure>
 <p>PyTorch 视图能够在不移动任何值的情况下暴露这种跨步模式。下一个内核从通道到张量索引的映射决定其实际请求的地址，因此视图并不自动意味着缓慢，连续存储也不自动保证良好的合并访问。</p>
 <p>使用 <code>contiguous()</code> 重新打包时，按需创建副本。它现在支付额外的一次读取和写入成本，以换取后续访问可能降低的成本。只有后续操作节省的时间超过打包成本时，这种权衡才有益。</p>
 <p>内核可以请求数量相同的逻辑元素，却引发截然不同的物理流量。有效带宽将统计的读写字节除以经过的时间。实验将其逻辑字节估算称作有效数据带宽。性能分析工具观察到的流量可能因缓存复用、中间操作以及活动通道不使用的传输字节而不同。</p>
@@ -1147,17 +1147,17 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>硬件具有足够的资源时，独立工作可以重叠。要实现主机到设备复制与计算的重叠，复制需要适当的固定主机内存和异步提交、可用的复制引擎路径，以及不依赖同一个未完成复制的计算。即便这些条件满足，意外同步也可能将操作串行化。</p>
 <p>双缓冲利用连续批次之间的这种独立性。先填充一个缓冲区。接着在其上进行计算，同时填充另一个缓冲区。持续交替，最后等待剩余工作全部完成。如果复制或内核仍在使用某缓冲区，就不能覆盖它；张量和中转存储必须存活至最后一次异步使用结束。</p>
 <figure class="detail-diagram" id="detail-double-buffered-copy-and-compute-timeline" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/double-buffered-copy-and-compute-timeline.svg"><svg viewBox="0 0 1200 560" role="img" aria-labelledby="detail-double-buffered-copy-and-compute-timeline-buffer-title detail-double-buffered-copy-and-compute-timeline-buffer-desc">
-<title id="detail-double-buffered-copy-and-compute-timeline-buffer-title">Double-buffered copy and compute timeline</title>
-<desc id="detail-double-buffered-copy-and-compute-timeline-buffer-desc">A fill phase copies batch zero. During steady state, the copy stream transfers the next batch into the free device buffer while the compute stream consumes the current buffer. Events make each consumer wait for its batch and prevent a producer from overwriting a buffer still in use.</desc>
+<title id="detail-double-buffered-copy-and-compute-timeline-buffer-title">双缓冲复制与计算时间线</title>
+<desc id="detail-double-buffered-copy-and-compute-timeline-buffer-desc">填充阶段复制批次 0。稳态下，计算流使用当前缓冲区时，复制流将下一批数据复制到空闲设备缓冲区。事件确保每个消费者等待自己的批次，并防止生产者覆盖仍在使用的缓冲区。</desc>
 <defs>
 <marker id="detail-double-buffered-copy-and-compute-timeline-buffer-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
 </marker>
 </defs>
 <g font-weight="700">
-<text x="35" y="65">phase</text>
-<text x="35" y="155">copy stream</text>
-<text x="35" y="285">compute stream</text>
+<text x="35" y="65">阶段</text>
+<text x="35" y="155">复制流</text>
+<text x="35" y="285">计算流</text>
 </g>
 <g stroke="#dbe5e1" stroke-width="2">
 <line x1="180" y1="85" x2="180" y2="390"/>
@@ -1167,30 +1167,30 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <line x1="1060" y1="85" x2="1060" y2="390"/>
 </g>
 <g text-anchor="middle" class="diagram-label">
-<text x="290" y="65">fill</text>
-<text x="510" y="65">steady state</text>
-<text x="730" y="65">steady state</text>
-<text x="950" y="65">drain</text>
+<text x="290" y="65">填充</text>
+<text x="510" y="65">稳态</text>
+<text x="730" y="65">稳态</text>
+<text x="950" y="65">排空</text>
 </g>
 <g text-anchor="middle">
 <rect x="190" y="115" width="200" height="75" rx="9" fill="#e0edfa" stroke="#245880"/>
-<text x="290" y="145" font-weight="700">copy batch 0</text>
-<text x="290" y="171" class="diagram-label">host → device buffer A</text>
+<text x="290" y="145" font-weight="700">复制批次 0</text>
+<text x="290" y="171" class="diagram-label">主机 → 设备缓冲 A</text>
 <rect x="410" y="115" width="200" height="75" rx="9" fill="#e0edfa" stroke="#245880"/>
-<text x="510" y="145" font-weight="700">copy batch 1</text>
-<text x="510" y="171" class="diagram-label">host → device buffer B</text>
+<text x="510" y="145" font-weight="700">复制批次 1</text>
+<text x="510" y="171" class="diagram-label">主机 → 设备缓冲 B</text>
 <rect x="630" y="115" width="200" height="75" rx="9" fill="#e0edfa" stroke="#245880"/>
-<text x="730" y="139" font-weight="700">copy batch 2</text>
-<text x="730" y="160" class="diagram-label"><tspan x="730">reuse buffer A</tspan><tspan x="730" dy="20"> after compute 0</tspan></text>
+<text x="730" y="139" font-weight="700">复制批次 2</text>
+<text x="730" y="160" class="diagram-label"><tspan x="730">复用缓冲 A</tspan><tspan x="730" dy="20">计算 0 完成后</tspan></text>
 <rect x="410" y="245" width="200" height="75" rx="9" fill="#e0f0e6" stroke="#206757"/>
-<text x="510" y="275" font-weight="700">compute batch 0</text>
-<text x="510" y="301" class="diagram-label">consume buffer A</text>
+<text x="510" y="275" font-weight="700">计算批次 0</text>
+<text x="510" y="301" class="diagram-label">使用缓冲 A</text>
 <rect x="630" y="245" width="200" height="75" rx="9" fill="#e0f0e6" stroke="#206757"/>
-<text x="730" y="275" font-weight="700">compute batch 1</text>
-<text x="730" y="301" class="diagram-label">consume buffer B</text>
+<text x="730" y="275" font-weight="700">计算批次 1</text>
+<text x="730" y="301" class="diagram-label">使用缓冲 B</text>
 <rect x="850" y="245" width="200" height="75" rx="9" fill="#e0f0e6" stroke="#206757"/>
-<text x="950" y="275" font-weight="700">compute batch 2</text>
-<text x="950" y="301" class="diagram-label">consume buffer A</text>
+<text x="950" y="275" font-weight="700">计算批次 2</text>
+<text x="950" y="301" class="diagram-label">使用缓冲 A</text>
 </g>
 <g fill="none" stroke="#245880" stroke-width="3" marker-end="url(#detail-double-buffered-copy-and-compute-timeline-buffer-arr)">
 <path d="M390 152 C405 152 405 225 430 245"/>
@@ -1199,15 +1199,15 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <path d="M610 282 C620 282 620 205 630 190" stroke-dasharray="7 6"/>
 </g>
 <g class="diagram-small" fill="#52626b">
-<text x="450" y="215">ready A</text>
-<text x="670" y="215">ready B</text>
-<text x="890" y="215">ready A</text>
-<text x="646" y="363">buffer A is free only after compute 0</text>
+<text x="450" y="215">A 就绪</text>
+<text x="670" y="215">B 就绪</text>
+<text x="890" y="215">A 就绪</text>
+<text x="646" y="363">计算 0 完成后，缓冲 A 才空闲</text>
 </g>
 <rect x="150" y="430" width="900" height="78" rx="12" fill="#fff" stroke="#dbe5e1"/>
-<text x="600" y="460" text-anchor="middle" font-weight="700">What the trace must prove</text>
-<text x="600" y="488" text-anchor="middle" class="diagram-label">copy 1 overlaps compute 0 · copy 2 overlaps compute 1 · every consumer waits · every reused buffer is safe</text>
-</svg><figcaption><strong>双缓冲复制和计算时间线</strong><p>A fill phase copies batch zero. During steady state, the copy stream transfers the next batch into the free device buffer while the compute stream consumes the current buffer. Events make each consumer wait for its batch and prevent a producer from overwriting a buffer still in use.</p></figcaption></figure>
+<text x="600" y="460" text-anchor="middle" font-weight="700">时间线必须证明</text>
+<text x="600" y="488" text-anchor="middle" class="diagram-label">复制 1 与计算 0 重叠 · 复制 2 与计算 1 重叠 · 消费者均等待 · 缓冲复用安全</text>
+</svg><figcaption><strong>双缓冲复制和计算时间线</strong><p>填充阶段复制批次 0。稳态下，计算流使用当前缓冲区时，复制流将下一批数据复制到空闲设备缓冲区。事件确保每个消费者等待自己的批次，并防止生产者覆盖仍在使用的缓冲区。</p></figcaption></figure>
 <p>计时遵循相同的依赖关系。在被测操作之前和之后记录启用计时的 CUDA 事件，等待结束事件，然后读取它们之间经过的时间。在 PyTorch 中，这些步骤使用 <code>torch.cuda.Event(enable_timing=True)</code>、<code>record()</code>、<code>synchronize()</code> 和 <code>elapsed_time()</code>。对于多个流，先使包含结束事件的流等待所有被测流。CPU 计时器（例如 Python 的 <code>time.perf_counter()</code>）测量主机观察到的经过时间。测量完整请求时，必须在必要的 GPU 工作和任何输出传输完成后停止。提交后立即停止计时，测量的其实是 CPU 将工作入队的速度。</p>
 <p>看似重叠可能是时间戳造成的错觉，而意外同步可能消除真实重叠。错误的流依赖还可能暴露未完全产生的张量，或者使一个较早的异步错误出现在后来不相关的调用上。</p>
 </div><div class="practice"><h3>实践</h3><p>使用实验 03 了解主机传输成本，实验 07 区分提交与完成；指出每个计时器的开始、停止和同步边界。</p>
@@ -1232,8 +1232,8 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <h3>从框架策略追踪至选定实现</h3>
 <p>矩阵乘法精度策略决定框架可为 FP32 矩阵乘积使用哪种内部算术。<code>torch.set_float32_matmul_precision(&quot;highest&quot;)</code> 请求 FP32 内部计算；<code>&quot;high&quot;</code> 允许使用受支持且更快的降低精度的内部算法。它不会将存储张量转换为 BF16，也不保证某个内核。策略设置后影响符合条件的运算，但识别所选内核需要独立的分派证据。显式 BF16 或 FP16 输入是不同的情况，因为它们的值已经舍入到这些存储格式。</p>
 <figure class="detail-diagram" id="detail-conditions-for-a-tensor-core-execution-path" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/conditions-for-a-tensor-core-execution-path.svg"><svg viewBox="0 0 1200 560" role="img" aria-labelledby="detail-conditions-for-a-tensor-core-execution-path-tensor-route-title detail-conditions-for-a-tensor-core-execution-path-tensor-route-desc">
-<title id="detail-conditions-for-a-tensor-core-execution-path-tensor-route-title">Conditions for a Tensor Core execution path</title>
-<desc id="detail-conditions-for-a-tensor-core-execution-path-tensor-route-desc">Storage format is only the first condition. The operation must be matrix-oriented, shapes and layouts must be supported, and the selected library or compiled kernel must issue a compatible Tensor Core instruction. Pointwise operations take a different execution path. Both paths require numerical and application validation.</desc>
+<title id="detail-conditions-for-a-tensor-core-execution-path-tensor-route-title">采用 Tensor Core 执行路径的条件</title>
+<desc id="detail-conditions-for-a-tensor-core-execution-path-tensor-route-desc">存储格式只是第一个条件。运算必须面向矩阵，形状和布局必须受支持，所选算子库或编译后的核函数必须发射兼容的 Tensor Core 指令。逐元素运算走不同的执行路径。两条路径都需要数值和应用层验证。</desc>
 <defs>
 <marker id="detail-conditions-for-a-tensor-core-execution-path-tensor-route-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
@@ -1241,28 +1241,28 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </defs>
 <g text-anchor="middle">
 <rect x="35" y="80" width="190" height="90" rx="10" fill="#eef5fc" stroke="#245880"/>
-<text x="130" y="113" font-weight="700">input storage</text>
+<text x="130" y="113" font-weight="700">输入存储</text>
 <text x="130" y="134" class="diagram-label"><tspan x="130">FP32 / BF16 /</tspan><tspan x="130" dy="21">FP16 / FP8</tspan></text>
 <rect x="290" y="65" width="210" height="120" rx="10" fill="#fff7e7" stroke="#86500e"/>
-<text x="395" y="100" font-weight="700">eligible operation?</text>
-<text x="395" y="128" class="diagram-label">matrix-oriented math</text>
-<text x="395" y="153" class="diagram-label">supported shape + layout</text>
+<text x="395" y="100" font-weight="700">运算符合条件？</text>
+<text x="395" y="128" class="diagram-label">矩阵运算</text>
+<text x="395" y="153" class="diagram-label">支持的形状与布局</text>
 <rect x="565" y="65" width="230" height="120" rx="10" fill="#eef5fc" stroke="#245880"/>
-<text x="680" y="100" font-weight="700">selected kernel?</text>
-<text x="680" y="128" class="diagram-label">issues compatible</text>
-<text x="680" y="153" class="diagram-label">Tensor Core instructions?</text>
+<text x="680" y="100" font-weight="700">所选核函数？</text>
+<text x="680" y="128" class="diagram-label">发射兼容的</text>
+<text x="680" y="153" class="diagram-label">Tensor Core 指令？</text>
 <rect x="860" y="65" width="285" height="120" rx="10" fill="#e0f0e6" stroke="#206757"/>
-<text x="1002" y="100" font-weight="700">Tensor Core path</text>
-<text x="1002" y="128" class="diagram-label">compatible matrix instructions</text>
-<text x="1002" y="153" class="diagram-label">declared accumulation format</text>
+<text x="1002" y="100" font-weight="700">Tensor Core 路径</text>
+<text x="1002" y="128" class="diagram-label">兼容的矩阵指令</text>
+<text x="1002" y="153" class="diagram-label">明确累加精度</text>
 <rect x="565" y="280" width="230" height="105" rx="10" fill="#eee5f5" stroke="#654886"/>
-<text x="680" y="316" font-weight="700">general CUDA path</text>
-<text x="680" y="344" class="diagram-label">no Tensor Core instruction</text>
-<text x="680" y="369" class="diagram-label">may still be highly optimized</text>
+<text x="680" y="316" font-weight="700">通用 CUDA 路径</text>
+<text x="680" y="344" class="diagram-label">无 Tensor Core 指令</text>
+<text x="680" y="369" class="diagram-label">仍可能高度优化</text>
 <rect x="860" y="280" width="285" height="105" rx="10" fill="#fff" stroke="#245880"/>
-<text x="1002" y="316" font-weight="700">measure the selected path</text>
-<text x="1002" y="344" class="diagram-label">time · kernel · shape · precision</text>
-<text x="1002" y="369" class="diagram-label">never infer from dtype alone</text>
+<text x="1002" y="316" font-weight="700">测量所选路径</text>
+<text x="1002" y="344" class="diagram-label">时间 · 核函数 · 形状 · 精度</text>
+<text x="1002" y="369" class="diagram-label">不能只凭 dtype 判断</text>
 </g>
 <g fill="none" stroke="#245880" stroke-width="3" marker-end="url(#detail-conditions-for-a-tensor-core-execution-path-tensor-route-arr)">
 <line x1="225" y1="125" x2="290" y2="125"/>
@@ -1274,14 +1274,14 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <path d="M1002 385 V410 H600 V445"/>
 <line x1="795" y1="332" x2="860" y2="332"/>
 </g>
-<text x="515" y="310" class="diagram-label">no</text>
-<text x="525" y="107" class="diagram-label">yes</text>
-<text x="815" y="107" class="diagram-label">yes</text>
-<text x="695" y="239" class="diagram-label">no</text>
+<text x="515" y="310" class="diagram-label">否</text>
+<text x="525" y="107" class="diagram-label">是</text>
+<text x="815" y="107" class="diagram-label">是</text>
+<text x="695" y="239" class="diagram-label">否</text>
 <rect x="245" y="445" width="710" height="78" rx="12" fill="#fff" stroke="#dbe5e1"/>
-<text x="600" y="475" text-anchor="middle" font-weight="700">Acceptance gate for either path</text>
-<text x="600" y="503" text-anchor="middle" class="diagram-label">reference error + finite values + training or task quality + end-to-end objective</text>
-</svg><figcaption><strong>Tensor Core 执行路径的条件</strong><p>Storage format is only the first condition. The operation must be matrix-oriented, shapes and layouts must be supported, and the selected library or compiled kernel must issue a compatible Tensor Core instruction. Pointwise operations take a different execution path. Both paths require numerical and application validation.</p></figcaption></figure>
+<text x="600" y="475" text-anchor="middle" font-weight="700">两条路径均须通过验收</text>
+<text x="600" y="503" text-anchor="middle" class="diagram-label">参考误差 + 有限值检查 + 训练或任务质量 + 端到端目标</text>
+</svg><figcaption><strong>Tensor Core 执行路径的条件</strong><p>存储格式只是第一个条件。运算必须面向矩阵，形状和布局必须受支持，所选算子库或编译后的核函数必须发射兼容的 Tensor Core 指令。逐元素运算走不同的执行路径。两条路径都需要数值和应用层验证。</p></figcaption></figure>
 <p><span id="understand-what-the-error-measure-captures"></span></p>
 <h3>理解误差指标衡量什么</h3>
 <p>欧几里得（L2）范数是元素平方和的平方根。相对 L2 误差将候选结果减去参考结果的范数除以参考范数，衡量整体差异而非最差的单个元素。参考值 <code>[3,4]</code> 和候选值 <code>[3,4.1]</code> 得到 <code>0.1/5 = 0.02</code>。测试前选择参考值和分母接近零时的规则；实验 02 使用预期范数非零的随机参考值。扩展到零参考值时，需要声明绝对误差或受保护分母的规则，如实验指南所述。将每个候选与合适的参考值比较，保留有限值检查，并报告计时和误差。整体阈值无法确定任务质量，也无法约束每个单独元素。</p>
@@ -1295,34 +1295,34 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </div><div class="how-it-works"><h3>工作原理</h3><p>Roofline 模型联系工作负载的算术运算速率和必须移动的数据量。一个 FLOP 指一次浮点运算；FLOP/s 衡量每秒完成的运算数。带宽衡量每秒传输的字节数。算术强度指在指定内存边界（如高带宽内存 HBM）处，每字节的运算数。Roofline 图的横轴是算术强度，纵轴是达到的算术运算速率。倾斜的带宽上限和水平的计算上限相交于脊点（ridge point）。</p>
 <p>低强度计算即使有可用的算术单元，也可能必须等待数据；高强度计算可以充分复用数据，从而接近计算上限。这些上限描述声明假设下的上界，而非预期测量值。选定的精度、操作类型和字节统计边界必须与图中的工作负载相匹配，模型才能解释结果。</p>
 <figure class="detail-diagram" id="detail-roofline-reasoning-for-two-workloads" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/roofline-reasoning-for-two-workloads.svg"><svg viewBox="0 0 1000 420" role="img" aria-labelledby="detail-roofline-reasoning-for-two-workloads-roof-title detail-roofline-reasoning-for-two-workloads-roof-desc">
-<title id="detail-roofline-reasoning-for-two-workloads-roof-title">Roofline reasoning for two workloads</title>
-<desc id="detail-roofline-reasoning-for-two-workloads-roof-desc">A rising bandwidth ceiling meets a flat compute ceiling; a vector workload lies on the rising side and matrix multiplication lies farther right.</desc>
+<title id="detail-roofline-reasoning-for-two-workloads-roof-title">两种工作负载的 Roofline 分析</title>
+<desc id="detail-roofline-reasoning-for-two-workloads-roof-desc">向上倾斜的带宽上限与水平的计算上限相交；向量工作负载位于斜线一侧，矩阵乘法则位于更靠右的位置。</desc>
 <line x1="120" y1="340" x2="930" y2="340" stroke="#24343d" stroke-width="3"/>
 <line x1="120" y1="340" x2="120" y2="50" stroke="#24343d" stroke-width="3"/>
 <path d="M145 320L590 95H900" fill="none" stroke="#245880" stroke-width="6"/>
 <circle cx="285" cy="248" r="14" fill="#86500e"/>
-<text x="285" y="285" text-anchor="middle">vector path</text>
+<text x="285" y="285" text-anchor="middle">向量路径</text>
 <circle cx="735" cy="95" r="14" fill="#206757"/>
-<text x="735" y="135" text-anchor="middle">reuse-heavy GEMM</text>
-<text x="520" y="397" text-anchor="middle">arithmetic intensity: useful operations per estimated byte</text>
-<text x="30" y="205" transform="rotate(-90 30 205)" text-anchor="middle">attainable useful work rate</text>
-<text x="365" y="150" transform="rotate(-27 365 150)" fill="#245880">bandwidth ceiling</text>
-<text x="745" y="78" fill="#245880">compute ceiling</text>
-</svg><figcaption><strong>两种工作负载的 Roofline 推理</strong><p>A rising bandwidth ceiling meets a flat compute ceiling; a vector workload lies on the rising side and matrix multiplication lies farther right.</p></figcaption></figure>
+<text x="735" y="135" text-anchor="middle">高复用 GEMM</text>
+<text x="520" y="397" text-anchor="middle">算术强度：每估算字节的有效运算数</text>
+<text x="30" y="205" transform="rotate(-90 30 205)" text-anchor="middle">可达到的有效运算速率</text>
+<text x="365" y="150" transform="rotate(-27 365 150)" fill="#245880">带宽上限</text>
+<text x="745" y="78" fill="#245880">计算上限</text>
+</svg><figcaption><strong>两种工作负载的 Roofline 推理</strong><p>向上倾斜的带宽上限与水平的计算上限相交；向量工作负载位于斜线一侧，矩阵乘法则位于更靠右的位置。</p></figcaption></figure>
 <p>前面课程解释了如何统计数据读写和识别所执行的算术。Roofline 将这些计数结合成性能上界，帮助选择下一项实验，而不是假装可以预测每个内核的细节。</p>
 <p>从统计有效浮点运算数和执行所需字节开始。选择一个内存边界，例如 HBM，纳入穿过该边界的读取、写入和中间流量。运算数除以字节数得到算术强度：每移动一字节执行多少有效算术运算。</p>
 <p>可以直接由此推导出带宽上限。如果内存系统每秒供应一定数量的字节，且每字节支持一定数量的运算，二者相乘得到数据供应可维持的最大算术运算速率。随着强度增加，这一上限上升：更多复用使每个传输的字节支持更多工作。</p>
 <p>算术单元施加第二种上限，即相关操作与精度能达到的计算速率。性能无法超出任一上限，因此 Roofline 使用二者较低值。交点即脊点。低于此强度时，带宽上界更低；高于此强度时，计算上界更低。独立测出的可持续速率通常比宣传的峰值指标更有参考价值，但后者仍是上界。</p>
 <figure class="overview-diagram" id="diagram-7-roofline-classification" data-after="How it works" data-diagram-kind="roofline"><svg viewBox="0 0 360 380" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-7-roofline-classification-title diagram-7-roofline-classification-desc">
 <title id="diagram-7-roofline-classification-title">Roofline 分类</title>
-<desc id="diagram-7-roofline-classification-desc">横轴为每字节运算数，纵轴为每秒运算数。倾斜的带宽上限与水平的计算上限在脊点相交。这是没有实测工作负载点的示意上界。 Diagram concepts: 带宽上限; 脊点; 计算上限.</desc>
+<desc id="diagram-7-roofline-classification-desc">横轴为每字节运算数，纵轴为每秒运算数。倾斜的带宽上限与水平的计算上限在脊点相交。这是没有实测工作负载点的示意上界。 图示概念：带宽上限；脊点；计算上限。</desc>
 <defs><marker id="arrow-7" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
-<g class="axes"><line x1="65" y1="295" x2="345" y2="295"/><line x1="65" y1="295" x2="65" y2="40"/></g><polyline class="roofline" points="65,280 205,105 340,105"/><text x="200" y="256" text-anchor="middle" font-size="18"><tspan x="200" dy="0.00">带宽上限</tspan></text><text x="270" y="196" text-anchor="middle" font-size="18"><tspan x="270" dy="0.00">脊点</tspan></text><text x="268" y="61" text-anchor="middle" font-size="18"><tspan x="268" dy="0.00">计算上限</tspan></text><path class="arrows" d="M240 165 L209 112" fill="none" marker-end="url(#arrow-7)"/><text x="200" y="345" text-anchor="middle">Operations / byte →</text><text x="22" y="175" transform="rotate(-90 22 175)" text-anchor="middle">Operations / second</text>
+<g class="axes"><line x1="65" y1="295" x2="345" y2="295"/><line x1="65" y1="295" x2="65" y2="40"/></g><polyline class="roofline" points="65,280 205,105 340,105"/><text x="200" y="256" text-anchor="middle" font-size="18"><tspan x="200" dy="0.00">带宽上限</tspan></text><text x="270" y="196" text-anchor="middle" font-size="18"><tspan x="270" dy="0.00">脊点</tspan></text><text x="268" y="61" text-anchor="middle" font-size="18"><tspan x="268" dy="0.00">计算上限</tspan></text><path class="arrows" d="M240 165 L209 112" fill="none" marker-end="url(#arrow-7)"/><text x="200" y="345" text-anchor="middle">运算次数 / 字节 →</text><text x="22" y="175" transform="rotate(-90 22 175)" text-anchor="middle">运算次数 / 秒</text>
 </svg><figcaption><strong>Roofline 分类</strong><p>横轴为每字节运算数，纵轴为每秒运算数。倾斜的带宽上限与水平的计算上限在脊点相交。这是没有实测工作负载点的示意上界。</p></figcaption></figure>
 <p>远低于两个上限的测量点需要另寻解释。启动间隙、具有依赖关系的指令、不均衡工作、不合适的指令路径或并行度过低，都可能让内核无法接近任一上界。模型缩小了可能性，却无法单独诊断瓶颈。</p>
 <figure class="detail-diagram" id="detail-gpu-performance-bottleneck-map" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/gpu-performance-bottleneck-map.svg"><svg viewBox="0 0 1200 590" role="img" aria-labelledby="detail-gpu-performance-bottleneck-map-fund-bmap-title detail-gpu-performance-bottleneck-map-fund-bmap-desc">
-<title id="detail-gpu-performance-bottleneck-map-fund-bmap-title">GPU performance bottleneck map</title>
-<desc id="detail-gpu-performance-bottleneck-map-fund-bmap-desc">The learner starts with a user-visible metric, inspects the critical-path timeline, classifies host, input, transfer, memory, compute, parallelism, synchronization, communication, or capacity limits, and chooses a discriminating experiment.</desc>
+<title id="detail-gpu-performance-bottleneck-map-fund-bmap-title">GPU 性能瓶颈图</title>
+<desc id="detail-gpu-performance-bottleneck-map-fund-bmap-desc">从用户可感知的指标出发，检查关键路径时间线，将瓶颈归为主机、输入、传输、内存、计算、并行度、同步、通信或容量限制，再选择能够辨别原因的实验。</desc>
 <defs>
 <marker id="detail-gpu-performance-bottleneck-map-fund-bmap-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
@@ -1330,14 +1330,14 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </defs>
 <g text-anchor="middle">
 <rect x="35" y="220" width="180" height="80" rx="12" fill="#e0edfa" stroke="#245880" stroke-width="2"/>
-<text x="125" y="251" font-weight="700">user metric</text>
-<text x="125" y="278" class="diagram-label">timed operations</text>
+<text x="125" y="251" font-weight="700">用户指标</text>
+<text x="125" y="278" class="diagram-label">操作计时</text>
 <rect x="265" y="220" width="190" height="80" rx="12" fill="#e0f0e6" stroke="#206757" stroke-width="2"/>
-<text x="360" y="251" font-weight="700">critical-path</text>
-<text x="360" y="278" class="diagram-label">timeline</text>
+<text x="360" y="251" font-weight="700">关键路径</text>
+<text x="360" y="278" class="diagram-label">时间线</text>
 <rect x="980" y="210" width="185" height="100" rx="12" fill="#fff7e7" stroke="#86500e" stroke-width="2"/>
-<text x="1072" y="238" font-weight="700">smallest</text>
-<text x="1072" y="262" font-weight="700"><tspan x="1072">discriminating</tspan><tspan x="1072" dy="24">test</tspan></text>
+<text x="1072" y="238" font-weight="700">最小</text>
+<text x="1072" y="262" font-weight="700"><tspan x="1072">辨别性</tspan><tspan x="1072" dy="24">实验</tspan></text>
 </g>
 <g stroke="#245880" stroke-width="3" fill="none" marker-end="url(#detail-gpu-performance-bottleneck-map-fund-bmap-arr)">
 <line x1="215" y1="260" x2="265" y2="260"/>
@@ -1345,27 +1345,27 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <line x1="925" y1="260" x2="980" y2="260"/>
 </g>
 <rect x="510" y="45" width="415" height="490" rx="16" fill="#fff" stroke="#245880" stroke-width="2"/>
-<text x="718" y="78" text-anchor="middle" font-weight="700">limiter families</text>
+<text x="718" y="78" text-anchor="middle" font-weight="700">瓶颈类别</text>
 <g class="diagram-label">
 <rect x="545" y="105" width="345" height="38" rx="7" fill="#eef5fc"/>
-<text x="565" y="130">host dispatch and launch overhead</text>
+<text x="565" y="130">主机分派与启动开销</text>
 <rect x="545" y="151" width="345" height="44" rx="7" fill="#eef5fc"/>
-<text x="565" y="168"><tspan x="565">input starvation or</tspan><tspan x="565" dy="19">blocking synchronization</tspan></text>
+<text x="565" y="168"><tspan x="565">输入供给不足或</tspan><tspan x="565" dy="19">阻塞同步</tspan></text>
 <rect x="545" y="201" width="345" height="38" rx="7" fill="#eef5fc"/>
-<text x="565" y="226">host-device or interconnect transfer</text>
+<text x="565" y="226">主机—设备或互连传输</text>
 <rect x="545" y="249" width="345" height="38" rx="7" fill="#eef5fc"/>
-<text x="565" y="274">memory bandwidth, latency, or layout</text>
+<text x="565" y="274">内存带宽、延迟或布局</text>
 <rect x="545" y="295" width="345" height="44" rx="7" fill="#eef5fc"/>
-<text x="565" y="312"><tspan x="565">compute throughput or</tspan><tspan x="565" dy="19">instruction dependency</tspan></text>
+<text x="565" y="312"><tspan x="565">计算吞吐率或</tspan><tspan x="565" dy="19">指令依赖</tspan></text>
 <rect x="545" y="345" width="345" height="38" rx="7" fill="#eef5fc"/>
-<text x="565" y="370">insufficient parallelism or wave tails</text>
+<text x="565" y="370">并行度不足或批次尾部效应</text>
 <rect x="545" y="393" width="345" height="38" rx="7" fill="#eef5fc"/>
-<text x="565" y="418">exposed collective communication</text>
+<text x="565" y="418">未被隐藏的集合通信</text>
 <rect x="545" y="446" width="345" height="72" rx="7" fill="#fff7e7"/>
-<text x="565" y="466"><tspan x="565">capacity constraint: changes what</tspan><tspan x="565" dy="21">can run, then may move the</tspan><tspan x="565" dy="21">performance bottleneck</tspan></text>
+<text x="565" y="466"><tspan x="565">容量限制：改变</tspan><tspan x="565" dy="21">可运行的任务，进而可能</tspan><tspan x="565" dy="21">转移性能瓶颈</tspan></text>
 </g>
-<text x="600" y="570" text-anchor="middle" fill="#52626b">Evidence narrows the cause; the label alone never proves it.</text>
-</svg><figcaption><strong>GPU 性能瓶颈图谱</strong><p>The learner starts with a user-visible metric, inspects the critical-path timeline, classifies host, input, transfer, memory, compute, parallelism, synchronization, communication, or capacity limits, and chooses a discriminating experiment.</p></figcaption></figure>
+<text x="600" y="570" text-anchor="middle" fill="#52626b">证据缩小原因范围，仅凭分类标签无法证明瓶颈。</text>
+</svg><figcaption><strong>GPU 性能瓶颈图谱</strong><p>从用户可感知的指标出发，检查关键路径时间线，将瓶颈归为主机、输入、传输、内存、计算、并行度、同步、通信或容量限制，再选择能够辨别原因的实验。</p></figcaption></figure>
 <p>优化带宽受限内核的算术运算，或者压缩计算受限内核的字节量，可能不会改变经过时间。Roofline 位置将模糊的利用率观察转化为可证伪的资源假设。</p>
 <p>例如，假设内核执行 20 亿次浮点运算，并在建模的内存边界传输 10 亿字节。其算术强度为每字节 2 次运算。假设可持续带宽为每秒 1 万亿字节，则带宽上界为每秒 2 万亿次运算。如果假设计算上限为每秒 10 万亿次运算，那么经过时间的下界为流量所需的 1 毫秒和算术所需的 0.2 毫秒中的较大值：1 毫秒。这些示例假设描述的是边界；依赖关系、启动和低效访问可能使实测时间更长。</p>
 </div><div class="practice"><h3>实践</h3><p>运行完整的实验 05：首先计算字节数和运算数，推导上界，再依据上界解释测量结果。</p>
@@ -1380,7 +1380,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>首先，将资源分配与工作共享方式区分开。整卡 GPU 分配将调度器可见的设备分配给工作负载；仅凭这种分配不能证明其他进程无法访问 GPU。MIG 将受支持的计算和内存资源划分成硬件隔离的实例。MPS 则协调 CUDA 进程的并发工作。在 H100 上，这些客户端保留独立的 CUDA 上下文和 GPU 地址空间，同时共享调度资源。时间片让工作负载轮流使用共享资源，而不创建 MIG 风格的硬件分区。</p>
 <figure class="overview-diagram" id="diagram-8-sharing-modes" data-after="How it works" data-diagram-kind="comparison"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-8-sharing-modes-title diagram-8-sharing-modes-desc">
 <title id="diagram-8-sharing-modes-title">共享模式</title>
-<desc id="diagram-8-sharing-modes-desc">对比分配与共享选择。MIG 划分受支持的硬件；MPS 协调 CUDA 进程；时间片机制交替访问。仅凭整卡 GPU 调度分配不能证明没有其他进程使用设备。 Diagram concepts: 整卡 GPU 分配; MIG 或 MPS 共享; 调度器时间片共享.</desc>
+<desc id="diagram-8-sharing-modes-desc">对比分配与共享选择。MIG 划分受支持的硬件；MPS 协调 CUDA 进程；时间片机制交替访问。仅凭整卡 GPU 调度分配不能证明没有其他进程使用设备。 图示概念：整卡 GPU 分配；MIG 或 MPS 共享；调度器时间片共享。</desc>
 <defs><marker id="arrow-8" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">整卡 GPU 分配</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">MIG 或 MPS 共享</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">调度器时间片共享</tspan></text>
 </svg><figcaption><strong>共享模式</strong><p>对比分配与共享选择。MIG 划分受支持的硬件；MPS 协调 CUDA 进程；时间片机制交替访问。仅凭整卡 GPU 调度分配不能证明没有其他进程使用设备。</p></figcaption></figure>
@@ -1388,7 +1388,7 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>接着区分健康信号。ECC 计数器描述已纠正或不可纠正的内存错误；实验期间的变化与生命周期内累计总量意义不同。Xid 事件是需要进一步诊断的驱动错误分类。退役页和行重映射信息记录内存可靠性处理；仅解读设备受支持的字段，包括 H100 的行重映射信息。时钟、功率、温度和链路状态描述运行条件。时间接近的变化可能有关，但不能证明它导致应用变慢。</p>
 <figure class="overview-diagram" id="diagram-9-health-context" data-after="How it works" data-diagram-kind="comparison"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-9-health-context-title diagram-9-health-context-desc">
 <title id="diagram-9-health-context-title">健康上下文</title>
-<desc id="diagram-9-health-context-desc">将可靠性信号与运行状态信号对比，再将二者与同一实验区间关联。ECC/Xid 变化、功率和时钟提供上下文；仅凭时间相关性不能识别减速原因。 Diagram concepts: ECC 和 Xid; 功率和时钟; 实验相关性.</desc>
+<desc id="diagram-9-health-context-desc">将可靠性信号与运行状态信号对比，再将二者与同一实验区间关联。ECC/Xid 变化、功率和时钟提供上下文；仅凭时间相关性不能识别减速原因。 图示概念：ECC 和 Xid；功率和时钟；实验相关性。</desc>
 <defs><marker id="arrow-9" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">ECC 和 Xid</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">功率和时钟</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">实验相关性</tspan></text>
 </svg><figcaption><strong>健康上下文</strong><p>将可靠性信号与运行状态信号对比，再将二者与同一实验区间关联。ECC/Xid 变化、功率和时钟提供上下文；仅凭时间相关性不能识别减速原因。</p></figcaption></figure>
@@ -1410,34 +1410,34 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>网络接口控制器（NIC）将机器连接到网络。在 InfiniBand 文档中，端点适配器也称主机通道适配器（HCA）；NVIDIA ConnectX 适配器提供受支持的网络功能。PCI Express（PCIe）通过交换机和主机根复合体连接设备。非统一内存访问（NUMA）表示主机内存访问成本取决于连接该内存的 CPU/插槽。距离较近的 GPU 和 NIC 可能具有不同于流量跨 CPU 插槽的设备对的路径。因此即使端点 GPU 型号相同，放置也很重要。</p>
 <figure class="overview-diagram" id="diagram-10-two-node-topology" data-after="How it works" data-diagram-kind="topology"><svg viewBox="0 0 360 430" style="max-width: 420px; margin-inline: auto" role="img" aria-labelledby="diagram-10-two-node-topology-title diagram-10-two-node-topology-desc">
 <title id="diagram-10-two-node-topology-title">双节点拓扑</title>
-<desc id="diagram-10-two-node-topology-desc">双向箭头表示节点之间两个方向的通信。GPU 到 NIC 的连接和网络是路径的一部分；该示意图不能证明使用 RDMA 或 NVSwitch 扩展性。 Diagram concepts: 本地 H100 和连接; NIC 和网络互联结构; 远端连接和 H100.</desc>
+<desc id="diagram-10-two-node-topology-desc">双向箭头表示节点之间两个方向的通信。GPU 到 NIC 的连接和网络是路径的一部分；该示意图不能证明使用 RDMA 或 NVSwitch 扩展性。 图示概念：本地 H100 和连接；NIC 和网络互联结构；远端连接和 H100。</desc>
 <defs><marker id="arrow-10" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path d="M0,0 L0,8 L8,4 z" fill="#206757"/></marker></defs>
 <rect x="35" y="20" width="290" height="90" rx="12"/><text x="180" y="71" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">本地 H100 和连接</tspan></text><rect x="35" y="165" width="290" height="90" rx="12"/><text x="180" y="216" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">NIC 和网络互联结构</tspan></text><rect x="35" y="310" width="290" height="90" rx="12"/><text x="180" y="361" text-anchor="middle" font-size="18"><tspan x="180" dy="0.00">远端连接和 H100</tspan></text><path class="arrows" d="M180 114 V157" fill="none" marker-end="url(#arrow-10)" marker-start="url(#arrow-10)"/><path class="arrows" d="M180 259 V302" fill="none" marker-end="url(#arrow-10)" marker-start="url(#arrow-10)"/>
 </svg><figcaption><strong>双节点拓扑</strong><p>双向箭头表示节点之间两个方向的通信。GPU 到 NIC 的连接和网络是路径的一部分；该示意图不能证明使用 RDMA 或 NVSwitch 扩展性。</p></figcaption></figure>
 <p>NVLink 在受支持的 GPU 端点之间承载高带宽通信。NVSwitch 是 NVLink 的交换硬件：它为多张 GPU 提供相互连接的路径，而无需每对 GPU 都有专用直连链路。受支持的多 GPU DGX H100 系统拥有这种纵向扩展（scale-up）连接能力，以及用于系统外通信的网络适配器。NVSwitch 不是 InfiniBand 交换机，NVLink 也不是可以在任意服务器间建立连接的设置。特殊的 NVLink Switch System 部署可以扩展受支持的 NVLink 域；其专用硬件不属于本课程的双节点目标。</p>
 <figure class="detail-diagram" id="detail-scale-up-and-scale-out" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/scale-up-and-scale-out.svg"><svg viewBox="0 0 1100 610" role="img" aria-labelledby="net-scale-up-and-scale-out-title net-scale-up-and-scale-out-desc">
-<title id="net-scale-up-and-scale-out-title">Supported scale-up and the course scale-out target</title>
-<desc id="net-scale-up-and-scale-out-desc">The left comparison depicts multiple GPUs connected by an NVSwitch inside a supported system. The right depicts the course's two nodes, each with one GPU connected through a NIC to a network fabric. This target contains no intra-node GPU pair to test NVLink.</desc>
+<title id="net-scale-up-and-scale-out-title">受支持的纵向扩展与课程横向扩展目标</title>
+<desc id="net-scale-up-and-scale-out-desc">左图为受支持的多 GPU 系统，其中多张 GPU 通过 NVSwitch 相连。右图展示课程的两个节点，每个节点只有一张 GPU，通过 NIC 连接到网络互连。该目标配置没有可用于测试 NVLink 的节点内 GPU 对。</desc>
 <defs><marker id="net-scale-up-and-scale-out-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#245880"/></marker></defs>
 <g font-family="sans-serif" font-size="19" fill="#17324d">
-<text x="35" y="35" font-weight="700">Comparison: supported multi-GPU system</text><rect x="35" y="60" width="455" height="460" rx="10" fill="#f4f8fc" stroke="#245880"/>
+<text x="35" y="35" font-weight="700">对照：受支持的多 GPU 系统</text><rect x="35" y="60" width="455" height="460" rx="10" fill="#f4f8fc" stroke="#245880"/>
 <rect x="65" y="105" width="170" height="75" rx="10" fill="#e0edfa" stroke="#245880"/>
 <text x="150" y="148.5" text-anchor="middle">GPU A</text><rect x="285" y="105" width="170" height="75" rx="10" fill="#e0edfa" stroke="#245880"/>
 <text x="370" y="148.5" text-anchor="middle">GPU B</text><path d="M150 180 V265" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-scale-up-and-scale-out-arrow)"/><path d="M370 180 V265" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-scale-up-and-scale-out-arrow)"/><rect x="65" y="265" width="390" height="90" rx="10" fill="#e0f0e6" stroke="#245880"/>
-<text x="260" y="303" text-anchor="middle">NVSwitch fabric</text>
-<text x="260" y="329" text-anchor="middle">NVLink-connected GPU endpoints</text><text x="180" y="222">NVLink</text><text x="400" y="222">NVLink</text><rect x="65" y="395" width="390" height="80" rx="10" fill="#fff7e7" stroke="#245880"/>
-<text x="260" y="428" text-anchor="middle">Network adapters add scale-out</text>
-<text x="260" y="454" text-anchor="middle">NVSwitch is not an IB switch</text><text x="580" y="35" font-weight="700">Required target: two one-GPU nodes</text><rect x="575" y="60" width="225" height="250" rx="10" fill="#f4f8fc" stroke="#245880"/>
+<text x="260" y="303" text-anchor="middle">NVSwitch 互连</text>
+<text x="260" y="329" text-anchor="middle">经 NVLink 相连的 GPU 端点</text><text x="180" y="222">NVLink</text><text x="400" y="222">NVLink</text><rect x="65" y="395" width="390" height="80" rx="10" fill="#fff7e7" stroke="#245880"/>
+<text x="260" y="428" text-anchor="middle">网络适配器支持横向扩展</text>
+<text x="260" y="454" text-anchor="middle">NVSwitch 不是 IB 交换机</text><text x="580" y="35" font-weight="700">所需目标：两个单 GPU 节点</text><rect x="575" y="60" width="225" height="250" rx="10" fill="#f4f8fc" stroke="#245880"/>
 <rect x="845" y="60" width="225" height="250" rx="10" fill="#f4f8fc" stroke="#245880"/>
 <rect x="595" y="90" width="185" height="70" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="687.5" y="131" text-anchor="middle">Node A: H100</text><rect x="865" y="90" width="185" height="70" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="957.5" y="131" text-anchor="middle">Node B: H100</text><path d="M687 160 V220" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-scale-up-and-scale-out-arrow)"/><path d="M957 160 V220" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-scale-up-and-scale-out-arrow)"/><rect x="595" y="220" width="185" height="65" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="687.5" y="131" text-anchor="middle">节点 A：H100</text><rect x="865" y="90" width="185" height="70" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="957.5" y="131" text-anchor="middle">节点 B：H100</text><path d="M687 160 V220" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-scale-up-and-scale-out-arrow)"/><path d="M957 160 V220" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-scale-up-and-scale-out-arrow)"/><rect x="595" y="220" width="185" height="65" rx="10" fill="#e0edfa" stroke="#245880"/>
 <text x="687.5" y="258.5" text-anchor="middle">NIC A</text><rect x="865" y="220" width="185" height="65" rx="10" fill="#e0edfa" stroke="#245880"/>
 <text x="957.5" y="258.5" text-anchor="middle">NIC B</text><path d="M687 285 V375" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-scale-up-and-scale-out-arrow)"/><path d="M957 285 V375" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-scale-up-and-scale-out-arrow)"/><rect x="575" y="375" width="495" height="100" rx="10" fill="#e0f0e6" stroke="#245880"/>
-<text x="822.5" y="418" text-anchor="middle">Inter-node network fabric</text>
-<text x="822.5" y="444" text-anchor="middle">InfiniBand or Ethernet; path is site-specific</text><text x="580" y="530">GPU/NIC placement and registration need checks.</text><text x="35" y="580">Schematic connections carry traffic in both directions; capacities and wiring are not to scale.</text>
+<text x="822.5" y="418" text-anchor="middle">节点间网络互连</text>
+<text x="822.5" y="444" text-anchor="middle">InfiniBand 或以太网；路径因部署而异</text><text x="580" y="530">需检查 GPU/NIC 位置与内存注册。</text><text x="35" y="580">示意连线可双向传输，容量与连线均非按比例绘制。</text>
 </g>
-</svg><figcaption><strong>受支持的纵向扩展与本课程横向扩展目标</strong><p>The left comparison depicts multiple GPUs connected by an NVSwitch inside a supported system. The right depicts the course&#x27;s two nodes, each with one GPU connected through a NIC to a network fabric. This target contains no intra-node GPU pair to test NVLink.</p></figcaption></figure>
+</svg><figcaption><strong>受支持的纵向扩展与本课程横向扩展目标</strong><p>左图为受支持的多 GPU 系统，其中多张 GPU 通过 NVSwitch 相连。右图展示课程的两个节点，每个节点只有一张 GPU，通过 NIC 连接到网络互连。该目标配置没有可用于测试 NVLink 的节点内 GPU 对。</p></figcaption></figure>
 <p><span id="then-identify-the-inter-node-fabric"></span></p>
 <h3>然后识别节点间互联结构</h3>
 <p>InfiniBand 是一种具有自身链路和传输机制的交换式网络架构。其子网管理器发现并配置互联结构的转发路径；这项服务归集群运维者管理。NVIDIA Quantum 交换机和兼容的 ConnectX 适配器是 NVIDIA InfiniBand 部署中的组件实例。单独一张 H100 GPU 并不提供 InfiniBand 互联结构。</p>
@@ -1448,47 +1448,47 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <p>远程直接内存访问（RDMA）使网络适配器能够从远端机器已注册的内存传出数据或向其中传入数据，无需接收端 CPU 通过普通 socket 路径复制每个有效载荷。注册确定适配器可以访问哪些内存及访问方式。队列对（QP）包含发送和接收工作队列；完成队列报告已完成的工作请求及其状态。CPU 和驱动仍然负责建立连接、注册缓冲区和协调工作。RDMA 不意味着应用完全没有 CPU 活动或同步要求。</p>
 <p>RDMA 可以在主机内存上运行。GPUDirect RDMA 增加了网络适配器和 GPU 内存之间受支持的直接路径，为该传输避免主机内存中转复制。概念上，主机中转路径为 GPU 内存 → 主机缓冲区 → NIC → 网络 → NIC → 主机缓冲区 → 远端 GPU 内存。满足条件的直接路径为 GPU 内存 → NIC → 网络 → NIC → 远端 GPU 内存。PCIe 连接和注册仍发挥作用；NIC 并非无须互联就能神奇地连接至 GPU 高带宽内存（HBM）。GPUDirect peer-to-peer 涉及本地设备访问，而 GPUDirect Storage 涉及受支持的存储 I/O。这些名称不能证明某项特定网络传输是 GPU 直连的。</p>
 <figure class="detail-diagram" id="detail-host-staging-versus-gpudirect-rdma" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/host-staging-versus-gpudirect-rdma.svg"><svg viewBox="0 0 1100 440" role="img" aria-labelledby="net-host-staging-versus-gpudirect-rdma-title net-host-staging-versus-gpudirect-rdma-desc">
-<title id="net-host-staging-versus-gpudirect-rdma-title">Host staging versus qualified GPUDirect RDMA</title>
-<desc id="net-host-staging-versus-gpudirect-rdma-desc">The top path stages GPU payloads through host RAM on each side of an RDMA network. The bottom path allows supported NICs to access GPU memory without those host staging buffers. Both still require adapter setup, interconnects, registration and correct completion ordering.</desc>
+<title id="net-host-staging-versus-gpudirect-rdma-title">主机暂存与满足条件的 GPUDirect RDMA 对比</title>
+<desc id="net-host-staging-versus-gpudirect-rdma-desc">上方路径在 RDMA 网络两端分别借助主机内存暂存 GPU 数据。下方路径允许受支持的 NIC 直接访问 GPU 内存，无需上述主机暂存缓冲区。两种路径均需要适配器配置、互连、内存注册和正确的完成顺序。</desc>
 <defs><marker id="net-host-staging-versus-gpudirect-rdma-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#245880"/></marker></defs>
 <g font-family="sans-serif" font-size="19" fill="#17324d">
-<text x="25" y="35" font-weight="700">RDMA can transfer host buffers without direct GPU-memory access</text><rect x="25" y="70" width="120" height="100" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="25" y="35" font-weight="700">RDMA 可传输主机缓冲区，无需直接访问 GPU 内存</text><rect x="25" y="70" width="120" height="100" rx="10" fill="#e0edfa" stroke="#245880"/>
 <text x="85" y="126" text-anchor="middle">GPU A</text><path d="M145 120 H178" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="180" y="70" width="120" height="100" rx="10" fill="#fff7e7" stroke="#245880"/>
-<text x="240" y="113" text-anchor="middle">Host RAM</text>
+<text x="240" y="113" text-anchor="middle">主机内存</text>
 <text x="240" y="139" text-anchor="middle">A</text><path d="M300 120 H333" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="335" y="70" width="120" height="100" rx="10" fill="#e0edfa" stroke="#245880"/>
 <text x="395" y="126" text-anchor="middle">NIC A</text><path d="M455 120 H488" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="490" y="70" width="120" height="100" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="550" y="126" text-anchor="middle">Network</text><path d="M610 120 H643" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="645" y="70" width="120" height="100" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="550" y="126" text-anchor="middle">网络</text><path d="M610 120 H643" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="645" y="70" width="120" height="100" rx="10" fill="#e0edfa" stroke="#245880"/>
 <text x="705" y="126" text-anchor="middle">NIC B</text><path d="M765 120 H798" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="800" y="70" width="120" height="100" rx="10" fill="#fff7e7" stroke="#245880"/>
-<text x="860" y="113" text-anchor="middle">Host RAM</text>
+<text x="860" y="113" text-anchor="middle">主机内存</text>
 <text x="860" y="139" text-anchor="middle">B</text><path d="M920 120 H953" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="955" y="70" width="120" height="100" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="1015" y="126" text-anchor="middle">GPU B</text><text x="25" y="230" font-weight="700">Qualified GPUDirect RDMA removes these payload staging copies</text><rect x="25" y="265" width="175" height="80" rx="10" fill="#e0f0e6" stroke="#245880"/>
+<text x="1015" y="126" text-anchor="middle">GPU B</text><text x="25" y="230" font-weight="700">满足条件的 GPUDirect RDMA 消除了数据暂存复制</text><rect x="25" y="265" width="175" height="80" rx="10" fill="#e0f0e6" stroke="#245880"/>
 <text x="112.5" y="311" text-anchor="middle">GPU A</text><path d="M200 305 H241" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="243" y="265" width="175" height="80" rx="10" fill="#e0f0e6" stroke="#245880"/>
 <text x="330.5" y="311" text-anchor="middle">NIC A</text><path d="M418 305 H459" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="461" y="265" width="175" height="80" rx="10" fill="#e0f0e6" stroke="#245880"/>
-<text x="548.5" y="311" text-anchor="middle">Network</text><path d="M636 305 H677" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="679" y="265" width="175" height="80" rx="10" fill="#e0f0e6" stroke="#245880"/>
+<text x="548.5" y="311" text-anchor="middle">网络</text><path d="M636 305 H677" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="679" y="265" width="175" height="80" rx="10" fill="#e0f0e6" stroke="#245880"/>
 <text x="766.5" y="311" text-anchor="middle">NIC B</text><path d="M854 305 H895" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-host-staging-versus-gpudirect-rdma-arrow)"/><rect x="897" y="265" width="175" height="80" rx="10" fill="#e0f0e6" stroke="#245880"/>
-<text x="984.5" y="311" text-anchor="middle">GPU B</text><text x="25" y="400">CPU/driver setup, PCIe topology and synchronization still matter; direct does not mean zero overhead.</text>
+<text x="984.5" y="311" text-anchor="middle">GPU B</text><text x="25" y="400">CPU/驱动配置、PCIe 拓扑与同步仍然重要；直接访问不等于零开销。</text>
 </g>
-</svg><figcaption><strong>主机中转与满足条件的 GPUDirect RDMA</strong><p>The top path stages GPU payloads through host RAM on each side of an RDMA network. The bottom path allows supported NICs to access GPU memory without those host staging buffers. Both still require adapter setup, interconnects, registration and correct completion ordering.</p></figcaption></figure>
+</svg><figcaption><strong>主机中转与满足条件的 GPUDirect RDMA</strong><p>上方路径在 RDMA 网络两端分别借助主机内存暂存 GPU 数据。下方路径允许受支持的 NIC 直接访问 GPU 内存，无需上述主机暂存缓冲区。两种路径均需要适配器配置、互连、内存注册和正确的完成顺序。</p></figcaption></figure>
 <p><span id="finally-place-nccl-above-those-paths"></span></p>
 <h3>最后将 NCCL 放在这些路径之上</h3>
 <p>NCCL 提供感知拓扑的通信操作；PyTorch 等框架调用它，而不是自行实现网络协议。它可以使用受支持的本地 GPU 链路、PCIe、RDMA 网络传输或 IP socket。物理路径与集合通信算法是独立选择。环形算法以相邻设备间的步骤组织通信，而树形算法组织分层交换。二者都不能识别已安装的互联结构。即使 RDMA 数据路径也可能使用 IP 连接交换初始化信息。</p>
 <figure class="detail-diagram" id="detail-gpu-networking-layers" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/gpu-networking-layers.svg"><svg viewBox="0 0 1100 550" role="img" aria-labelledby="net-gpu-networking-layers-title net-gpu-networking-layers-desc">
-<title id="net-gpu-networking-layers-title">GPU networking layers and their roles</title>
-<desc id="net-gpu-networking-layers-desc">Applications request collectives from NCCL. NCCL can use local GPU interconnects or network transports. InfiniBand and Ethernet with RoCE provide RDMA fabrics; GPUDirect RDMA describes direct access to GPU memory, not a separate fabric.</desc>
+<title id="net-gpu-networking-layers-title">GPU 网络各层及其职责</title>
+<desc id="net-gpu-networking-layers-desc">应用通过 NCCL 请求集合通信。NCCL 可以使用本地 GPU 互连或网络传输。InfiniBand 和支持 RoCE 的以太网提供 RDMA 互连；GPUDirect RDMA 表示直接访问 GPU 内存，而非独立的互连网络。</desc>
 <defs><marker id="net-gpu-networking-layers-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#245880"/></marker></defs>
 <g font-family="sans-serif" font-size="19" fill="#17324d">
 <rect x="310" y="15" width="480" height="70" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="550" y="56" text-anchor="middle">Application: PyTorch or another framework</text><path d="M550 85 V115" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-gpu-networking-layers-arrow)"/><rect x="310" y="115" width="480" height="65" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="550" y="153.5" text-anchor="middle">NCCL: collective communication software</text><path d="M550 180 V210 H265 V240" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-gpu-networking-layers-arrow)"/><path d="M550 210 H835 V240" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-gpu-networking-layers-arrow)"/><rect x="35" y="240" width="460" height="95" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="265" y="280.5" text-anchor="middle">Local GPU communication</text>
-<text x="265" y="306.5" text-anchor="middle">NVLink / NVSwitch or supported PCIe</text><rect x="605" y="240" width="460" height="95" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="835" y="280.5" text-anchor="middle">Inter-node communication</text>
-<text x="835" y="306.5" text-anchor="middle">RDMA transport or IP sockets</text><path d="M835 335 V365" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-gpu-networking-layers-arrow)"/><rect x="605" y="365" width="460" height="75" rx="10" fill="#e0edfa" stroke="#245880"/>
-<text x="835" y="408.5" text-anchor="middle">RDMA fabrics: InfiniBand or Ethernet/RoCE</text><rect x="35" y="365" width="460" height="75" rx="10" fill="#e0f0e6" stroke="#245880"/>
-<text x="265" y="395.5" text-anchor="middle">GPUDirect RDMA: GPU-memory access</text>
-<text x="265" y="421.5" text-anchor="middle">Used with a supported NIC and platform</text><text x="35" y="490" font-weight="700">Read each box as a distinct role, not interchangeable technologies</text><text x="35" y="525">NCCL selects available paths; software cannot create absent links or fabric capabilities.</text>
+<text x="550" y="56" text-anchor="middle">应用：PyTorch 或其他框架</text><path d="M550 85 V115" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-gpu-networking-layers-arrow)"/><rect x="310" y="115" width="480" height="65" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="550" y="153.5" text-anchor="middle">NCCL：集合通信软件</text><path d="M550 180 V210 H265 V240" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-gpu-networking-layers-arrow)"/><path d="M550 210 H835 V240" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-gpu-networking-layers-arrow)"/><rect x="35" y="240" width="460" height="95" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="265" y="280.5" text-anchor="middle">本地 GPU 通信</text>
+<text x="265" y="306.5" text-anchor="middle">NVLink / NVSwitch 或受支持的 PCIe</text><rect x="605" y="240" width="460" height="95" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="835" y="280.5" text-anchor="middle">节点间通信</text>
+<text x="835" y="306.5" text-anchor="middle">RDMA 传输或 IP 套接字</text><path d="M835 335 V365" fill="none" stroke="#245880" stroke-width="2.5" marker-end="url(#net-gpu-networking-layers-arrow)"/><rect x="605" y="365" width="460" height="75" rx="10" fill="#e0edfa" stroke="#245880"/>
+<text x="835" y="408.5" text-anchor="middle">RDMA 互连：InfiniBand 或以太网/RoCE</text><rect x="35" y="365" width="460" height="75" rx="10" fill="#e0f0e6" stroke="#245880"/>
+<text x="265" y="395.5" text-anchor="middle">GPUDirect RDMA：GPU 内存访问</text>
+<text x="265" y="421.5" text-anchor="middle">搭配受支持的 NIC 和平台</text><text x="35" y="490" font-weight="700">各框职责不同，技术不能相互替代</text><text x="35" y="525">NCCL 选择可用路径；软件无法凭空创造缺失的链路或互连能力。</text>
 </g>
-</svg><figcaption><strong>GPU 网络层次及其角色</strong><p>Applications request collectives from NCCL. NCCL can use local GPU interconnects or network transports. InfiniBand and Ethernet with RoCE provide RDMA fabrics; GPUDirect RDMA describes direct access to GPU memory, not a separate fabric.</p></figcaption></figure>
+</svg><figcaption><strong>GPU 网络层次及其角色</strong><p>应用通过 NCCL 请求集合通信。NCCL 可以使用本地 GPU 互连或网络传输。InfiniBand 和支持 RoCE 的以太网提供 RDMA 互连；GPUDirect RDMA 表示直接访问 GPU 内存，而非独立的互连网络。</p></figcaption></figure>
 <p>AllReduce 合并数值并把结果返回每个 rank；ReduceScatter 合并并分片；AllGather 重组分片；AllToAll 交换不同的分区。例如，rank 0 持有 [1, 2]，rank 1 持有 [3, 4]。求和 AllReduce 让二者都得到 [4, 6]；不会将它们拼接为 [1, 2, 3, 4]。每个参与者必须就操作、数据类型、数量和集合通信顺序达成一致。不匹配可能导致挂起或失败，而非产生有用的基准结果。</p>
 <p>小消息突出固定延迟以及启动/同步开销，而大消息注重持续传输。算法带宽用逻辑有效载荷除以经过时间。NCCL Tests 的总线带宽采用特定于集合通信的归一化方式；并非物理 NIC 流量的直接测量。强扩展（strong scaling）随 rank 数增加保持总工作量不变；弱扩展（weak scaling）随 rank 数增加扩大总工作量。二者都需要最慢 rank 的单步时间，并具有一致的正确性语义。</p>
 <p><span id="coordinate-the-participating-processes"></span></p>
@@ -1498,8 +1498,8 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <h3>区分可能的路径与实际使用的路径</h3>
 <p>能力、传输选择和内存注册是不同的陈述。活动的 RDMA 端口证明能力；运行时跟踪可识别 NCCL 选定的传输方式。直接 GPU 内存注册是一项额外要求，只能通过受支持的平台集成提供，例如 DMA-BUF（Linux 中用于在设备驱动之间共享缓冲区的框架）或对等内存驱动路径。仅选择 RDMA 传输不能证明有效载荷避免了主机中转。</p>
 <figure class="detail-diagram" id="detail-discovered-two-node-communication-path" data-diagram-source="courses/gpu-fundamentals/reference/diagrams/discovered-two-node-communication-path.svg"><svg viewBox="0 0 1200 590" role="img" aria-labelledby="detail-discovered-two-node-communication-path-topology-title detail-discovered-two-node-communication-path-topology-desc">
-<title id="detail-discovered-two-node-communication-path-topology-title">Discovered two-node communication path</title>
-<desc id="detail-discovered-two-node-communication-path-topology-desc">Rank zero owns one H100 on node zero and rank one owns one H100 on node one. Data traverses each node's GPU-to-host or network path and the inter-node fabric. The diagram deliberately does not assume NVLink, InfiniBand, RoCE, or GPUDirect RDMA; those capabilities must be discovered and preserved as run evidence.</desc>
+<title id="detail-discovered-two-node-communication-path-topology-title">实际探查的双节点通信路径</title>
+<desc id="detail-discovered-two-node-communication-path-topology-desc">rank 0 使用节点 0 上的一张 H100，rank 1 使用节点 1 上的一张 H100。数据经过各节点的 GPU 到主机或网络的路径，以及节点间互连网络。图中刻意不预设 NVLink、InfiniBand、RoCE 或 GPUDirect RDMA；必须实际探查这些能力，并将结果保留为运行证据。</desc>
 <defs>
 <marker id="detail-discovered-two-node-communication-path-topology-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L0,8 L8,4 z" fill="#245880"/>
@@ -1508,23 +1508,23 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 <rect x="30" y="55" width="470" height="350" rx="18" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
 <rect x="700" y="55" width="470" height="350" rx="18" fill="#eef5fc" stroke="#245880" stroke-width="2"/>
 <g text-anchor="middle">
-<text x="265" y="92" font-size="21" font-weight="700">Slurm node 0 · rank 0</text>
-<text x="935" y="92" font-size="21" font-weight="700">Slurm node 1 · rank 1</text>
+<text x="265" y="92" font-size="21" font-weight="700">Slurm 节点 0 · rank 0</text>
+<text x="935" y="92" font-size="21" font-weight="700">Slurm 节点 1 · rank 1</text>
 <rect x="80" y="135" width="190" height="100" rx="10" fill="#e0f0e6" stroke="#206757"/>
-<text x="175" y="171" font-weight="700">one full H100</text>
-<text x="175" y="199" class="diagram-label">CUDA device 0</text>
+<text x="175" y="171" font-weight="700">一张完整 H100</text>
+<text x="175" y="199" class="diagram-label">CUDA 设备 0</text>
 <rect x="315" y="135" width="140" height="100" rx="10" fill="#fff7e7" stroke="#86500e"/>
-<text x="385" y="171" font-weight="700">NIC path</text>
-<text x="385" y="199" class="diagram-label">site discovered</text>
+<text x="385" y="171" font-weight="700">NIC 路径</text>
+<text x="385" y="199" class="diagram-label">现场探查</text>
 <rect x="745" y="135" width="140" height="100" rx="10" fill="#fff7e7" stroke="#86500e"/>
-<text x="815" y="171" font-weight="700">NIC path</text>
-<text x="815" y="199" class="diagram-label">site discovered</text>
+<text x="815" y="171" font-weight="700">NIC 路径</text>
+<text x="815" y="199" class="diagram-label">现场探查</text>
 <rect x="930" y="135" width="190" height="100" rx="10" fill="#e0f0e6" stroke="#206757"/>
-<text x="1025" y="171" font-weight="700">one full H100</text>
-<text x="1025" y="199" class="diagram-label">CUDA device 0</text>
+<text x="1025" y="171" font-weight="700">一张完整 H100</text>
+<text x="1025" y="199" class="diagram-label">CUDA 设备 0</text>
 <rect x="520" y="135" width="160" height="100" rx="12" fill="#eee5f5" stroke="#654886" stroke-width="2"/>
-<text x="600" y="171" font-weight="700">inter-node</text>
-<text x="600" y="199" class="diagram-label">fabric</text>
+<text x="600" y="171" font-weight="700">节点间</text>
+<text x="600" y="199" class="diagram-label">互连网络</text>
 </g>
 <g fill="none" stroke="#245880" stroke-width="4" marker-start="url(#detail-discovered-two-node-communication-path-topology-arr)" marker-end="url(#detail-discovered-two-node-communication-path-topology-arr)">
 <line x1="270" y1="185" x2="315" y2="185"/>
@@ -1534,17 +1534,17 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 </g>
 <g text-anchor="middle">
 <rect x="90" y="285" width="350" height="88" rx="10" fill="#fff" stroke="#dbe5e1"/>
-<text x="265" y="314" font-weight="700">local facts to record</text>
-<text x="265" y="337" class="diagram-label"><tspan x="265">anonymous node · rank · GPU model</tspan><tspan x="265" dy="20">· sanitized topology</tspan></text>
+<text x="265" y="314" font-weight="700">需记录的本地信息</text>
+<text x="265" y="337" class="diagram-label"><tspan x="265">匿名节点 · rank · GPU 型号</tspan><tspan x="265" dy="20">· 脱敏拓扑</tspan></text>
 <rect x="760" y="285" width="350" height="88" rx="10" fill="#fff" stroke="#dbe5e1"/>
-<text x="935" y="314" font-weight="700">local facts to record</text>
-<text x="935" y="337" class="diagram-label"><tspan x="935">anonymous node · rank · GPU model</tspan><tspan x="935" dy="20">· sanitized topology</tspan></text>
+<text x="935" y="314" font-weight="700">需记录的本地信息</text>
+<text x="935" y="337" class="diagram-label"><tspan x="935">匿名节点 · rank · GPU 型号</tspan><tspan x="935" dy="20">· 脱敏拓扑</tspan></text>
 <rect x="280" y="455" width="640" height="80" rx="12" fill="#fff" stroke="#dbe5e1"/>
-<text x="600" y="485" font-weight="700">Distributed conclusion requires end-to-end evidence</text>
-<text x="600" y="508" class="diagram-label"><tspan x="600">NCCL path + message size curve + correctness</tspan><tspan x="600" dy="20">+ slowest-rank time + overlap trace</tspan></text>
+<text x="600" y="485" font-weight="700">分布式结论需要端到端证据</text>
+<text x="600" y="508" class="diagram-label"><tspan x="600">NCCL 路径 + 消息大小曲线 + 正确性</tspan><tspan x="600" dy="20">+ 最慢 rank 耗时 + 重叠跟踪</tspan></text>
 </g>
-<text x="600" y="425" text-anchor="middle" fill="#52626b">Do not label the transport from the GPU model alone; discover the installed node and network topology.</text>
-</svg><figcaption><strong>探测到的双节点通信路径</strong><p>Rank zero owns one H100 on node zero and rank one owns one H100 on node one. Data traverses each node&#x27;s GPU-to-host or network path and the inter-node fabric. The diagram deliberately does not assume NVLink, InfiniBand, RoCE, or GPUDirect RDMA; those capabilities must be discovered and preserved as run evidence.</p></figcaption></figure>
+<text x="600" y="425" text-anchor="middle" fill="#52626b">不能只凭 GPU 型号确定传输方式；需实际探查节点与网络拓扑。</text>
+</svg><figcaption><strong>探测到的双节点通信路径</strong><p>rank 0 使用节点 0 上的一张 H100，rank 1 使用节点 1 上的一张 H100。数据经过各节点的 GPU 到主机或网络的路径，以及节点间互连网络。图中刻意不预设 NVLink、InfiniBand、RoCE 或 GPUDirect RDMA；必须实际探查这些能力，并将结果保留为运行证据。</p></figcaption></figure>
 <p>快速的本地内核无法改善由同步或网络传输主导的步骤。两个 rank 可以用来学习集合通信机制与放置，但无法确定密集节点或大型集群的扩展能力。</p>
 </div><div class="practice"><h3>实践</h3><p>阅读本课后，在已准备好的十六张 H100 互联集群上完成高级实验 02。检查其放置和正确性结果后，再运行高级实验 08。这两个实验完成本课的分布式实践；GPU 性能优化、训练或推理专项课程以及高级实验 01 和 03–07 并非本任务的前置条件。解释放置与集合通信的证据，而不要从基础集群结果进行外推，然后回到这里完成基础课程。</p>
 <ul>

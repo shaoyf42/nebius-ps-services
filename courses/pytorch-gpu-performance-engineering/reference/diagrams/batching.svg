@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 520" role="img" aria-labelledby="pt-batching-batch-title pt-batching-batch-desc" style="max-width: 360px; margin-inline: auto">
-<title id="pt-batching-batch-title">Group the samples, then compute on the batch</title>
-<desc id="pt-batching-batch-desc">Stack three separate two-feature inputs into a three-by-two tensor first. Multiply every value by two and then add one using whole-tensor operations. The three-by-two result matches the loop.</desc>
+<title id="pt-batching-batch-title">先组成批次，再整批计算</title>
+<desc id="pt-batching-batch-desc">先将三个各含两个特征的独立输入堆叠为 3×2 的张量。利用整张量运算将每个值乘以二，再加一。所得 3×2 的结果与循环方法一致。</desc>
 <g font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <rect x="12" y="12" width="296" height="88" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2" />
-<text x="160" y="43" font-size="20" fill="#24343d" text-anchor="middle">Three samples, each [2]</text>
+<text x="160" y="43" font-size="20" fill="#24343d" text-anchor="middle">3 个样本，各为 [2]</text>
 <text x="160" y="77" font-size="19" fill="#24343d" text-anchor="middle" font-family="ui-monospace, monospace">[1, 2]  [3, 4]  [5, 6]</text>
 <path d="M160 107 V136 m-6 -8 l6 8 l6 -8" stroke="#206757" stroke-width="2" fill="none" />
 <rect x="12" y="148" width="296" height="88" rx="12" fill="#eef5fc" stroke="#245880" stroke-width="2" />
 <text x="160" y="180" font-size="19" fill="#24343d" text-anchor="middle"><tspan font-family="ui-monospace, monospace" font-weight="700">torch.stack</tspan><tspan font-family="ui-monospace, monospace">([a,b,c])</tspan></text>
-<text x="160" y="216" font-size="20" fill="#24343d" text-anchor="middle" font-family="ui-monospace, monospace">x has shape [3, 2]</text>
+<text x="160" y="216" font-size="20" fill="#24343d" text-anchor="middle" font-family="ui-monospace, monospace">x 的形状为 [3, 2]</text>
 <path d="M160 244 V268 m-6 -8 l6 8 l6 -8" stroke="#206757" stroke-width="2" fill="none" />
 <rect x="12" y="280" width="296" height="64" rx="12" fill="#eef8f2" stroke="#206757" stroke-width="2" />
 <text x="160" y="305" font-size="20" fill="#24343d" text-anchor="middle" font-family="ui-monospace, monospace">x * 2 + 1</text>
-<text x="160" y="330" font-size="18" fill="#24343d" text-anchor="middle">All six values</text>
+<text x="160" y="330" font-size="18" fill="#24343d" text-anchor="middle">全部 6 个值</text>
 <path d="M160 352 V382 m-6 -8 l6 8 l6 -8" stroke="#206757" stroke-width="2" fill="none" />
 <rect x="12" y="392" width="296" height="116" rx="12" fill="#eef8f2" stroke="#206757" stroke-width="2" />
-<text x="160" y="418" font-size="20" fill="#24343d" text-anchor="middle">Output [3, 2]</text>
+<text x="160" y="418" font-size="20" fill="#24343d" text-anchor="middle">输出 [3, 2]</text>
 <text x="160" y="445" font-size="20" fill="#24343d" text-anchor="middle" font-family="ui-monospace, monospace">[ 3,  5]</text>
 <text x="160" y="471" font-size="20" fill="#24343d" text-anchor="middle" font-family="ui-monospace, monospace">[ 7,  9]</text>
 <text x="160" y="497" font-size="20" fill="#24343d" text-anchor="middle" font-family="ui-monospace, monospace">[11, 13]</text>

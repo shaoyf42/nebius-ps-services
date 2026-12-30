@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 416.0" role="img" aria-labelledby="pt-reduction-title pt-reduction-desc" style="max-width: 360px; margin-inline: auto">
-  <title id="pt-reduction-title">Keep one mean per row</title>
-  <desc id="pt-reduction-desc">Averaging along the last axis turns each three-value row into one value. Keeping that axis with size one gives two rows and one column, ready to broadcast back across the original rows.</desc>
+  <title id="pt-reduction-title">每一行保留一个均值</title>
+  <desc id="pt-reduction-desc">沿最后一个轴求均值，将每行三个值变为一个值。将该轴保留且大小设为 1，则得到两行一列，便于再广播到原始各行。</desc>
   <defs>
     <marker id="pt-reduction-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
       <path d="M1 1 L7 4 L1 7" fill="none" stroke="#206757" stroke-width="1.8" />
@@ -26,7 +26,7 @@
     <text x="160.0" y="273.0" font-size="22.0" font-weight="400" fill="#24343d" text-anchor="middle"><tspan>2</tspan></text>
     <rect x="136" y="290" width="48" height="48" rx="5" fill="#eef5fc" stroke="#245880" stroke-width="1.5" />
     <text x="160.0" y="321.0" font-size="22.0" font-weight="400" fill="#24343d" text-anchor="middle"><tspan>5</tspan></text>
-    <text x="160" y="368" font-size="22.0" font-weight="400" fill="#206757" text-anchor="middle"><tspan>means: [2, 1]</tspan></text>
+    <text x="160" y="368" font-size="22.0" font-weight="400" fill="#206757" text-anchor="middle"><tspan>均值：[2, 1]</tspan></text>
   </g>
   <g font-family="system-ui, -apple-system, Segoe UI, sans-serif">
     <text x="160" y="24" font-size="20" font-weight="400" fill="#24343d" text-anchor="middle"><tspan font-family="ui-monospace, monospace" font-weight="700">dtype</tspan><tspan>: FP32 · </tspan><tspan font-family="ui-monospace, monospace" font-weight="700">device</tspan><tspan>: CPU</tspan></text>
