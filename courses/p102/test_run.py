@@ -69,5 +69,12 @@ class P102Tests(unittest.TestCase):
             target=run.prepare(run.lookup("custom-cuda-kernels","09"),pathlib.Path(temp))
             self.assertIn("cutlass_fused_correctness=not_run",target.read_text())
 
+    def test_pure_cpu_mechanisms_need_no_torch_runtime(self):
+        for number in ("27","28"):
+            with tempfile.TemporaryDirectory() as temp:
+                target=run.prepare(run.lookup("llm-inference",number),pathlib.Path(temp))
+                self.assertNotIn("torch = load_torch()",target.read_text())
+                self.assertIn('"device": "cpu"',target.read_text())
+
 if __name__=="__main__":
     unittest.main()

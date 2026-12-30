@@ -168,7 +168,7 @@ def adapt_python(item, labs):
     target = labs / item.path.name
     if item.mode == "cpu":
         if (item.module,item.number) not in ORIGINAL_CPU:
-            edit(target, lambda s: s.replace("environment = require_course_gpu(torch)", 'environment = {"device": "cpu", "torch_version": torch.__version__, "original_course_qualified": False}'))
+            edit(target, lambda s: s.replace("    torch = load_torch()\n","").replace("environment = require_course_gpu(torch)", 'environment = {"device": "cpu", "python_version": __import__("platform").python_version(), "original_course_qualified": False}'))
         return
     # FP32 is the baseline for Pascal; disable BF16 autocast, keep original
     # mathematical reference checks, and record explicitly that precision differs.
@@ -248,7 +248,7 @@ def check_selection(rows, selection, expected):
 def effective_environment(selection):
     # Airgap from ambient cluster settings and credentials. Inherit networking
     # settings for model downloads but never serialize them into evidence.
-    env = {k:v for k,v in os.environ.items() if not k.startswith(("COURSE_","SLURM_")) and k not in {"RANK","WORLD_SIZE","LOCAL_RANK","LOCAL_WORLD_SIZE","MASTER_ADDR","MASTER_PORT"}}
+    env = {k:v for k,v in os.environ.items() if not k.startswith(("COURSE_","SLURM_","P102_")) and k not in {"RANK","WORLD_SIZE","LOCAL_RANK","LOCAL_WORLD_SIZE","MASTER_ADDR","MASTER_PORT"}}
     env.update(CUDA_VISIBLE_DEVICES=",".join(map(str, selection)),P102_EXPECTED_GPU_COUNT=str(len(selection)),CUDA_CACHE_DISABLE="1",PYTHONDONTWRITEBYTECODE="1")
     if selection:
         env["P102_PHYSICAL_GPU"]=str(selection[0])
@@ -354,7 +354,7 @@ def main():
     run.add_argument("--cuda-home",default=os.environ.get("CUDA_HOME","/usr/local/cuda-12.9"))
     run.add_argument("--nvtx-include",help="NVTX3 header parent, defaults to toolkit or installed Nsight Systems")
     run.add_argument("--workload",choices=("small","large"),default="small")
-    run.add_argument("--output",default=str(ROOT/"p102-results"))
+    run.add_argument("--output",default=str(Path.home()/".local/share/nebius-p102/results"))
     run.add_argument("--timeout",type=int,default=300)
     args=parser.parse_args()
     try:
