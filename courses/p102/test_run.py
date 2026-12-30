@@ -1,0 +1,73 @@
+import pathlib
+import tempfile
+import unittest
+
+import run
+
+class P102Tests(unittest.TestCase):
+    def test_catalog_accounts_for_all_original_labs(self):
+        items=run.catalog()
+        self.assertEqual(len(items),110)
+        self.assertEqual(run.lookup("custom-cuda-kernels","01").mode,"native")
+        self.assertEqual(run.lookup("custom-cuda-kernels","10").mode,"unsupported")
+        self.assertEqual(run.lookup("llm-inference","35").mode,"cpu")
+        self.assertEqual(run.lookup("advanced-gpu-communication","08").mode,"dual")
+        self.assertEqual(run.lookup("llm-inference","10").mode,"unsupported")
+
+    def test_native_prepare_preserves_original_source(self):
+        item=run.lookup("custom-cuda-kernels","01")
+        original=item.path.read_bytes()
+        with tempfile.TemporaryDirectory() as temp:
+            target=run.prepare(item,pathlib.Path(temp))
+            self.assertIn("P102-100", (target.parent/"common.cuh").read_text())
+            self.assertIn("p102_checks=passed",target.read_text())
+            self.assertNotIn("gpu-course-result/v1",(target.parent/"common.cuh").read_text())
+        self.assertEqual(item.path.read_bytes(),original)
+
+    def test_python_prepare_separates_evidence(self):
+        item=run.lookup("llm-training","01")
+        original=item.path.read_bytes()
+        with tempfile.TemporaryDirectory() as temp:
+            target=run.prepare(item,pathlib.Path(temp))
+            self.assertNotIn("torch.bfloat16", target.read_text())
+            self.assertIn("enabled=False",target.read_text())
+            self.assertIn("gpu-course-p102-result/v1",(target.parent/"course_evidence.py").read_text())
+            self.assertIn("compute_capability", (target.parent/"common.py").read_text())
+        self.assertEqual(item.path.read_bytes(),original)
+
+    def test_unsupported_not_prepared(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(ValueError):
+                run.prepare(run.lookup("custom-cuda-kernels","10"),pathlib.Path(temp))
+
+    def test_gpu_selection_rejects_busy_wrong_and_duplicate(self):
+        rows={0:("NVIDIA P102-100",10100,4400),1:("NVIDIA P102-100",10100,10000),2:("NVIDIA H100",80000,79000)}
+        run.check_selection(rows,[1],1)
+        for selection,count in [([0],1),([2],1),([1,1],2),([1],2),([3],1)]:
+            with self.assertRaises(ValueError):
+                run.check_selection(rows,selection,count)
+
+    def test_nvtx_older_toolkit_fallback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            older=pathlib.Path(temp)/"nvtx"
+            (older/"nvtx3").mkdir(parents=True)
+            (older/"nvtx3"/"nvToolsExt.h").touch()
+            self.assertEqual(run.find_nvtx([pathlib.Path(temp)/"missing",older]),older)
+
+    def test_grpo_preserves_config_keyword(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target=run.prepare(run.lookup("llm-training","07"),pathlib.Path(temp))
+            self.assertIn("bf16=False",target.read_text())
+            self.assertNotIn("fp32=False",target.read_text())
+
+    def test_partial_precision_and_cutlass_scope_are_truthful(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target=run.prepare(run.lookup("llm-training","21"),pathlib.Path(temp))
+            self.assertNotIn("torch.bfloat16",target.read_text())
+            self.assertNotIn("bf16_and_fp16",target.read_text())
+        with tempfile.TemporaryDirectory() as temp:
+            target=run.prepare(run.lookup("custom-cuda-kernels","09"),pathlib.Path(temp))
+            self.assertIn("cutlass_fused_correctness=not_run",target.read_text())
+
+if __name__=="__main__":
+    unittest.main()
