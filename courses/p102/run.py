@@ -22,7 +22,7 @@ MODULES = (
 )
 # Keep the original lab IDs; any unlisted ID is explicitly unsupported.
 PYTHON = {
-    "gpu-fundamentals": "01 03 04 05 07 08 10 12",
+    "gpu-fundamentals": "01 03 04 05 07 10 12",
     "gpu-optimizations": "01 02 04 05 07 12 19 20",
     "llm-inference": "08 09 17 18 23 25 26 29",
     "llm-training": "01 02 05 06 07 13 14 24 25 26 30 31",
@@ -84,6 +84,8 @@ def catalog():
                 "dual": "conditional two idle local GPUs; not two-node fabric",
                 "unsupported": "not runnable by this adapter; read original lesson and track gap",
             }[mode]
+            if (module, num) == ("gpu-fundamentals", "08"):
+                note = "CUPTI_ERROR_CMP_DEVICE_NOT_SUPPORTED: P102 cannot collect required CUDA profiler activity"
             if (module, num) in EXTRAS:
                 note += "; requires model/framework extras and network"
             result.append(Lab(module, num, path, mode, note))
@@ -193,6 +195,20 @@ def adapt_python(item, labs):
         for p in labs.glob("*.py"):
             if not p.name[0].isdigit() and p.name not in {"common.py","course_evidence.py"}:
                 edit(p, fp32)
+    if (item.module, item.number) == ("llm-inference", "26"):
+        # The FP32 probe occupies four bytes per value, not the original BF16 two.
+        def kv_capacity(s):
+            probe = '    probe = torch.empty((2, 32, 8, 128), device="cuda", dtype=torch.float32)\n'
+            replacements = ((probe, ""), ("    cases = {}\n", probe + "    dtype_bytes = probe.element_size()\n    cases = {}\n"),
+                            ("kv_bytes_per_token(32, kv_heads, 128, 2)", "kv_bytes_per_token(32, kv_heads, 128, dtype_bytes)"),
+                            ('"dtype_bytes": 2', '"dtype_bytes": dtype_bytes'),
+                            ("kv_bytes_per_token(32, 8, 128, 2)", "kv_bytes_per_token(32, 8, 128, dtype_bytes)"))
+            for old, new in replacements:
+                if s.count(old) != 1:
+                    raise ValueError("Unexpected KV capacity source")
+                s = s.replace(old, new, 1)
+            return s
+        edit(target, kv_capacity)
     if item.module == "gpu-fundamentals" and item.number == "12":
         edit(target, lambda s: s.replace('            "nvidia-smi",', '            "nvidia-smi",\n            "--id=" + __import__("os").environ["P102_PHYSICAL_GPU"],'))
     if item.mode == "dual":
@@ -245,13 +261,16 @@ def check_selection(rows, selection, expected):
         if free < .90 * total:
             raise ValueError(f"GPU {index} has {free}/{total} MiB free; refusing to interfere with a busy card")
 
-def effective_environment(selection):
+def effective_environment(selection,item=None):
     # Airgap from ambient cluster settings and credentials. Inherit networking
     # settings for model downloads but never serialize them into evidence.
     env = {k:v for k,v in os.environ.items() if not k.startswith(("COURSE_","SLURM_","P102_")) and k not in {"RANK","WORLD_SIZE","LOCAL_RANK","LOCAL_WORLD_SIZE","MASTER_ADDR","MASTER_PORT"}}
     env.update(CUDA_VISIBLE_DEVICES=",".join(map(str, selection)),P102_EXPECTED_GPU_COUNT=str(len(selection)),CUDA_CACHE_DISABLE="1",PYTHONDONTWRITEBYTECODE="1")
     if selection:
         env["P102_PHYSICAL_GPU"]=str(selection[0])
+    if item is not None and (item.module,item.number) == ("llm-training","24"):
+        # Deterministic cuBLAS on CUDA >= 10.2 requires the workspace setting before import.
+        env["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     return env
 
 def find_nvtx(candidates):
@@ -305,7 +324,7 @@ def execute(item,args):
     manifest.write_text(json.dumps(meta,indent=2)+"\n")
     try:
         command=command_for(item,target,args,folder)
-        env=effective_environment(selection)
+        env=effective_environment(selection,item)
         if (item.module,item.number) in {("gpu-fundamentals","02"),("gpu-optimizations","10"),("llm-training","21")}:
             env["P102_DTYPE_SCOPE"]="fp32+fp16 (no Tensor Core claim)"
         if expected:
